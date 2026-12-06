@@ -1,27 +1,29 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   AlertCircle,
+  Aperture,
+  Camera,
   Image as ImageIcon,
+  ImagePlus,
+  Info,
   MapPin,
-  Search,
+  RotateCcw,
   UploadCloud,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
   type FilmRoll,
-  formatFilmDescriptionPreview,
   formatSequentialFramePreview,
 } from "../types/exif";
+import { FilmCanisterIcon } from "./FilmCanisterIcon";
 
 interface FileTableProps {
   roll: FilmRoll;
-  focusedPath: string | null;
-  searchQuery: string;
-  onSearchChange: (q: string) => void;
-  onSelectRowForPreview: (path: string) => void;
   isDragHovering: boolean;
   onHtmlDragState: (hovering: boolean) => void;
   onBrowserFilesDropped: (files: FileList) => void;
+  onAddLoosePhotos: () => void;
+  onResetSession: () => void;
 }
 
 function formatBytes(bytes: number): string {
@@ -31,52 +33,64 @@ function formatBytes(bytes: number): string {
   return `${Math.round(bytes / 1024)} KB`;
 }
 
+function resolveFilmDotColor(filmStock: string): string {
+  const lower = filmStock.toLowerCase();
+  if (lower.includes("fuji") || lower.includes("velvia") || lower.includes("provia") || lower.includes("superia") || lower.includes("natura")) {
+    return "bg-emerald-500";
+  }
+  if (lower.includes("ilford") || lower.includes("hp5") || lower.includes("fp4") || lower.includes("delta") || lower.includes("kentmere") || lower.includes("tri-x") || lower.includes("t-max") || lower.includes("foma") || lower.includes("acros")) {
+    return "bg-zinc-400 dark:bg-zinc-300";
+  }
+  if (lower.includes("cinestill")) {
+    return "bg-rose-500";
+  }
+  if (lower.includes("kodak") || lower.includes("portra") || lower.includes("gold") || lower.includes("ektar") || lower.includes("ultramax")) {
+    return "bg-amber-400";
+  }
+  return "bg-amber-500/70";
+}
+
+function extractShortTime(exifDateTime: string): string {
+  // "2026:12:06 10:04:00" -> "10:04"
+  const parts = exifDateTime.split(" ");
+  if (parts.length >= 2) {
+    return parts[1].slice(0, 5);
+  }
+  return exifDateTime;
+}
+
 export const FileTable: React.FC<FileTableProps> = ({
   roll,
-  focusedPath,
-  searchQuery,
-  onSearchChange,
-  onSelectRowForPreview,
   isDragHovering,
   onHtmlDragState,
   onBrowserFilesDropped,
+  onAddLoosePhotos,
+  onResetSession,
 }) => {
   const { t } = useTranslation();
   const { frames, config } = roll;
-  const rollDisplayName = roll.isLoose
-    ? t("tabs.looseRollDisplayName", { index: roll.looseIndex ?? 1 })
-    : roll.folderName;
+  const [openInfoPath, setOpenInfoPath] = useState<string | null>(null);
 
-  const indexedFrames = frames
-    .map((item, idx) => ({ item, frameIndex: idx }))
-    .filter(({ item }) => {
-      if (!searchQuery.trim()) return true;
-      return item.fileName.toLowerCase().includes(searchQuery.toLowerCase());
-    });
+  const cameraSummary = [config.make.value.trim(), config.model.value.trim()]
+    .filter(Boolean)
+    .join(" ");
 
-  const configuredCamera = [
-    config.make.enabled ? config.make.value.trim() : "",
-    config.model.enabled ? config.model.value.trim() : "",
+  const opticsFallback = [
+    config.focalLength.value != null ? `${config.focalLength.value}mm` : "",
+    config.fNumber.value != null ? `f/${config.fNumber.value}` : "",
   ]
     .filter(Boolean)
     .join(" ");
 
-  const configuredLens = [
-    config.lensMake.enabled ? config.lensMake.value.trim() : "",
-    config.lensModel.enabled ? config.lensModel.value.trim() : "",
-    config.focalLength.enabled && config.focalLength.value != null
-      ? `${config.focalLength.value}mm`
-      : "",
+  const lensSummary = config.lensModel.value.trim() || opticsFallback;
+
+  const filmName = config.filmStock.value.trim();
+  const filmSummary = [
+    filmName,
+    config.iso.value != null ? `ISO ${config.iso.value}` : "",
   ]
     .filter(Boolean)
-    .join(" ");
-
-  // Preserve exact English/ASCII EXIF tag preview ("Film: ...")
-  const filmLabel = formatFilmDescriptionPreview(config);
-  const configuredIso =
-    config.iso.enabled && config.iso.value != null
-      ? `ISO ${config.iso.value}`
-      : null;
+    .join(" · ");
 
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
@@ -106,193 +120,257 @@ export const FileTable: React.FC<FileTableProps> = ({
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      className="relative flex-1 min-h-0 flex flex-col bg-zinc-50/60 dark:bg-zinc-950 overflow-hidden"
+      onClick={() => setOpenInfoPath(null)}
+      className="relative flex-1 min-h-0 flex flex-col bg-zinc-100/70 dark:bg-zinc-950 overflow-hidden"
     >
       {isDragHovering && (
         <div className="absolute inset-3 z-30 rounded-2xl border-2 border-dashed border-amber-500 bg-amber-500/10 dark:bg-amber-500/15 backdrop-blur-[2px] flex flex-col items-center justify-center pointer-events-none">
-          <UploadCloud className="w-10 h-10 text-amber-600 dark:text-amber-400 mb-2" />
-          <p className="text-sm font-semibold text-amber-900 dark:text-amber-100">
-            {t("table.dropOverlay")}
+          <UploadCloud className="w-9 h-9 text-amber-500 mb-2" />
+          <p className="text-xs font-semibold text-amber-900 dark:text-amber-100">
+            {t("contactSheet.dropOverlay")}
           </p>
         </div>
       )}
 
-      {/* Roll Frame Header Bar */}
-      <div className="shrink-0 px-3.5 py-2 border-b border-zinc-200/80 dark:border-zinc-800/90 bg-white/70 dark:bg-zinc-900/60 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-xs min-w-0">
-          <span className="font-semibold text-zinc-800 dark:text-zinc-100 truncate">
-            {rollDisplayName}
+      {/* Roll Visual Summary Strip (Single-Row Gear Pills) */}
+      <div className="shrink-0 px-4 py-2 border-b border-zinc-200/80 dark:border-zinc-800/90 bg-white/75 dark:bg-zinc-900/60 backdrop-blur-sm flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 flex-wrap min-w-0">
+          {/* Camera Pill */}
+          <span
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border transition ${
+              cameraSummary
+                ? "bg-white dark:bg-zinc-800/90 border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 font-medium"
+                : "bg-zinc-100/70 dark:bg-zinc-900/50 border-zinc-200/60 dark:border-zinc-800 text-zinc-400 dark:text-zinc-500"
+            }`}
+          >
+            <Camera className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+            <span className="truncate max-w-[160px]">
+              {cameraSummary || t("contactSheet.cameraUnset")}
+            </span>
           </span>
-          <span className="text-zinc-300 dark:text-zinc-700">·</span>
-          <span className="text-zinc-500 dark:text-zinc-400 tabular-nums shrink-0">
-            {t("table.sortedFrames", { count: frames.length })}
+
+          {/* Lens Pill */}
+          <span
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border transition ${
+              lensSummary
+                ? "bg-white dark:bg-zinc-800/90 border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 font-medium"
+                : "bg-zinc-100/70 dark:bg-zinc-900/50 border-zinc-200/60 dark:border-zinc-800 text-zinc-400 dark:text-zinc-500"
+            }`}
+          >
+            <Aperture className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+            <span className="truncate max-w-[200px]">
+              {lensSummary || t("contactSheet.lensUnset")}
+            </span>
+          </span>
+
+          {/* Film Stock Pill */}
+          <span
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border transition ${
+              filmSummary
+                ? "bg-white dark:bg-zinc-800/90 border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 font-medium"
+                : "bg-zinc-100/70 dark:bg-zinc-900/50 border-zinc-200/60 dark:border-zinc-800 text-zinc-400 dark:text-zinc-500"
+            }`}
+          >
+            {filmName ? (
+              <span
+                className={`w-2 h-2 rounded-full shrink-0 ${resolveFilmDotColor(
+                  filmName
+                )}`}
+              />
+            ) : (
+              <FilmCanisterIcon size="sm" />
+            )}
+            <span className="truncate max-w-[200px]">
+              {filmSummary || t("contactSheet.filmUnset")}
+            </span>
           </span>
         </div>
 
-        <div className="relative w-52 max-w-[45%]">
-          <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-            placeholder={t("table.filterPlaceholder")}
-            className="w-full pl-8 pr-2.5 py-1 rounded-md text-xs bg-zinc-100 dark:bg-zinc-800/90 border border-transparent focus:border-amber-500 focus:bg-white dark:focus:bg-zinc-900 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 outline-none transition"
-          />
+        {/* Right: Minimal Utility Icons (Add Loose Photos / Clear Session) */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          <span className="text-[11px] font-mono tabular-nums text-zinc-400 dark:text-zinc-500 px-1.5">
+            {t("contactSheet.framesBadge", { count: frames.length })}
+          </span>
+          <button
+            type="button"
+            onClick={onAddLoosePhotos}
+            title={t("header.addPhotosTooltip")}
+            aria-label={t("header.addPhotosTooltip")}
+            className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-200/60 dark:hover:bg-zinc-800 transition"
+          >
+            <ImagePlus className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={onResetSession}
+            title={t("header.newSessionTooltip")}
+            aria-label={t("header.newSessionTooltip")}
+            className="p-1.5 rounded-lg text-zinc-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+          </button>
         </div>
       </div>
 
-      {/* Frame Sequence Table */}
-      <div className="flex-1 min-h-0 overflow-auto">
-        <table className="w-full table-fixed text-left border-collapse">
-          <thead className="sticky top-0 z-10 bg-zinc-100/95 dark:bg-zinc-900/95 backdrop-blur border-b border-zinc-200 dark:border-zinc-800 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-            <tr>
-              <th className="w-14 py-2 pl-3 pr-1">{t("table.colIndex")}</th>
-              <th className="w-16 py-2 px-1.5">{t("table.colScan")}</th>
-              <th className="w-[23%] py-2 px-2">{t("table.colFilename")}</th>
-              <th className="w-[31%] py-2 px-2">{t("table.colCameraFilm")}</th>
-              <th className="w-[24%] py-2 pl-2 pr-3">
-                {t("table.colTimestamp")}
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-zinc-200/70 dark:divide-zinc-800/70 text-xs">
-            {indexedFrames.map(({ item, frameIndex }) => {
-              const isFocused = focusedPath === item.path;
-              const existingCam = [item.exif.make, item.exif.model]
-                .filter(Boolean)
-                .join(" ");
+      {/* 35mm Darkroom Contact Sheet Grid */}
+      <div
+        data-testid="contact-sheet-grid"
+        className="flex-1 min-h-0 overflow-y-auto p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-3.5 content-start"
+      >
+        {frames.map((item, frameIndex) => {
+          const frameNo = String(frameIndex + 1).padStart(2, "0");
+          const fullTs = config.dateTime.baseDateTime.trim()
+            ? formatSequentialFramePreview(
+                config.dateTime.baseDateTime,
+                frameIndex,
+                config.dateTime.autoIncrementPerFrame
+              )
+            : item.exif.dateTimeOriginal || item.exif.createDate || "—";
+          const shortTime =
+            fullTs !== "—" ? extractShortTime(fullTs) : "—";
 
-              const targetTs = config.dateTime.enabled
-                ? formatSequentialFramePreview(
-                    config.dateTime.baseDateTime,
-                    frameIndex,
-                    config.dateTime.autoIncrementPerFrame
-                  )
-                : item.exif.dateTimeOriginal || item.exif.createDate || "—";
+          const isInfoOpen = openInfoPath === item.path;
+          const scannerName = [item.exif.make, item.exif.model]
+            .filter(Boolean)
+            .join(" ");
 
-              const [datePart, timePart] = targetTs.includes(" ")
-                ? targetTs.split(" ")
-                : [targetTs, ""];
+          return (
+            <div
+              key={item.path}
+              className="group relative rounded-xl bg-zinc-900 dark:bg-zinc-900/95 border border-zinc-300/70 dark:border-zinc-800/90 hover:border-amber-500/60 dark:hover:border-amber-500/60 p-1.5 shadow-sm transition select-none"
+            >
+              {/* Top 35mm Film Rebate Strip */}
+              <div className="h-5 px-1 mb-1 flex items-center justify-between gap-1.5">
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span className="text-[10px] font-mono font-bold tracking-wider text-amber-400/95 tabular-nums">
+                    {frameNo}
+                  </span>
+                  <span className="flex items-center gap-0.5 opacity-35">
+                    <span className="w-1 h-1 rounded-[1px] bg-zinc-400" />
+                    <span className="w-1 h-1 rounded-[1px] bg-zinc-400" />
+                  </span>
+                </div>
 
-              return (
-                <tr
-                  key={item.path}
-                  onClick={() => onSelectRowForPreview(item.path)}
-                  className={`cursor-pointer transition-colors ${
-                    isFocused
-                      ? "bg-amber-50/90 dark:bg-amber-950/35"
-                      : "bg-white/60 dark:bg-zinc-950 hover:bg-zinc-100/70 dark:hover:bg-zinc-900/50"
-                  }`}
+                {/* Filename on hover */}
+                <span
+                  title={item.fileName}
+                  className="opacity-0 group-hover:opacity-100 transition-opacity text-[10px] font-mono text-zinc-300 truncate"
                 >
-                  <td className="py-2 pl-3 pr-1 align-middle">
-                    <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded font-mono text-[11px] font-semibold tabular-nums bg-zinc-200/80 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300">
-                      {String(frameIndex + 1).padStart(2, "0")}
+                  {item.fileName}
+                </span>
+
+                {/* Scan Info Popover Trigger (ⓘ) */}
+                <div className="flex items-center gap-1 shrink-0">
+                  {item.error && (
+                    <span title={item.error} className="text-rose-400">
+                      <AlertCircle className="w-3 h-3" />
                     </span>
-                  </td>
+                  )}
+                  <button
+                    type="button"
+                    aria-label={t("contactSheet.scanInfoTitle")}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setOpenInfoPath(isInfoOpen ? null : item.path);
+                    }}
+                    className={`p-0.5 rounded transition ${
+                      isInfoOpen
+                        ? "opacity-100 text-amber-400 bg-zinc-800"
+                        : "opacity-0 group-hover:opacity-100 text-zinc-400 hover:text-zinc-100"
+                    }`}
+                  >
+                    <Info className="w-3 h-3" />
+                  </button>
+                </div>
+              </div>
 
-                  <td className="py-2 px-1.5 align-middle">
-                    <div className="w-11 h-8 rounded-md overflow-hidden bg-zinc-200 dark:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700/80 flex items-center justify-center shrink-0">
-                      {item.thumbnail ? (
-                        <img
-                          src={item.thumbnail}
-                          alt={item.fileName}
-                          className="w-full h-full object-cover"
-                          loading="lazy"
-                        />
-                      ) : (
-                        <ImageIcon className="w-4 h-4 text-zinc-400" />
-                      )}
-                    </div>
-                  </td>
+              {/* 3:2 Negative Thumbnail Frame */}
+              <div className="relative aspect-[3/2] w-full rounded-md overflow-hidden bg-zinc-950 flex items-center justify-center">
+                {item.thumbnail ? (
+                  <img
+                    src={item.thumbnail}
+                    alt={item.fileName}
+                    className="w-full h-full object-cover"
+                    loading="lazy"
+                  />
+                ) : (
+                  <ImageIcon className="w-5 h-5 text-zinc-600" />
+                )}
 
-                  <td className="py-2 px-2 align-middle min-w-0">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <span
-                        title={item.fileName}
-                        className="font-medium text-zinc-900 dark:text-zinc-100 truncate"
-                      >
-                        {item.fileName}
-                      </span>
-                      {item.exif.hasGps && !config.stripGps && (
-                        <span
-                          title={
-                            item.exif.gpsSummary ?? t("table.gpsBadgeTooltip")
-                          }
-                          className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 shrink-0"
-                        >
-                          <MapPin className="w-2.5 h-2.5" />
-                          GPS
-                        </span>
-                      )}
-                      {item.error && (
-                        <span
-                          title={item.error}
-                          className="text-rose-500 shrink-0"
-                        >
-                          <AlertCircle className="w-3.5 h-3.5" />
-                        </span>
-                      )}
-                    </div>
-                    <div className="text-[11px] text-zinc-500 dark:text-zinc-400 tabular-nums truncate">
+                {/* Minimal Bottom Timestamp Pill */}
+                <div
+                  title={fullTs}
+                  className="absolute bottom-1.5 right-1.5 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-black/70 backdrop-blur-sm text-[10px] font-mono tabular-nums text-zinc-100"
+                >
+                  <span>{shortTime}</span>
+                  {config.dateTime.autoIncrementPerFrame && (
+                    <span className="text-amber-400 font-semibold">
+                      +{frameIndex}m
+                    </span>
+                  )}
+                </div>
+
+                {item.exif.hasGps && !config.stripGps && (
+                  <span
+                    title={t("contactSheet.gpsPresent")}
+                    className="absolute bottom-1.5 left-1.5 p-0.5 rounded bg-amber-500/85 text-zinc-950"
+                  >
+                    <MapPin className="w-2.5 h-2.5" />
+                  </span>
+                )}
+              </div>
+
+              {/* Lightweight Floating Scan Info Popover */}
+              {isInfoOpen && (
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  className="absolute right-1.5 top-6 z-30 w-52 rounded-xl border border-zinc-700 bg-zinc-900/95 backdrop-blur-md shadow-2xl p-2.5 text-[11px] text-zinc-200 space-y-1.5"
+                >
+                  <div className="font-mono font-semibold text-amber-400 truncate border-b border-zinc-800 pb-1">
+                    {item.fileName}
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <span className="text-zinc-400">
+                      {t("contactSheet.dimensions")}
+                    </span>
+                    <span className="font-mono tabular-nums text-right">
                       {item.dimensions
                         ? `${item.dimensions[0]}×${item.dimensions[1]} · `
                         : ""}
                       {formatBytes(item.fileSize)}
+                    </span>
+                  </div>
+                  {scannerName && (
+                    <div className="flex justify-between gap-2">
+                      <span className="text-zinc-400 shrink-0">
+                        {t("contactSheet.scanner")}
+                      </span>
+                      <span className="font-mono truncate text-right">
+                        {scannerName}
+                      </span>
                     </div>
-                  </td>
-
-                  <td className="py-2 px-2 align-middle min-w-0">
-                    <div className="text-zinc-800 dark:text-zinc-200 font-medium truncate">
-                      {configuredCamera || configuredLens ? (
-                        [configuredCamera, configuredLens]
-                          .filter(Boolean)
-                          .join(" · ")
-                      ) : existingCam ? (
-                        <span className="text-zinc-500 dark:text-zinc-400 font-normal">
-                          {t("table.scannerPrefix", { camera: existingCam })}
-                        </span>
-                      ) : (
-                        <span className="text-zinc-400 dark:text-zinc-500 font-normal">
-                          {t("table.setCameraPrompt")}
-                        </span>
-                      )}
+                  )}
+                  {item.exif.dateTimeOriginal && (
+                    <div className="flex justify-between gap-2">
+                      <span className="text-zinc-400 shrink-0">
+                        {t("contactSheet.scanDate")}
+                      </span>
+                      <span className="font-mono tabular-nums truncate text-right">
+                        {item.exif.dateTimeOriginal}
+                      </span>
                     </div>
-                    <div className="text-[11px] text-amber-700 dark:text-amber-400 truncate">
-                      {[filmLabel, configuredIso]
-                        .filter(Boolean)
-                        .join(" · ") || (
-                        <span className="text-zinc-400 dark:text-zinc-500">
-                          {t("table.noFilmPrompt")}
-                        </span>
-                      )}
-                    </div>
-                  </td>
-
-                  <td className="py-2 pl-2 pr-3 align-middle tabular-nums font-mono text-[11px] min-w-0">
-                    <div className="flex items-center gap-1.5 leading-tight">
-                      <div className="min-w-0">
-                        <div className="text-zinc-800 dark:text-zinc-200 truncate">
-                          {datePart}
-                        </div>
-                        {timePart && (
-                          <div className="text-[10px] text-zinc-500 dark:text-zinc-400 truncate mt-0.5">
-                            {timePart}
-                          </div>
-                        )}
-                      </div>
-                      {config.dateTime.enabled &&
-                        config.dateTime.autoIncrementPerFrame && (
-                          <span className="px-1.5 py-0.5 rounded text-[10px] font-sans font-semibold bg-emerald-100/85 dark:bg-emerald-950/65 text-emerald-700 dark:text-emerald-300 shrink-0">
-                            +{frameIndex}m
-                          </span>
-                        )}
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                  )}
+                  <div className="pt-0.5 text-[10px] text-zinc-400 flex items-center gap-1">
+                    <MapPin className="w-2.5 h-2.5" />
+                    {item.exif.hasGps
+                      ? t("contactSheet.gpsPresent")
+                      : t("contactSheet.gpsClean")}
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
     </div>
   );

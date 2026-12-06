@@ -17,29 +17,25 @@ export interface ComboboxGroup<TMeta = unknown> {
 }
 
 interface GroupedComboboxProps<TMeta = unknown> {
-  label: string;
+  ariaLabel: string;
   placeholder: string;
   value: string;
-  enabled: boolean;
   groups: ComboboxGroup<TMeta>[];
   testId?: string;
   isInCatalog?: boolean;
   onSaveToCatalog?: () => void;
-  onToggleEnabled: (enabled: boolean) => void;
   onInputChange: (rawValue: string) => void;
   onSelectOption: (option: ComboboxOption<TMeta>) => void;
 }
 
 export function GroupedCombobox<TMeta = unknown>({
-  label,
+  ariaLabel,
   placeholder,
   value,
-  enabled,
   groups,
   testId,
   isInCatalog = false,
   onSaveToCatalog,
-  onToggleEnabled,
   onInputChange,
   onSelectOption,
 }: GroupedComboboxProps<TMeta>): React.ReactElement {
@@ -52,11 +48,9 @@ export function GroupedCombobox<TMeta = unknown>({
   const inputRef = useRef<HTMLInputElement | null>(null);
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
-  const hasNonEmptyValue = value.trim().length > 0;
-  const showSaveButton = Boolean(
-    hasNonEmptyValue && !isInCatalog && onSaveToCatalog
-  );
-  const showInCatalogBadge = Boolean(hasNonEmptyValue && isInCatalog);
+  const hasValue = value.trim().length > 0;
+  const showSaveButton = Boolean(hasValue && !isInCatalog && onSaveToCatalog);
+  const showInCatalogCheck = Boolean(hasValue && isInCatalog);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -172,57 +166,13 @@ export function GroupedCombobox<TMeta = unknown>({
   let runningFlatIdx = -1;
 
   return (
-    <div ref={containerRef} className="relative">
-      <div className="flex items-center justify-between gap-1.5 mb-1 min-w-0">
-        <span className="text-[11px] font-medium text-zinc-600 dark:text-zinc-300 truncate">
-          {label}
-        </span>
-
-        <div className="flex items-center gap-1.5 shrink-0">
-          {showSaveButton && (
-            <button
-              type="button"
-              data-testid={testId ? `${testId}-save-catalog-btn` : undefined}
-              title={t("combobox.saveToCatalogTooltip", {
-                value: value.trim(),
-              })}
-              onMouseDown={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                onSaveToCatalog?.();
-              }}
-              className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 hover:bg-amber-200 dark:bg-amber-950/90 dark:hover:bg-amber-900/80 text-amber-800 dark:text-amber-300 border border-amber-300/80 dark:border-amber-700/80 transition"
-            >
-              <Plus className="w-2.5 h-2.5" />
-              {t("combobox.saveToCatalog")}
-            </button>
-          )}
-
-          {showInCatalogBadge && (
-            <span
-              data-testid={testId ? `${testId}-in-catalog-badge` : undefined}
-              className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-100/80 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300"
-            >
-              <Check className="w-2.5 h-2.5" />
-              {t("combobox.inCatalog")}
-            </span>
-          )}
-
-          <input
-            type="checkbox"
-            aria-label={label}
-            checked={enabled}
-            onChange={(e) => onToggleEnabled(e.target.checked)}
-            className="rounded border-zinc-300 dark:border-zinc-600 text-blue-600 focus:ring-blue-500 w-3.5 h-3.5 shrink-0 cursor-pointer"
-          />
-        </div>
-      </div>
-
-      <div className="relative">
+    <div ref={containerRef} className="relative flex-1 min-w-0">
+      <div className="relative flex items-center">
         <input
           ref={inputRef}
           type="text"
           role="combobox"
+          aria-label={ariaLabel}
           aria-expanded={isOpen}
           aria-autocomplete="list"
           data-testid={testId}
@@ -241,35 +191,68 @@ export function GroupedCombobox<TMeta = unknown>({
             setHighlightedIndex(0);
           }}
           onKeyDown={handleKeyDown}
-          className={`w-full pl-2.5 pr-7 py-1.5 rounded-lg text-xs border outline-none transition ${
-            enabled
-              ? "bg-white dark:bg-zinc-900 border-amber-400 dark:border-amber-500 text-zinc-900 dark:text-zinc-100 ring-1 ring-amber-500/20"
-              : "bg-white/70 dark:bg-zinc-900/60 border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 placeholder-zinc-400 dark:placeholder-zinc-500"
+          className={`w-full pl-2.5 ${
+            showSaveButton ? "pr-16" : "pr-11"
+          } py-1.5 rounded-lg text-xs border outline-none transition ${
+            hasValue
+              ? "bg-white dark:bg-zinc-900 border-amber-500/60 dark:border-amber-500/50 text-zinc-900 dark:text-zinc-100"
+              : "bg-zinc-50/90 dark:bg-zinc-900/60 border-zinc-200/90 dark:border-zinc-800 text-zinc-800 dark:text-zinc-200 placeholder-zinc-400 dark:placeholder-zinc-500 focus:border-amber-500/60"
           }`}
         />
 
-        <button
-          type="button"
-          tabIndex={-1}
-          aria-label={t("combobox.toggleSuggestions", { label })}
-          onClick={() => {
-            if (isOpen) {
-              setIsOpen(false);
-              setHighlightedIndex(-1);
-            } else {
-              setFilterText("");
-              setIsOpen(true);
-              inputRef.current?.focus();
-            }
-          }}
-          className="absolute right-1.5 top-1/2 -translate-y-1/2 p-0.5 rounded text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 transition"
-        >
-          <ChevronDown
-            className={`w-3.5 h-3.5 transition-transform ${
-              isOpen ? "rotate-180 text-amber-500" : ""
-            }`}
-          />
-        </button>
+        <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-0.5">
+          {showSaveButton && (
+            <button
+              type="button"
+              data-testid={testId ? `${testId}-save-catalog-btn` : undefined}
+              title={t("combobox.saveToCatalogTooltip", {
+                value: value.trim(),
+              })}
+              onMouseDown={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onSaveToCatalog?.();
+              }}
+              className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 transition"
+            >
+              <Plus className="w-2.5 h-2.5" />
+              {t("combobox.saveToCatalog")}
+            </button>
+          )}
+
+          {showInCatalogCheck && (
+            <span
+              data-testid={testId ? `${testId}-in-catalog-badge` : undefined}
+              title={t("combobox.inCatalogTooltip")}
+              className="p-0.5 text-emerald-500"
+            >
+              <Check className="w-3 h-3" />
+            </span>
+          )}
+
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label={t("combobox.toggleSuggestions", { label: ariaLabel })}
+            onClick={() => {
+              if (isOpen) {
+                setIsOpen(false);
+                setHighlightedIndex(-1);
+              } else {
+                setFilterText("");
+                setIsOpen(true);
+                inputRef.current?.focus();
+              }
+            }}
+            className="p-0.5 rounded text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 transition"
+          >
+            <ChevronDown
+              className={`w-3.5 h-3.5 transition-transform ${
+                isOpen ? "rotate-180 text-amber-500" : ""
+              }`}
+            />
+          </button>
+        </div>
       </div>
 
       {isOpen && (
@@ -287,7 +270,7 @@ export function GroupedCombobox<TMeta = unknown>({
                 setIsOpen(false);
                 setFilterText("");
               }}
-              className="w-full flex items-center justify-between gap-2 px-2.5 py-2 text-left text-xs font-semibold text-amber-800 dark:text-amber-300 bg-amber-50/90 dark:bg-amber-950/50 hover:bg-amber-100 dark:hover:bg-amber-900/60 border-b border-amber-200/70 dark:border-amber-800/60 transition"
+              className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 text-left text-xs font-semibold text-amber-800 dark:text-amber-300 bg-amber-50/90 dark:bg-amber-950/50 hover:bg-amber-100 dark:hover:bg-amber-900/60 border-b border-amber-200/70 dark:border-amber-800/60 transition"
             >
               <span className="inline-flex items-center gap-1 truncate">
                 <Plus className="w-3.5 h-3.5 shrink-0" />

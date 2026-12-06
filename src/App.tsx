@@ -5,10 +5,8 @@ import { BatchInspector } from "./components/BatchInspector";
 import { BottomActionBar } from "./components/BottomActionBar";
 import { CompletionModal } from "./components/CompletionModal";
 import { EmptyDropzone } from "./components/EmptyDropzone";
-import { ExifPreviewPanel } from "./components/ExifPreviewPanel";
 import { FileTable } from "./components/FileTable";
 import { PresetModal } from "./components/PresetModal";
-import { RollTabBar } from "./components/RollTabBar";
 import { TopToolbar } from "./components/TopToolbar";
 import {
   addCustomGearItemCommand,
@@ -34,6 +32,9 @@ import {
   type AppMetadata,
   type AppWorkflowState,
   type BatchProgressEvent,
+  type CatalogCamera,
+  type CatalogFilm,
+  type CatalogLens,
   type CatalogSyncResult,
   countRollActiveFields,
   createDefaultRollExifConfig,
@@ -43,6 +44,7 @@ import {
   getBundledDefaultCatalog,
   type ImageItem,
   type ImportedRollGroup,
+  normalizeCheckboxFreeConfig,
   type RollExifConfig,
   type RollExportInput,
   type RollExportSummary,
@@ -53,14 +55,12 @@ export const App: React.FC = () => {
   const { t } = useTranslation();
   const isNative = runningInTauri();
 
-  const [themeMode, setThemeMode] = useState<ThemeMode>("system");
+  const [themeMode, setThemeMode] = useState<ThemeMode>("dark");
   const [appMeta, setAppMeta] = useState<AppMetadata | null>(null);
 
   // Core Film Roll Workspace State
   const [rolls, setRolls] = useState<FilmRoll[]>([]);
   const [activeRollId, setActiveRollId] = useState<string | null>(null);
-  const [focusedFramePath, setFocusedFramePath] = useState<string | null>(null);
-  const [searchQuery, setSearchQuery] = useState<string>("");
   const [isDragHovering, setIsDragHovering] = useState<boolean>(false);
 
   // Presets, Offline-First Gear Catalog & Persisted Output Directory
@@ -81,14 +81,11 @@ export const App: React.FC = () => {
     null
   );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [savedGearModelToast, setSavedGearModelToast] = useState<string | null>(
-    null
-  );
+  const [toastNotice, setToastNotice] = useState<string | null>(null);
 
   const toastTimerRef = useRef<number | null>(null);
   const objectUrlsRef = useRef<string[]>([]);
 
-  // Explicit Workflow State Machine: EmptyDropzone -> RollWorkspace -> CompletionModal -> EmptyDropzone
   const workflowState: AppWorkflowState = exportSummary
     ? "CompletionModal"
     : rolls.length > 0
@@ -109,6 +106,16 @@ export const App: React.FC = () => {
     return () => media.removeEventListener("change", applyTheme);
   }, [themeMode]);
 
+  const showTimedToast = useCallback((message: string) => {
+    setToastNotice(message);
+    if (toastTimerRef.current != null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastNotice(null);
+    }, 3400);
+  }, []);
+
   const runBackgroundCatalogSync = useCallback(async () => {
     setIsCatalogSyncing(true);
     try {
@@ -116,13 +123,12 @@ export const App: React.FC = () => {
       setGearCatalog(result.catalog);
       setLastSyncResult(result);
     } catch {
-      // Fail silently when offline — bundled/cached catalog remains active
+      // Fail silently offline
     } finally {
       setIsCatalogSyncing(false);
     }
   }, []);
 
-  // Load app version/build, presets, cached gear catalog, and run silent background sync
   useEffect(() => {
     getAppMetadataCommand()
       .then(setAppMeta)
@@ -150,7 +156,6 @@ export const App: React.FC = () => {
     if (groups.length === 0) return;
 
     let firstCreatedId: string | null = null;
-    let firstFrame: string | null = null;
 
     setRolls((prev) => {
       const next = [...prev];
@@ -173,16 +178,12 @@ export const App: React.FC = () => {
             ...existing,
             frames: Array.from(frameMap.values()),
           };
-          if (!firstCreatedId) {
-            firstCreatedId = existing.id;
-            firstFrame = existing.frames[0]?.path ?? null;
-          }
+          if (!firstCreatedId) firstCreatedId = existing.id;
         } else {
           const id = `roll-${Date.now()}-${Math.random()
             .toString(36)
             .slice(2, 7)}`;
           const currentLooseIdx = grp.isLoose ? looseCounter++ : undefined;
-          // Keep filesystem subfolder name in clean ASCII while UI renders localized roll title
           const folderName = grp.isLoose
             ? `Roll_${String(currentLooseIdx).padStart(2, "0")}_Loose_Photos`
             : grp.folderName;
@@ -198,10 +199,7 @@ export const App: React.FC = () => {
             selectedPresetId: "",
           };
           next.push(newRoll);
-          if (!firstCreatedId) {
-            firstCreatedId = id;
-            firstFrame = grp.frames[0]?.path ?? null;
-          }
+          if (!firstCreatedId) firstCreatedId = id;
         }
       }
 
@@ -209,7 +207,6 @@ export const App: React.FC = () => {
     });
 
     setActiveRollId((prev) => prev ?? firstCreatedId);
-    setFocusedFramePath((prev) => prev ?? firstFrame);
   }, []);
 
   const ingestPaths = useCallback(
@@ -332,7 +329,7 @@ export const App: React.FC = () => {
     if (loose.length > 0) {
       groups.push({
         folderPath: null,
-        folderName: "Roll 1 (Loose Files)",
+        folderName: "Roll_01_Loose_Photos",
         isLoose: true,
         frames: loose,
       });
@@ -345,29 +342,11 @@ export const App: React.FC = () => {
     [rolls, activeRollId]
   );
 
-  const focusedItem = useMemo(() => {
-    if (!activeRoll) return null;
-    return (
-      activeRoll.frames.find((f) => f.path === focusedFramePath) ??
-      activeRoll.frames[0] ??
-      null
-    );
-  }, [activeRoll, focusedFramePath]);
-
-  const handleSelectRollTab = (rollId: string) => {
-    setActiveRollId(rollId);
-    setSearchQuery("");
-    const target = rolls.find((r) => r.id === rollId);
-    setFocusedFramePath(target?.frames[0]?.path ?? null);
-  };
-
   const handleRemoveRollTab = (rollId: string) => {
     setRolls((prev) => {
       const remaining = prev.filter((r) => r.id !== rollId);
       if (activeRollId === rollId) {
-        const nextRoll = remaining[0] ?? null;
-        setActiveRollId(nextRoll?.id ?? null);
-        setFocusedFramePath(nextRoll?.frames[0]?.path ?? null);
+        setActiveRollId(remaining[0]?.id ?? null);
       }
       return remaining;
     });
@@ -375,9 +354,10 @@ export const App: React.FC = () => {
 
   const updateActiveRollConfig = (nextConfig: RollExifConfig) => {
     if (!activeRoll) return;
+    const normalized = normalizeCheckboxFreeConfig(nextConfig);
     setRolls((prev) =>
       prev.map((r) =>
-        r.id === activeRoll.id ? { ...r, config: nextConfig } : r
+        r.id === activeRoll.id ? { ...r, config: normalized } : r
       )
     );
   };
@@ -399,21 +379,23 @@ export const App: React.FC = () => {
 
   const handleCopyCameraLensToAllRolls = () => {
     if (!activeRoll) return;
-    const { make, model, lensMake, lensModel, focalLength } = activeRoll.config;
+    const { make, model, lensMake, lensModel, focalLength, fNumber } =
+      activeRoll.config;
     setRolls((prev) =>
       prev.map((r) =>
         r.id === activeRoll.id
           ? r
           : {
               ...r,
-              config: {
+              config: normalizeCheckboxFreeConfig({
                 ...r.config,
                 make: { ...make },
                 model: { ...model },
                 lensMake: { ...lensMake },
                 lensModel: { ...lensModel },
                 focalLength: { ...focalLength },
-              },
+                fNumber: { ...fNumber },
+              }),
             }
       )
     );
@@ -435,7 +417,7 @@ export const App: React.FC = () => {
         return {
           ...r,
           selectedPresetId: presetId,
-          config: cloned,
+          config: normalizeCheckboxFreeConfig(cloned),
         };
       })
     );
@@ -450,7 +432,7 @@ export const App: React.FC = () => {
       id: existing?.id ?? `preset-${Date.now()}`,
       name,
       createdAt: new Date().toISOString(),
-      config: JSON.parse(JSON.stringify(activeRoll.config)) as RollExifConfig,
+      config: normalizeCheckboxFreeConfig(activeRoll.config),
     };
     try {
       const nextPresets = await savePresetCommand(preset);
@@ -485,18 +467,73 @@ export const App: React.FC = () => {
       try {
         const updatedCatalog = await addCustomGearItemCommand(input);
         setGearCatalog(updatedCatalog);
-        setSavedGearModelToast(input.model.trim());
-        if (toastTimerRef.current != null) {
-          window.clearTimeout(toastTimerRef.current);
-        }
-        toastTimerRef.current = window.setTimeout(() => {
-          setSavedGearModelToast(null);
-        }, 3800);
+        showTimedToast(
+          t("notifications.savedCustomGear", { model: input.model.trim() })
+        );
       } catch (err) {
         setErrorMessage(String(err));
       }
     },
-    []
+    [showTimedToast, t]
+  );
+
+  const handleImportCustomJsonFile = useCallback(
+    async (file: File) => {
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text) as {
+          cameras?: CatalogCamera[];
+          lenses?: CatalogLens[];
+          films?: CatalogFilm[];
+        };
+        let importedCount = 0;
+        let latestCatalog: GearCatalog | null = null;
+
+        for (const cam of parsed.cameras ?? []) {
+          if (cam?.model?.trim()) {
+            latestCatalog = await addCustomGearItemCommand({
+              category: "camera",
+              make: cam.make ?? "",
+              model: cam.model,
+            });
+            importedCount++;
+          }
+        }
+        for (const lens of parsed.lenses ?? []) {
+          if (lens?.model?.trim()) {
+            latestCatalog = await addCustomGearItemCommand({
+              category: "lens",
+              make: lens.make ?? "",
+              model: lens.model,
+              focalLength: lens.focalLength,
+              aperture: lens.maxAperture,
+            });
+            importedCount++;
+          }
+        }
+        for (const film of parsed.films ?? []) {
+          if (film?.name?.trim()) {
+            latestCatalog = await addCustomGearItemCommand({
+              category: "film",
+              make: film.brand ?? "",
+              model: film.name,
+              iso: film.iso,
+            });
+            importedCount++;
+          }
+        }
+
+        if (latestCatalog) {
+          setGearCatalog(latestCatalog);
+        }
+        showTimedToast(
+          t("inspector.importedCustomCount", { count: importedCount })
+        );
+      } catch {
+        setErrorMessage(t("notifications.invalidJsonImport"));
+      }
+    },
+    [showTimedToast, t]
   );
 
   const handleChooseBaseOutputDir = async () => {
@@ -521,7 +558,7 @@ export const App: React.FC = () => {
       rollId: r.id,
       folderName: r.folderName,
       framePaths: r.frames.map((f) => f.path),
-      config: r.config,
+      config: normalizeCheckboxFreeConfig(r.config),
     }));
 
     setIsBusy(true);
@@ -546,17 +583,10 @@ export const App: React.FC = () => {
     objectUrlsRef.current = [];
     setRolls([]);
     setActiveRollId(null);
-    setFocusedFramePath(null);
-    setSearchQuery("");
     setExportSummary(null);
     setProgress(null);
     setErrorMessage(null);
   }, []);
-
-  const totalFramesCount = useMemo(
-    () => rolls.reduce((sum, r) => sum + r.frames.length, 0),
-    [rolls]
-  );
 
   const activePresetName = activeRoll
     ? presets.find((p) => p.id === activeRoll.selectedPresetId)?.name ?? ""
@@ -568,21 +598,21 @@ export const App: React.FC = () => {
       className="h-screen w-screen flex flex-col overflow-hidden bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100"
     >
       <TopToolbar
-        rollCount={rolls.length}
-        totalFrameCount={totalFramesCount}
-        appMeta={appMeta}
+        rolls={rolls}
+        activeRollId={activeRoll?.id ?? null}
         isBusy={isBusy}
         progress={progress}
         themeMode={themeMode}
         onChangeTheme={setThemeMode}
-        onResetSession={handleDoneAndResetToEmpty}
+        onSelectRoll={setActiveRollId}
+        onRemoveRoll={handleRemoveRollTab}
+        onAddRollFolders={handleImportFolders}
       />
 
       {rolls.length === 0 ? (
         <EmptyDropzone
           isDragHovering={isDragHovering}
           isBusy={isBusy}
-          isNative={isNative}
           onHtmlDragState={setIsDragHovering}
           onBrowserFilesDropped={handleBrowserFilesDropped}
           onImportFolders={handleImportFolders}
@@ -591,42 +621,34 @@ export const App: React.FC = () => {
       ) : (
         activeRoll && (
           <>
-            <RollTabBar
-              rolls={rolls}
-              activeRollId={activeRoll.id}
-              isBusy={isBusy}
-              onSelectRoll={handleSelectRollTab}
-              onRemoveRoll={handleRemoveRollTab}
-              onAddRollFolders={handleImportFolders}
-              onAddLoosePhotos={handleImportLoosePhotos}
-            />
-
             <main className="flex-1 min-h-0 flex overflow-hidden">
-              <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
-                <FileTable
-                  roll={activeRoll}
-                  focusedPath={focusedItem?.path ?? null}
-                  searchQuery={searchQuery}
-                  onSearchChange={setSearchQuery}
-                  onSelectRowForPreview={setFocusedFramePath}
-                  isDragHovering={isDragHovering}
-                  onHtmlDragState={setIsDragHovering}
-                  onBrowserFilesDropped={handleBrowserFilesDropped}
-                />
-                <ExifPreviewPanel item={focusedItem} />
-              </div>
+              <FileTable
+                roll={activeRoll}
+                isDragHovering={isDragHovering}
+                onHtmlDragState={setIsDragHovering}
+                onBrowserFilesDropped={handleBrowserFilesDropped}
+                onAddLoosePhotos={handleImportLoosePhotos}
+                onResetSession={handleDoneAndResetToEmpty}
+              />
 
               <BatchInspector
                 roll={activeRoll}
                 totalRolls={rolls.length}
+                appMeta={appMeta}
                 gearCatalog={gearCatalog}
                 isCatalogSyncing={isCatalogSyncing}
                 lastSyncResult={lastSyncResult}
                 onSyncCatalog={() => void runBackgroundCatalogSync()}
                 onSaveCustomGear={(input) => void handleSaveCustomGear(input)}
+                onImportCustomJsonFile={(f) =>
+                  void handleImportCustomJsonFile(f)
+                }
                 onChangeConfig={updateActiveRollConfig}
                 onResetRollConfig={handleResetActiveRollConfig}
                 onCopyCameraLensToAllRolls={handleCopyCameraLensToAllRolls}
+                onExportCurrentRollOnly={() =>
+                  void runRollsExport([activeRoll])
+                }
                 presets={presets}
                 onSelectPreset={handleSelectPresetForRoll}
                 onOpenSavePresetModal={() => setIsPresetModalOpen(true)}
@@ -636,14 +658,10 @@ export const App: React.FC = () => {
 
             <BottomActionBar
               baseOutputDir={baseOutputDir}
-              activeRollName={activeRoll.folderName}
-              activeRollFrameCount={activeRoll.frames.length}
               totalRollsCount={rolls.length}
-              totalFramesCount={totalFramesCount}
               isBusy={isBusy}
               onChooseBaseOutputDir={handleChooseBaseOutputDir}
-              onExportCurrentRoll={() => void runRollsExport([activeRoll])}
-              onExportAllRolls={() => void runRollsExport(rolls)}
+              onPrimaryExport={() => void runRollsExport(rolls)}
             />
           </>
         )
@@ -666,32 +684,26 @@ export const App: React.FC = () => {
         onDismissKeepEditing={() => setExportSummary(null)}
       />
 
-      {savedGearModelToast && (
+      {toastNotice && (
         <div
           data-testid="catalog-saved-toast"
-          className="fixed bottom-16 right-5 z-40 max-w-md rounded-xl border border-emerald-300 dark:border-emerald-800 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md shadow-xl px-3.5 py-2.5 text-xs flex items-center justify-between gap-3"
+          className="fixed bottom-14 right-5 z-40 max-w-sm rounded-full border border-emerald-500/40 bg-zinc-900/95 text-zinc-100 backdrop-blur-md shadow-xl px-3.5 py-2 text-xs flex items-center gap-2"
         >
-          <div className="flex items-center gap-2 min-w-0">
-            <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-            <span className="font-medium text-zinc-800 dark:text-zinc-100 truncate">
-              {t("notifications.savedCustomGear", {
-                model: savedGearModelToast,
-              })}
-            </span>
-          </div>
+          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+          <span className="truncate">{toastNotice}</span>
           <button
             type="button"
-            onClick={() => setSavedGearModelToast(null)}
+            onClick={() => setToastNotice(null)}
             aria-label={t("notifications.dismiss")}
-            className="p-0.5 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 shrink-0"
+            className="p-0.5 text-zinc-400 hover:text-zinc-200 shrink-0"
           >
-            <X className="w-3.5 h-3.5" />
+            <X className="w-3 h-3" />
           </button>
         </div>
       )}
 
       {errorMessage && (
-        <div className="fixed bottom-16 right-5 z-40 max-w-md w-full rounded-xl border border-amber-300 dark:border-amber-800 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md shadow-xl p-3.5 text-xs flex items-start justify-between gap-2.5">
+        <div className="fixed bottom-14 right-5 z-40 max-w-md rounded-xl border border-amber-400/50 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md shadow-xl px-3.5 py-2.5 text-xs flex items-start justify-between gap-2.5">
           <div className="flex items-start gap-2 min-w-0">
             <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
             <p className="text-zinc-700 dark:text-zinc-200 break-words">
@@ -702,7 +714,7 @@ export const App: React.FC = () => {
             type="button"
             onClick={() => setErrorMessage(null)}
             aria-label={t("notifications.dismiss")}
-            className="p-1 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200"
+            className="p-0.5 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200"
           >
             <X className="w-3.5 h-3.5" />
           </button>

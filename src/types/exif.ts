@@ -260,6 +260,63 @@ export function createDefaultRollExifConfig(): RollExifConfig {
   };
 }
 
+/**
+ * Checkbox-free rule: any field with a non-empty value is automatically enabled for EXIF writing;
+ * any empty field is skipped cleanly.
+ */
+export function normalizeCheckboxFreeConfig(
+  config: RollExifConfig
+): RollExifConfig {
+  return {
+    make: {
+      enabled: config.make.value.trim().length > 0,
+      value: config.make.value,
+    },
+    model: {
+      enabled: config.model.value.trim().length > 0,
+      value: config.model.value,
+    },
+    lensMake: {
+      enabled: config.lensMake.value.trim().length > 0,
+      value: config.lensMake.value,
+    },
+    lensModel: {
+      enabled: config.lensModel.value.trim().length > 0,
+      value: config.lensModel.value,
+    },
+    focalLength: {
+      enabled: config.focalLength.value != null,
+      value: config.focalLength.value,
+    },
+    fNumber: {
+      enabled: config.fNumber.value != null,
+      value: config.fNumber.value,
+    },
+    exposureTime: {
+      enabled: config.exposureTime.value.trim().length > 0,
+      value: config.exposureTime.value,
+    },
+    filmStock: {
+      enabled: config.filmStock.value.trim().length > 0,
+      value: config.filmStock.value,
+    },
+    iso: {
+      enabled: config.iso.value != null,
+      value: config.iso.value,
+    },
+    dateTime: {
+      enabled: config.dateTime.baseDateTime.trim().length > 0,
+      baseDateTime: config.dateTime.baseDateTime,
+      autoIncrementPerFrame: config.dateTime.autoIncrementPerFrame,
+    },
+    userComment: {
+      enabled: config.userComment.value.trim().length > 0,
+      value: config.userComment.value,
+    },
+    stripGps: config.stripGps,
+  };
+}
+
 export function isRollConfigured(config: RollExifConfig): boolean {
   return Boolean(
     (config.make.enabled && config.make.value.trim()) ||

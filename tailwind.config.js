@@ -9,9 +9,12 @@ export default {
           "-apple-system",
           "BlinkMacSystemFont",
           "SF Pro Text",
+          "PingFang HK",
+          "PingFang TC",
+          "Hiragino Sans",
+          "Hiragino Kaku Gothic ProN",
           "Inter",
           "Segoe UI",
-          "Roboto",
           "sans-serif",
         ],
         mono: [

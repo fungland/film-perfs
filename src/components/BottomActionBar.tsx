@@ -1,5 +1,6 @@
 import React from "react";
 import { FolderOutput, Layers, Loader2, Send } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 interface BottomActionBarProps {
   baseOutputDir: string;
@@ -24,6 +25,7 @@ export const BottomActionBar: React.FC<BottomActionBarProps> = ({
   onExportCurrentRoll,
   onExportAllRolls,
 }) => {
+  const { t } = useTranslation();
   const hasOutputDir = baseOutputDir.trim().length > 0;
 
   return (
@@ -37,7 +39,9 @@ export const BottomActionBar: React.FC<BottomActionBarProps> = ({
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-700 transition shrink-0 disabled:opacity-50"
         >
           <FolderOutput className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-          {hasOutputDir ? "Change Output Folder…" : "Choose Output Folder…"}
+          {hasOutputDir
+            ? t("exportBar.changeFolder")
+            : t("exportBar.chooseFolder")}
         </button>
 
         <div className="min-w-0">
@@ -45,7 +49,7 @@ export const BottomActionBar: React.FC<BottomActionBarProps> = ({
             title={
               hasOutputDir
                 ? `${baseOutputDir.replace(/\/$/, "")}/${activeRollName}/`
-                : "Choose a base output folder — each roll exports into its own subfolder"
+                : t("exportBar.selectDestinationPrompt")
             }
             className="text-xs font-mono text-zinc-700 dark:text-zinc-300 truncate"
           >
@@ -60,12 +64,12 @@ export const BottomActionBar: React.FC<BottomActionBarProps> = ({
               </>
             ) : (
               <span className="font-sans text-amber-700 dark:text-amber-400">
-                Select an output destination folder to export roll subfolders
+                {t("exportBar.selectDestinationPrompt")}
               </span>
             )}
           </div>
           <div className="text-[10px] text-zinc-400 dark:text-zinc-500 truncate">
-            Automatically creates matching roll subfolders inside your output directory
+            {t("exportBar.subfolderHint")}
           </div>
         </div>
       </div>
@@ -80,14 +84,17 @@ export const BottomActionBar: React.FC<BottomActionBarProps> = ({
           className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-800 dark:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-700 transition disabled:opacity-45 tabular-nums"
         >
           <Send className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-          Export Current Roll
+          {t("exportBar.exportCurrent")}
         </button>
 
         <button
           type="button"
           disabled={isBusy || totalRollsCount === 0}
           data-testid="export-all-rolls-btn"
-          title={`Export all ${totalRollsCount} rolls (${totalFramesCount} total frames) into separate subfolders`}
+          title={t("exportBar.exportAllTooltip", {
+            rolls: totalRollsCount,
+            frames: totalFramesCount,
+          })}
           onClick={onExportAllRolls}
           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-500 active:bg-amber-700 text-white shadow-sm transition disabled:opacity-45 tabular-nums"
         >
@@ -96,7 +103,7 @@ export const BottomActionBar: React.FC<BottomActionBarProps> = ({
           ) : (
             <Layers className="w-4 h-4" />
           )}
-          Export All Rolls ({totalRollsCount})
+          {t("exportBar.exportAll", { count: totalRollsCount })}
         </button>
       </div>
     </footer>

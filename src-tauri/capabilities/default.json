@@ -9,6 +9,7 @@
     "core:window:default",
     "core:webview:default",
     "dialog:default",
+    "os:default",
     "fs:default",
     {
       "identifier": "fs:allow-exists",

@@ -72,6 +72,7 @@ export interface FilmRoll {
   folderPath: string | null;
   folderName: string;
   isLoose: boolean;
+  looseIndex?: number;
   frames: ImageItem[];
   config: RollExifConfig;
   selectedPresetId: string;

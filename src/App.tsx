@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AlertTriangle, CheckCircle2, X } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { BatchInspector } from "./components/BatchInspector";
 import { BottomActionBar } from "./components/BottomActionBar";
 import { CompletionModal } from "./components/CompletionModal";
@@ -32,6 +34,7 @@ import {
   type AppMetadata,
   type AppWorkflowState,
   type BatchProgressEvent,
+  type CatalogSyncResult,
   countRollActiveFields,
   createDefaultRollExifConfig,
   type ExifPreset,
@@ -45,9 +48,9 @@ import {
   type RollExportSummary,
   type ThemeMode,
 } from "./types/exif";
-import { AlertTriangle, CheckCircle2, X } from "lucide-react";
 
 export const App: React.FC = () => {
+  const { t } = useTranslation();
   const isNative = runningInTauri();
 
   const [themeMode, setThemeMode] = useState<ThemeMode>("system");
@@ -68,20 +71,21 @@ export const App: React.FC = () => {
     getBundledDefaultCatalog()
   );
   const [isCatalogSyncing, setIsCatalogSyncing] = useState<boolean>(false);
-  const [catalogSyncStatus, setCatalogSyncStatus] = useState<string | null>(
-    null
-  );
+  const [lastSyncResult, setLastSyncResult] =
+    useState<CatalogSyncResult | null>(null);
 
-  // Async Execution & Completion Modal State
+  // Async Execution, Completion Modal & Toast State
   const [isBusy, setIsBusy] = useState<boolean>(false);
   const [progress, setProgress] = useState<BatchProgressEvent | null>(null);
   const [exportSummary, setExportSummary] = useState<RollExportSummary | null>(
     null
   );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [catalogToast, setCatalogToast] = useState<string | null>(null);
-  const toastTimerRef = useRef<number | null>(null);
+  const [savedGearModelToast, setSavedGearModelToast] = useState<string | null>(
+    null
+  );
 
+  const toastTimerRef = useRef<number | null>(null);
   const objectUrlsRef = useRef<string[]>([]);
 
   // Explicit Workflow State Machine: EmptyDropzone -> RollWorkspace -> CompletionModal -> EmptyDropzone
@@ -110,9 +114,9 @@ export const App: React.FC = () => {
     try {
       const result = await syncGearCatalogCommand();
       setGearCatalog(result.catalog);
-      setCatalogSyncStatus(result.statusMessage);
+      setLastSyncResult(result);
     } catch {
-      // Fail silently when offline — bundled/cached catalog stays active
+      // Fail silently when offline — bundled/cached catalog remains active
     } finally {
       setIsCatalogSyncing(false);
     }
@@ -132,8 +136,6 @@ export const App: React.FC = () => {
       })
       .catch(() => {});
 
-    // 1. Load local cached gear_catalog.json (merged with bundled seed) immediately
-    // 2. Silently sync from Wikidata SPARQL + Lensfun in the background without blocking UI
     loadGearCatalogCommand()
       .then((cached) => {
         setGearCatalog(cached);
@@ -152,13 +154,11 @@ export const App: React.FC = () => {
 
     setRolls((prev) => {
       const next = [...prev];
-      let looseCounter =
-        next.filter((r) => r.isLoose).length + 1;
+      let looseCounter = next.filter((r) => r.isLoose).length + 1;
 
       for (const grp of groups) {
         if (grp.frames.length === 0) continue;
 
-        // If the exact folder path is already imported, merge any new frames into that Roll tab
         const existingIdx = grp.folderPath
           ? next.findIndex((r) => r.folderPath === grp.folderPath)
           : -1;
@@ -181,8 +181,10 @@ export const App: React.FC = () => {
           const id = `roll-${Date.now()}-${Math.random()
             .toString(36)
             .slice(2, 7)}`;
+          const currentLooseIdx = grp.isLoose ? looseCounter++ : undefined;
+          // Keep filesystem subfolder name in clean ASCII while UI renders localized roll title
           const folderName = grp.isLoose
-            ? `Roll ${looseCounter++} (Loose Files)`
+            ? `Roll_${String(currentLooseIdx).padStart(2, "0")}_Loose_Photos`
             : grp.folderName;
 
           const newRoll: FilmRoll = {
@@ -190,6 +192,7 @@ export const App: React.FC = () => {
             folderPath: grp.folderPath,
             folderName,
             isLoose: grp.isLoose,
+            looseIndex: currentLooseIdx,
             frames: grp.frames,
             config: createDefaultRollExifConfig(),
             selectedPresetId: "",
@@ -217,9 +220,7 @@ export const App: React.FC = () => {
       try {
         const groups = await importPathsIntoRollsCommand(paths);
         if (groups.length === 0) {
-          setErrorMessage(
-            "No supported film scan images (.jpg, .jpeg, .tif, .tiff, .webp, .png) found."
-          );
+          setErrorMessage(t("notifications.noSupportedImages"));
         } else {
           mergeImportedRollGroups(groups);
         }
@@ -230,10 +231,9 @@ export const App: React.FC = () => {
         setProgress(null);
       }
     },
-    [mergeImportedRollGroups]
+    [mergeImportedRollGroups, t]
   );
 
-  // Subscribe to Tauri progress events and native OS file/folder drops
   useEffect(() => {
     let unlistenProgress: (() => void) | undefined;
     let unlistenDrop: (() => void) | undefined;
@@ -429,7 +429,6 @@ export const App: React.FC = () => {
         const cloned = JSON.parse(
           JSON.stringify(found.config)
         ) as RollExifConfig;
-        // Preserve this roll's start date/time if the preset didn't specify one
         if (!cloned.dateTime.baseDateTime) {
           cloned.dateTime = { ...r.config.dateTime };
         }
@@ -486,12 +485,12 @@ export const App: React.FC = () => {
       try {
         const updatedCatalog = await addCustomGearItemCommand(input);
         setGearCatalog(updatedCatalog);
-        setCatalogToast(`Saved ${input.model.trim()} to custom_gear.json`);
+        setSavedGearModelToast(input.model.trim());
         if (toastTimerRef.current != null) {
           window.clearTimeout(toastTimerRef.current);
         }
         toastTimerRef.current = window.setTimeout(() => {
-          setCatalogToast(null);
+          setSavedGearModelToast(null);
         }, 3800);
       } catch (err) {
         setErrorMessage(String(err));
@@ -540,7 +539,6 @@ export const App: React.FC = () => {
     }
   };
 
-  // Full Memory Cleanup & State Machine Reset -> EmptyDropzone
   const handleDoneAndResetToEmpty = useCallback(() => {
     for (const url of objectUrlsRef.current) {
       URL.revokeObjectURL(url);
@@ -623,7 +621,7 @@ export const App: React.FC = () => {
                 totalRolls={rolls.length}
                 gearCatalog={gearCatalog}
                 isCatalogSyncing={isCatalogSyncing}
-                catalogSyncStatus={catalogSyncStatus}
+                lastSyncResult={lastSyncResult}
                 onSyncCatalog={() => void runBackgroundCatalogSync()}
                 onSaveCustomGear={(input) => void handleSaveCustomGear(input)}
                 onChangeConfig={updateActiveRollConfig}
@@ -668,7 +666,7 @@ export const App: React.FC = () => {
         onDismissKeepEditing={() => setExportSummary(null)}
       />
 
-      {catalogToast && (
+      {savedGearModelToast && (
         <div
           data-testid="catalog-saved-toast"
           className="fixed bottom-16 right-5 z-40 max-w-md rounded-xl border border-emerald-300 dark:border-emerald-800 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md shadow-xl px-3.5 py-2.5 text-xs flex items-center justify-between gap-3"
@@ -676,13 +674,15 @@ export const App: React.FC = () => {
           <div className="flex items-center gap-2 min-w-0">
             <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
             <span className="font-medium text-zinc-800 dark:text-zinc-100 truncate">
-              {catalogToast}
+              {t("notifications.savedCustomGear", {
+                model: savedGearModelToast,
+              })}
             </span>
           </div>
           <button
             type="button"
-            onClick={() => setCatalogToast(null)}
-            aria-label="Dismiss toast"
+            onClick={() => setSavedGearModelToast(null)}
+            aria-label={t("notifications.dismiss")}
             className="p-0.5 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 shrink-0"
           >
             <X className="w-3.5 h-3.5" />
@@ -701,7 +701,7 @@ export const App: React.FC = () => {
           <button
             type="button"
             onClick={() => setErrorMessage(null)}
-            aria-label="Dismiss error"
+            aria-label={t("notifications.dismiss")}
             className="p-1 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200"
           >
             <X className="w-3.5 h-3.5" />

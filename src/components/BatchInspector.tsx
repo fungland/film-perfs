@@ -11,11 +11,13 @@ import {
   RotateCcw,
   Trash2,
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import {
   type AddCustomGearInput,
   type CatalogCamera,
   type CatalogFilm,
   type CatalogLens,
+  type CatalogSyncResult,
   countRollActiveFields,
   type ExifPreset,
   extractLensOpticsFromModel,
@@ -32,7 +34,7 @@ interface BatchInspectorProps {
   totalRolls: number;
   gearCatalog: GearCatalog;
   isCatalogSyncing: boolean;
-  catalogSyncStatus: string | null;
+  lastSyncResult: CatalogSyncResult | null;
   onSyncCatalog: () => void;
   onSaveCustomGear: (input: AddCustomGearInput) => void;
   onChangeConfig: (next: RollExifConfig) => void;
@@ -44,19 +46,12 @@ interface BatchInspectorProps {
   onDeletePreset: (presetId: string) => void;
 }
 
-function formatSyncTime(iso: string | null): string {
-  if (!iso) return "Bundled offline seed";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "Bundled offline seed";
-  return `Synced ${d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
-}
-
 export const BatchInspector: React.FC<BatchInspectorProps> = ({
   roll,
   totalRolls,
   gearCatalog,
   isCatalogSyncing,
-  catalogSyncStatus,
+  lastSyncResult,
   onSyncCatalog,
   onSaveCustomGear,
   onChangeConfig,
@@ -67,24 +62,57 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
   onOpenSavePresetModal,
   onDeletePreset,
 }) => {
+  const { t } = useTranslation();
   const { config, selectedPresetId, frames } = roll;
   const activeCount = countRollActiveFields(config);
   const filmPreview = formatFilmDescriptionPreview(config);
+  const rollDisplayName = roll.isLoose
+    ? t("tabs.looseRollDisplayName", { index: roll.looseIndex ?? 1 })
+    : roll.folderName;
 
-  // Build grouped Camera Model options grouped by Camera Make (prioritizing matching Make if typed)
+  const localizeGroupLabel = (rawGroup: string): string => {
+    if (rawGroup === "Custom" || rawGroup === "Custom · Custom") {
+      return t("inspector.customGroup");
+    }
+    if (rawGroup.endsWith(" · Custom")) {
+      const brand = rawGroup.slice(0, -" · Custom".length);
+      return t("inspector.customBrandSuffix", { brand });
+    }
+    return rawGroup;
+  };
+
+  const catalogStatusLabel = useMemo(() => {
+    if (lastSyncResult && !lastSyncResult.synced) {
+      return t("inspector.catalogOffline");
+    }
+    if (gearCatalog.lastSyncedAt) {
+      const d = new Date(gearCatalog.lastSyncedAt);
+      if (!Number.isNaN(d.getTime())) {
+        const timeStr = d.toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+        return t("inspector.catalogSyncedAt", { time: timeStr });
+      }
+    }
+    return t("inspector.catalogBundled");
+  }, [gearCatalog.lastSyncedAt, lastSyncResult, t]);
+
   const cameraGroups = useMemo<ComboboxGroup<CatalogCamera>[]>(() => {
     const map = new Map<string, ComboboxGroup<CatalogCamera>>();
     for (const cam of gearCatalog.cameras) {
-      let grp = map.get(cam.make);
+      const label = localizeGroupLabel(cam.make);
+      let grp = map.get(label);
       if (!grp) {
-        grp = { label: cam.make, options: [] };
-        map.set(cam.make, grp);
+        grp = { label, options: [] };
+        map.set(label, grp);
       }
       grp.options.push({
         id: `cam-${cam.make}-${cam.model}`,
         label: cam.model,
         value: cam.model,
-        badge: cam.format ?? undefined,
+        badge:
+          cam.format === "Custom" ? t("inspector.customGroup") : cam.format ?? undefined,
         searchKeywords: `${cam.make} ${cam.model}`,
         meta: cam,
       });
@@ -99,13 +127,13 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
       });
     }
     return groups;
-  }, [gearCatalog.cameras, config.make.value]);
+  }, [gearCatalog.cameras, config.make.value, t]);
 
-  // Build grouped Lens Model options grouped by Mount / Lens Make
   const lensGroups = useMemo<ComboboxGroup<CatalogLens>[]>(() => {
     const map = new Map<string, ComboboxGroup<CatalogLens>>();
     for (const lens of gearCatalog.lenses) {
-      const groupName = lens.group || lens.make;
+      const rawGroup = lens.group || lens.make;
+      const groupName = localizeGroupLabel(rawGroup);
       let grp = map.get(groupName);
       if (!grp) {
         grp = { label: groupName, options: [] };
@@ -115,37 +143,39 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
       if (lens.focalLength != null) badgeParts.push(`${lens.focalLength}mm`);
       if (lens.maxAperture != null) badgeParts.push(`f/${lens.maxAperture}`);
       grp.options.push({
-        id: `lens-${groupName}-${lens.make}-${lens.model}`,
+        id: `lens-${rawGroup}-${lens.make}-${lens.model}`,
         label: lens.model,
         value: lens.model,
-        badge: badgeParts.join(" ") || lens.make,
-        searchKeywords: `${lens.make} ${groupName} ${lens.model}`,
+        badge: badgeParts.join(" ") || localizeGroupLabel(lens.make),
+        searchKeywords: `${lens.make} ${rawGroup} ${lens.model}`,
         meta: lens,
       });
     }
     return Array.from(map.values());
-  }, [gearCatalog.lenses]);
+  }, [gearCatalog.lenses, t]);
 
-  // Build grouped Film Stock options grouped by Brand / Type
   const filmGroups = useMemo<ComboboxGroup<CatalogFilm>[]>(() => {
     const map = new Map<string, ComboboxGroup<CatalogFilm>>();
     for (const film of gearCatalog.films) {
-      let grp = map.get(film.group);
+      const groupLabel = localizeGroupLabel(film.group);
+      let grp = map.get(groupLabel);
       if (!grp) {
-        grp = { label: film.group, options: [] };
-        map.set(film.group, grp);
+        grp = { label: groupLabel, options: [] };
+        map.set(groupLabel, grp);
       }
+      const processBadge =
+        film.process === "Custom" ? t("inspector.customGroup") : film.process;
       grp.options.push({
         id: `film-${film.name}`,
         label: film.name,
         value: film.name,
-        badge: `ISO ${film.iso} · ${film.process}`,
+        badge: `ISO ${film.iso} · ${processBadge}`,
         searchKeywords: `${film.brand} ${film.group} ${film.name} ${film.iso}`,
         meta: film,
       });
     }
     return Array.from(map.values());
-  }, [gearCatalog.films]);
+  }, [gearCatalog.films, t]);
 
   const setStringField = (
     key: "make" | "model" | "lensMake" | "lensModel" | "exposureTime" | "userComment",
@@ -281,6 +311,15 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
         )
       : null;
 
+  const lastFrameTs =
+    config.dateTime.enabled && frames.length > 1
+      ? formatSequentialFramePreview(
+          config.dateTime.baseDateTime,
+          frames.length - 1,
+          config.dateTime.autoIncrementPerFrame
+        )
+      : null;
+
   const isCameraInCatalog = useMemo(() => {
     const modelLower = config.model.value.trim().toLowerCase();
     if (!modelLower) return false;
@@ -346,34 +385,28 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
     });
   };
 
-  const lastFrameTs =
-    config.dateTime.enabled && frames.length > 1
-      ? formatSequentialFramePreview(
-          config.dateTime.baseDateTime,
-          frames.length - 1,
-          config.dateTime.autoIncrementPerFrame
-        )
-      : null;
-
   return (
-    <aside className="w-[364px] lg:w-[384px] xl:w-[416px] shrink-0 border-l border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/80 flex flex-col min-h-0">
+    <aside className="w-[364px] lg:w-[388px] xl:w-[420px] shrink-0 border-l border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/80 flex flex-col min-h-0">
       {/* Top Roll Context, Catalog Sync Bar & Reusable Presets */}
       <div className="shrink-0 p-3.5 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50/85 dark:bg-zinc-900/95 space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
               <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-800 dark:text-zinc-100 truncate">
-                Roll Settings
+                {t("inspector.title")}
               </h2>
               <span className="px-1.5 py-0.5 rounded-full text-[10px] font-semibold tabular-nums bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 shrink-0">
-                {activeCount} active
+                {t("inspector.activeCount", { count: activeCount })}
               </span>
             </div>
             <p
-              title={roll.folderName}
+              title={rollDisplayName}
               className="text-[11px] font-medium text-amber-700 dark:text-amber-400 truncate mt-0.5"
             >
-              {roll.folderName} ({frames.length} frames)
+              {t("inspector.framesLabel", {
+                name: rollDisplayName,
+                count: frames.length,
+              })}
             </p>
           </div>
 
@@ -383,7 +416,7 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
             className="inline-flex items-center gap-1 text-[11px] font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-100 shrink-0 transition"
           >
             <RotateCcw className="w-3 h-3" />
-            Reset Roll
+            {t("inspector.resetRoll")}
           </button>
         </div>
 
@@ -392,10 +425,14 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
           <div className="flex items-center gap-1.5 min-w-0 text-zinc-500 dark:text-zinc-400">
             <Database className="w-3 h-3 text-amber-600 dark:text-amber-400 shrink-0" />
             <span
-              title={`${gearCatalog.cameras.length} film cameras · ${gearCatalog.lenses.length} lenses · ${gearCatalog.films.length} films`}
+              title={t("inspector.catalogSummaryTooltip", {
+                cameras: gearCatalog.cameras.length,
+                lenses: gearCatalog.lenses.length,
+                films: gearCatalog.films.length,
+              })}
               className="truncate"
             >
-              {catalogSyncStatus || formatSyncTime(gearCatalog.lastSyncedAt)}
+              {catalogStatusLabel}
             </span>
           </div>
 
@@ -404,26 +441,28 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
             disabled={isCatalogSyncing}
             data-testid="sync-catalog-btn"
             onClick={onSyncCatalog}
-            title="Sync film cameras (Wikidata) and vintage lenses (Lensfun) into offline catalog"
+            title={t("inspector.syncTooltip")}
             className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-medium text-amber-700 dark:text-amber-300 hover:bg-amber-100/70 dark:hover:bg-amber-950/60 transition shrink-0 disabled:opacity-50"
           >
             <RefreshCw
               className={`w-3 h-3 ${isCatalogSyncing ? "animate-spin" : ""}`}
             />
-            {isCatalogSyncing ? "Syncing…" : "Sync Catalog"}
+            {isCatalogSyncing
+              ? t("inspector.syncing")
+              : t("inspector.syncCatalog")}
           </button>
         </div>
 
         {/* Preset Dropdown + Save / Delete */}
         <div className="flex items-center gap-1.5">
           <select
-            aria-label="Select Film Setup Preset"
+            aria-label={t("inspector.presetPlaceholder")}
             data-testid="preset-select"
             value={selectedPresetId}
             onChange={(e) => onSelectPreset(e.target.value)}
             className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-800 dark:text-zinc-100 outline-none focus:border-amber-500"
           >
-            <option value="">Load Camera/Film Preset…</option>
+            <option value="">{t("inspector.presetPlaceholder")}</option>
             {presets.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
@@ -434,19 +473,19 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
           <button
             type="button"
             onClick={onOpenSavePresetModal}
-            title="Save this roll's setup as a reusable Preset"
+            title={t("inspector.savePresetTooltip")}
             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-zinc-200 text-white dark:text-zinc-900 shrink-0 transition"
           >
             <BookmarkPlus className="w-3.5 h-3.5" />
-            Save
+            {t("inspector.savePreset")}
           </button>
 
           {selectedPresetId && (
             <button
               type="button"
               onClick={() => onDeletePreset(selectedPresetId)}
-              title="Delete selected preset"
-              aria-label="Delete selected preset"
+              title={t("inspector.deletePresetTooltip")}
+              aria-label={t("inspector.deletePresetTooltip")}
               className="p-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 text-zinc-500 hover:text-rose-600 dark:hover:text-rose-400 transition shrink-0"
             >
               <Trash2 className="w-3.5 h-3.5" />
@@ -462,25 +501,25 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-800 dark:text-zinc-100">
               <Camera className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-              Camera &amp; Lens
+              {t("inspector.cameraLensSection")}
             </div>
             {totalRolls > 1 && (
               <button
                 type="button"
                 onClick={onCopyCameraLensToAllRolls}
-                title="Copy Camera & Lens fields from this roll to all imported rolls"
+                title={t("inspector.copyToAllRollsTooltip")}
                 className="inline-flex items-center gap-1 text-[10px] font-medium text-amber-700 dark:text-amber-400 hover:underline"
               >
                 <CopyCheck className="w-3 h-3" />
-                Copy to all rolls
+                {t("inspector.copyToAllRolls")}
               </button>
             )}
           </div>
 
           <div className="grid grid-cols-3 gap-2.5">
             <CheckableTextField
-              label="Camera Make"
-              placeholder="e.g. Olympus"
+              label={t("inspector.cameraMake")}
+              placeholder={t("inspector.cameraMakePlaceholder")}
               testId="camera-make-input"
               enabled={config.make.enabled}
               value={config.make.value}
@@ -489,8 +528,8 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
             />
             <div className="col-span-2">
               <GroupedCombobox<CatalogCamera>
-                label="Camera Model"
-                placeholder="Search or type camera…"
+                label={t("inspector.cameraModel")}
+                placeholder={t("inspector.cameraModelPlaceholder")}
                 testId="camera-model-combobox"
                 value={config.model.value}
                 enabled={config.model.enabled}
@@ -508,8 +547,8 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
 
           <div className="grid grid-cols-3 gap-2.5">
             <CheckableTextField
-              label="Lens Make"
-              placeholder="e.g. Olympus"
+              label={t("inspector.lensMake")}
+              placeholder={t("inspector.lensMakePlaceholder")}
               testId="lens-make-input"
               enabled={config.lensMake.enabled}
               value={config.lensMake.value}
@@ -518,8 +557,8 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
             />
             <div className="col-span-2">
               <GroupedCombobox<CatalogLens>
-                label="Lens Model"
-                placeholder="Search mount/lens or type custom…"
+                label={t("inspector.lensModel")}
+                placeholder={t("inspector.lensModelPlaceholder")}
                 testId="lens-model-combobox"
                 value={config.lensModel.value}
                 enabled={config.lensModel.enabled}
@@ -537,7 +576,7 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
 
           <div className="grid grid-cols-3 gap-2">
             <CheckableNumberField
-              label="Focal (mm)"
+              label={t("inspector.focalLength")}
               placeholder="50"
               testId="focal-length-input"
               step="0.1"
@@ -548,7 +587,7 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
               onChange={(raw) => setNumberField("focalLength", raw)}
             />
             <CheckableNumberField
-              label="Default f/"
+              label={t("inspector.defaultAperture")}
               placeholder="1.4"
               testId="aperture-input"
               step="0.1"
@@ -559,7 +598,7 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
               onChange={(raw) => setNumberField("fNumber", raw)}
             />
             <CheckableTextField
-              label="Shutter"
+              label={t("inspector.shutter")}
               placeholder="1/250"
               enabled={config.exposureTime.enabled}
               value={config.exposureTime.value}
@@ -573,14 +612,14 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
         <div className="rounded-xl border border-zinc-200/90 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/40 p-3 space-y-2.5">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-800 dark:text-zinc-100">
             <Film className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-            Film Stock &amp; Box / Rated ISO
+            {t("inspector.filmSection")}
           </div>
 
           <div className="grid grid-cols-3 gap-2.5">
             <div className="col-span-2">
               <GroupedCombobox<CatalogFilm>
-                label="Film Stock"
-                placeholder="Search film or type custom…"
+                label={t("inspector.filmStock")}
+                placeholder={t("inspector.filmStockPlaceholder")}
                 testId="film-stock-combobox"
                 value={config.filmStock.value}
                 enabled={config.filmStock.enabled}
@@ -595,7 +634,7 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
               />
             </div>
             <CheckableNumberField
-              label="ISO Rating"
+              label={t("inspector.isoRating")}
               placeholder="400"
               testId="film-iso-input"
               step="1"
@@ -608,8 +647,8 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
           </div>
 
           <CheckableTextField
-            label="Optional Roll / Lab Note"
-            placeholder="e.g. Noritsu HS-1800 · Higashiyama"
+            label={t("inspector.rollNote")}
+            placeholder={t("inspector.rollNotePlaceholder")}
             enabled={config.userComment.enabled}
             value={config.userComment.value}
             onToggle={(en) => toggleField("userComment", en)}
@@ -618,7 +657,7 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
 
           {filmPreview && (
             <div className="px-2.5 py-1.5 rounded-lg bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200/70 dark:border-amber-800/60 text-[11px] font-mono text-amber-900 dark:text-amber-200 truncate">
-              Tag: {filmPreview}
+              {t("inspector.exifTagPreview", { tag: filmPreview })}
             </div>
           )}
         </div>
@@ -628,7 +667,7 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
           <label className="flex items-center justify-between cursor-pointer">
             <span className="flex items-center gap-1.5 text-xs font-semibold text-zinc-800 dark:text-zinc-100">
               <Clock className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-              Sequential Roll Timestamp
+              {t("inspector.timestampSection")}
             </span>
             <input
               type="checkbox"
@@ -648,7 +687,7 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
 
           <div>
             <span className="block text-[11px] font-medium text-zinc-600 dark:text-zinc-300 mb-1">
-              Roll Start Date &amp; Time (Frame #01)
+              {t("inspector.rollStartDateTime")}
             </span>
             <input
               type="datetime-local"
@@ -686,10 +725,10 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
             />
             <div className="text-[11px] leading-snug">
               <div className="font-semibold text-zinc-800 dark:text-zinc-100">
-                Auto-increment +1 minute per frame
+                {t("inspector.autoIncrementTitle")}
               </div>
               <div className="text-zinc-500 dark:text-zinc-400 mt-0.5">
-                Preserves exact roll frame sequence in Apple Photos &amp; Lightroom.
+                {t("inspector.autoIncrementDesc")}
               </div>
             </div>
           </label>
@@ -729,9 +768,11 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
                 }`}
               />
               <div className="min-w-0">
-                <div className="text-xs font-semibold">Strip all GPS tags</div>
+                <div className="text-xs font-semibold">
+                  {t("inspector.stripGpsTitle")}
+                </div>
                 <div className="text-[10px] opacity-80 leading-snug">
-                  Enabled by default to clean lab/scanner location tags
+                  {t("inspector.stripGpsDesc")}
                 </div>
               </div>
             </div>

@@ -6,6 +6,7 @@ import {
   MapPin,
   ShieldCheck,
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import type { ImageItem } from "../types/exif";
 
 interface ExifPreviewPanelProps {
@@ -13,6 +14,7 @@ interface ExifPreviewPanelProps {
 }
 
 export const ExifPreviewPanel: React.FC<ExifPreviewPanelProps> = ({ item }) => {
+  const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
 
   if (!item) {
@@ -21,15 +23,18 @@ export const ExifPreviewPanel: React.FC<ExifPreviewPanelProps> = ({ item }) => {
 
   const { exif } = item;
   const summaryFields: Array<{ label: string; value: string }> = [
-    { label: "Scanner / Make", value: exif.make ?? "—" },
-    { label: "Model", value: exif.model ?? "—" },
-    { label: "Lens Model", value: exif.lensModel ?? "—" },
+    { label: t("preview.scannerMake"), value: exif.make ?? "—" },
+    { label: t("preview.model"), value: exif.model ?? "—" },
+    { label: t("preview.lensModel"), value: exif.lensModel ?? "—" },
     {
-      label: "Focal Length",
+      label: t("preview.focalLength"),
       value: exif.focalLength != null ? `${exif.focalLength} mm` : "—",
     },
-    { label: "ISO", value: exif.iso != null ? String(exif.iso) : "—" },
-    { label: "Date Original", value: exif.dateTimeOriginal ?? "—" },
+    {
+      label: t("preview.iso"),
+      value: exif.iso != null ? String(exif.iso) : "—",
+    },
+    { label: t("preview.dateOriginal"), value: exif.dateTimeOriginal ?? "—" },
   ];
 
   return (
@@ -42,10 +47,10 @@ export const ExifPreviewPanel: React.FC<ExifPreviewPanelProps> = ({ item }) => {
         >
           <FileCode2 className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
           <span className="truncate">
-            Original Scan EXIF — {item.fileName}
+            {t("preview.title", { fileName: item.fileName })}
           </span>
           <span className="px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-[10px] font-medium text-zinc-500 dark:text-zinc-400 tabular-nums shrink-0">
-            {exif.rawTags.length} tags
+            {t("preview.tagsCount", { count: exif.rawTags.length })}
           </span>
           {expanded ? (
             <ChevronDown className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
@@ -57,12 +62,12 @@ export const ExifPreviewPanel: React.FC<ExifPreviewPanelProps> = ({ item }) => {
         {exif.hasGps ? (
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-100/90 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 shrink-0">
             <MapPin className="w-3 h-3" />
-            {exif.gpsSummary ?? "Source has GPS"}
+            {exif.gpsSummary ?? t("preview.hasGps")}
           </span>
         ) : (
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-100/80 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 shrink-0">
             <ShieldCheck className="w-3 h-3" />
-            No GPS in Scan
+            {t("preview.noGps")}
           </span>
         )}
       </div>
@@ -90,18 +95,18 @@ export const ExifPreviewPanel: React.FC<ExifPreviewPanelProps> = ({ item }) => {
 
           <div className="lg:col-span-5 rounded-lg border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/60 p-2 overflow-y-auto max-h-32">
             <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 mb-1 px-1">
-              Raw Scan IFD Tags
+              {t("preview.rawIfdHeader")}
             </div>
-            {exif.rawTags.map((t, idx) => (
+            {exif.rawTags.map((tItem, idx) => (
               <div
-                key={`${t.group}-${t.name}-${idx}`}
+                key={`${tItem.group}-${tItem.name}-${idx}`}
                 className="flex items-baseline justify-between gap-2 px-1.5 py-0.5 text-[11px]"
               >
                 <span className="font-mono text-zinc-500 dark:text-zinc-400 truncate">
-                  [{t.group}] {t.name}
+                  [{tItem.group}] {tItem.name}
                 </span>
                 <span className="font-mono text-zinc-800 dark:text-zinc-200 truncate max-w-[55%] text-right">
-                  {t.value}
+                  {tItem.value}
                 </span>
               </div>
             ))}

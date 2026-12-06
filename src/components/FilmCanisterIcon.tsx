@@ -1,4 +1,5 @@
 import React from "react";
+import { useTranslation } from "react-i18next";
 
 interface FilmCanisterIconProps {
   active?: boolean;
@@ -21,6 +22,7 @@ export const FilmCanisterIcon: React.FC<FilmCanisterIconProps> = ({
   size = "md",
   className = "",
 }) => {
+  const { t } = useTranslation();
   const dims =
     size === "lg"
       ? "w-11 h-11"
@@ -175,7 +177,7 @@ export const FilmCanisterIcon: React.FC<FilmCanisterIconProps> = ({
       {configured && (
         <span
           data-testid="roll-configured-badge"
-          title="Roll EXIF configured"
+          title={t("tabs.configuredTooltip")}
           className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-500 border border-white dark:border-zinc-900 flex items-center justify-center shadow-sm"
         >
           <svg

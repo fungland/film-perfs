@@ -1,5 +1,6 @@
 import React, { useRef } from "react";
 import { FolderPlus, ImagePlus, Sparkles, UploadCloud } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { FilmCanisterIcon } from "./FilmCanisterIcon";
 
 interface EmptyDropzoneProps {
@@ -21,6 +22,7 @@ export const EmptyDropzone: React.FC<EmptyDropzoneProps> = ({
   onImportFolders,
   onImportPhotos,
 }) => {
+  const { t } = useTranslation();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const handleDragOver = (e: React.DragEvent) => {
@@ -84,18 +86,18 @@ export const EmptyDropzone: React.FC<EmptyDropzoneProps> = ({
         </div>
 
         <h1 className="text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
-          Welcome to Perfs — Drop Film Rolls or Scans
+          {t("dropzone.title")}
         </h1>
         <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400 max-w-lg mx-auto leading-relaxed">
-          Each imported folder automatically becomes a separate{" "}
+          {t("dropzone.subtitlePrefix")}{" "}
           <strong className="font-medium text-zinc-800 dark:text-zinc-200">
-            35mm / 120 Film Roll tab
+            {t("dropzone.subtitleHighlight")}
           </strong>{" "}
-          with its own camera, lens, film stock, and sequential{" "}
+          {t("dropzone.subtitleMid")}{" "}
           <code className="font-mono text-xs px-1 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800">
             +1m
           </code>{" "}
-          frame timestamps.
+          {t("dropzone.subtitleSuffix")}
         </p>
 
         <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
@@ -107,7 +109,7 @@ export const EmptyDropzone: React.FC<EmptyDropzoneProps> = ({
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-500 active:bg-amber-700 text-white shadow-sm transition disabled:opacity-50"
           >
             <FolderPlus className="w-4 h-4" />
-            Import Folder(s)
+            {t("dropzone.importFolders")}
           </button>
 
           <button
@@ -118,35 +120,35 @@ export const EmptyDropzone: React.FC<EmptyDropzoneProps> = ({
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-800 dark:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-700/80 transition disabled:opacity-50"
           >
             <ImagePlus className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-            Import Photos
+            {t("dropzone.importPhotos")}
           </button>
         </div>
 
         <div className="mt-7 pt-5 border-t border-zinc-200/80 dark:border-zinc-800/80 grid grid-cols-3 gap-3 text-left text-[11px] text-zinc-500 dark:text-zinc-400">
           <div className="rounded-xl bg-zinc-50 dark:bg-zinc-800/50 p-3">
             <div className="font-semibold text-zinc-800 dark:text-zinc-200 mb-0.5">
-              1. Multi-Roll Separation
+              {t("dropzone.card1Title")}
             </div>
-            Subfolders separate into independent canister tabs automatically.
+            {t("dropzone.card1Body")}
           </div>
           <div className="rounded-xl bg-zinc-50 dark:bg-zinc-800/50 p-3">
             <div className="font-semibold text-zinc-800 dark:text-zinc-200 mb-0.5">
-              2. Film Stock & +1m Order
+              {t("dropzone.card2Title")}
             </div>
-            Tag Portra, Fuji, or HP5 with sequential frame timestamps.
+            {t("dropzone.card2Body")}
           </div>
           <div className="rounded-xl bg-zinc-50 dark:bg-zinc-800/50 p-3">
             <div className="font-semibold text-zinc-800 dark:text-zinc-200 mb-0.5">
-              3. One-Click Batch Export
+              {t("dropzone.card3Title")}
             </div>
-            Exports organized roll subfolders ready for Apple Photos & Lightroom.
+            {t("dropzone.card3Body")}
           </div>
         </div>
 
         {!isNative && (
           <p className="mt-4 inline-flex items-center gap-1.5 text-[11px] text-amber-700 dark:text-amber-400">
             <Sparkles className="w-3.5 h-3.5" />
-            Browser preview mode: clicking &ldquo;Import Folder(s)&rdquo; loads 3 sample lab-scanned film rolls.
+            {t("dropzone.browserDemoHint")}
           </p>
         )}
       </div>

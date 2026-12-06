@@ -6,6 +6,7 @@ import {
   RotateCcw,
   X,
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import type { RollExportSummary } from "../types/exif";
 import { FilmCanisterIcon } from "./FilmCanisterIcon";
 
@@ -22,6 +23,7 @@ export const CompletionModal: React.FC<CompletionModalProps> = ({
   onDoneAndReset,
   onDismissKeepEditing,
 }) => {
+  const { t } = useTranslation();
   const [finderClicked, setFinderClicked] = useState(false);
 
   if (!summary) return null;
@@ -46,19 +48,15 @@ export const CompletionModal: React.FC<CompletionModalProps> = ({
             <div>
               <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                Perfs · Film Roll Export Complete
+                {t("completionModal.title")}
               </h2>
               <p className="text-xs text-zinc-600 dark:text-zinc-400 tabular-nums">
-                Processed{" "}
-                <strong className="text-zinc-900 dark:text-zinc-100">
-                  {summary.rollsProcessed}{" "}
-                  {summary.rollsProcessed === 1 ? "roll" : "rolls"}
-                </strong>{" "}
-                ·{" "}
-                <strong className="text-emerald-700 dark:text-emerald-300">
-                  {summary.succeededFrames} of {summary.totalFrames} frames
-                </strong>{" "}
-                written
+                {t("completionModal.processedSummary", {
+                  count: summary.rollsProcessed,
+                  rolls: summary.rollsProcessed,
+                  succeeded: summary.succeededFrames,
+                  total: summary.totalFrames,
+                })}
               </p>
             </div>
           </div>
@@ -66,8 +64,8 @@ export const CompletionModal: React.FC<CompletionModalProps> = ({
           <button
             type="button"
             onClick={onDismissKeepEditing}
-            title="Close dialog and stay in current workspace"
-            aria-label="Close modal"
+            title={t("completionModal.closeTooltip")}
+            aria-label={t("completionModal.closeTooltip")}
             className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-200/60 dark:hover:bg-zinc-800 transition"
           >
             <X className="w-4 h-4" />
@@ -78,7 +76,7 @@ export const CompletionModal: React.FC<CompletionModalProps> = ({
         <div className="p-5 space-y-3.5 text-xs">
           <div>
             <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 mb-1">
-              Output Directory
+              {t("completionModal.outputDirectory")}
             </div>
             <div className="px-3 py-2 rounded-lg bg-zinc-100 dark:bg-zinc-800/90 border border-zinc-200/80 dark:border-zinc-700/80 font-mono text-zinc-800 dark:text-zinc-200 break-all">
               {summary.outputDir}
@@ -88,7 +86,9 @@ export const CompletionModal: React.FC<CompletionModalProps> = ({
           {summary.rollSubfolders.length > 0 && (
             <div>
               <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 mb-1">
-                Created Roll Subfolders ({summary.rollSubfolders.length})
+                {t("completionModal.createdSubfolders", {
+                  count: summary.rollSubfolders.length,
+                })}
               </div>
               <ul className="max-h-28 overflow-y-auto rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/60 divide-y divide-zinc-200/60 dark:divide-zinc-800/60">
                 {summary.rollSubfolders.map((folder) => (
@@ -108,7 +108,9 @@ export const CompletionModal: React.FC<CompletionModalProps> = ({
             <div className="rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-3 space-y-1">
               <div className="font-semibold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
                 <AlertTriangle className="w-3.5 h-3.5" />
-                {summary.failedFrames} frame(s) could not be exported
+                {t("completionModal.failedFrames", {
+                  count: summary.failedFrames,
+                })}
               </div>
               <ul className="max-h-24 overflow-y-auto space-y-1 text-[11px] text-amber-800 dark:text-amber-300">
                 {summary.failures.map((f) => (
@@ -122,7 +124,7 @@ export const CompletionModal: React.FC<CompletionModalProps> = ({
 
           {finderClicked && (
             <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">
-              Opened output directory in macOS Finder.
+              {t("completionModal.openedInFinder")}
             </p>
           )}
         </div>
@@ -136,7 +138,7 @@ export const CompletionModal: React.FC<CompletionModalProps> = ({
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-800 dark:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-700 transition"
           >
             <FolderOpen className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-            Show in Finder
+            {t("completionModal.showInFinder")}
           </button>
 
           <button
@@ -146,7 +148,7 @@ export const CompletionModal: React.FC<CompletionModalProps> = ({
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-500 active:bg-amber-700 text-white shadow-sm transition ml-auto"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            Done &amp; Start Next Batch
+            {t("completionModal.doneAndReset")}
           </button>
         </div>
       </div>

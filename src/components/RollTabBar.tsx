@@ -1,5 +1,6 @@
 import React from "react";
 import { ImagePlus, Plus, X } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { type FilmRoll, isRollConfigured } from "../types/exif";
 import { FilmCanisterIcon } from "./FilmCanisterIcon";
 
@@ -22,6 +23,8 @@ export const RollTabBar: React.FC<RollTabBarProps> = ({
   onAddRollFolders,
   onAddLoosePhotos,
 }) => {
+  const { t } = useTranslation();
+
   return (
     <div
       data-testid="roll-tab-bar"
@@ -29,12 +32,15 @@ export const RollTabBar: React.FC<RollTabBarProps> = ({
     >
       <div
         role="tablist"
-        aria-label="Imported Film Rolls"
+        aria-label={t("tabs.ariaLabel")}
         className="flex items-center gap-1.5 min-w-0"
       >
         {rolls.map((roll) => {
           const isActive = roll.id === activeRollId;
           const configured = isRollConfigured(roll.config);
+          const displayName = roll.isLoose
+            ? t("tabs.looseRollDisplayName", { index: roll.looseIndex ?? 1 })
+            : roll.folderName;
 
           return (
             <div
@@ -56,10 +62,10 @@ export const RollTabBar: React.FC<RollTabBarProps> = ({
               />
 
               <span
-                title={roll.folderPath ?? roll.folderName}
+                title={roll.folderPath ?? displayName}
                 className="font-semibold max-w-[180px] truncate"
               >
-                {roll.folderName}
+                {displayName}
               </span>
 
               <span
@@ -69,14 +75,14 @@ export const RollTabBar: React.FC<RollTabBarProps> = ({
                     : "bg-zinc-200/80 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400"
                 }`}
               >
-                {roll.frames.length} {roll.frames.length === 1 ? "frame" : "frames"}
+                {t("tabs.framesCount", { count: roll.frames.length })}
               </span>
 
               <button
                 type="button"
                 disabled={isBusy}
-                aria-label={`Close ${roll.folderName}`}
-                title={`Remove ${roll.folderName} from session`}
+                aria-label={t("tabs.closeRoll", { name: displayName })}
+                title={t("tabs.closeRoll", { name: displayName })}
                 onClick={(e) => {
                   e.stopPropagation();
                   onRemoveRoll(roll.id);
@@ -100,18 +106,18 @@ export const RollTabBar: React.FC<RollTabBarProps> = ({
           className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold border border-dashed border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-200 hover:border-amber-500 dark:hover:border-amber-400 hover:text-amber-700 dark:hover:text-amber-300 bg-white/60 dark:bg-zinc-900/60 transition disabled:opacity-40"
         >
           <Plus className="w-3.5 h-3.5" />
-          Add Roll
+          {t("tabs.addRoll")}
         </button>
 
         <button
           type="button"
           disabled={isBusy}
           onClick={onAddLoosePhotos}
-          title="Import loose image files into a Loose Files roll"
+          title={t("tabs.looseFilesTooltip")}
           className="inline-flex items-center gap-1 px-2 py-1.5 rounded-xl text-xs font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 hover:bg-zinc-200/60 dark:hover:bg-zinc-800 transition disabled:opacity-40"
         >
           <ImagePlus className="w-3.5 h-3.5" />
-          Loose Files
+          {t("tabs.looseFiles")}
         </button>
       </div>
     </div>

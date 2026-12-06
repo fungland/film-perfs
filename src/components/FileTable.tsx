@@ -6,6 +6,7 @@ import {
   Search,
   UploadCloud,
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import {
   type FilmRoll,
   formatFilmDescriptionPreview,
@@ -40,7 +41,11 @@ export const FileTable: React.FC<FileTableProps> = ({
   onHtmlDragState,
   onBrowserFilesDropped,
 }) => {
+  const { t } = useTranslation();
   const { frames, config } = roll;
+  const rollDisplayName = roll.isLoose
+    ? t("tabs.looseRollDisplayName", { index: roll.looseIndex ?? 1 })
+    : roll.folderName;
 
   const indexedFrames = frames
     .map((item, idx) => ({ item, frameIndex: idx }))
@@ -66,6 +71,7 @@ export const FileTable: React.FC<FileTableProps> = ({
     .filter(Boolean)
     .join(" ");
 
+  // Preserve exact English/ASCII EXIF tag preview ("Film: ...")
   const filmLabel = formatFilmDescriptionPreview(config);
   const configuredIso =
     config.iso.enabled && config.iso.value != null
@@ -106,7 +112,7 @@ export const FileTable: React.FC<FileTableProps> = ({
         <div className="absolute inset-3 z-30 rounded-2xl border-2 border-dashed border-amber-500 bg-amber-500/10 dark:bg-amber-500/15 backdrop-blur-[2px] flex flex-col items-center justify-center pointer-events-none">
           <UploadCloud className="w-10 h-10 text-amber-600 dark:text-amber-400 mb-2" />
           <p className="text-sm font-semibold text-amber-900 dark:text-amber-100">
-            Drop folder(s) or scans to add another Film Roll tab
+            {t("table.dropOverlay")}
           </p>
         </div>
       )}
@@ -115,11 +121,11 @@ export const FileTable: React.FC<FileTableProps> = ({
       <div className="shrink-0 px-3.5 py-2 border-b border-zinc-200/80 dark:border-zinc-800/90 bg-white/70 dark:bg-zinc-900/60 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-xs min-w-0">
           <span className="font-semibold text-zinc-800 dark:text-zinc-100 truncate">
-            {roll.folderName}
+            {rollDisplayName}
           </span>
           <span className="text-zinc-300 dark:text-zinc-700">·</span>
           <span className="text-zinc-500 dark:text-zinc-400 tabular-nums shrink-0">
-            {frames.length} {frames.length === 1 ? "frame" : "frames"} sorted by filename
+            {t("table.sortedFrames", { count: frames.length })}
           </span>
         </div>
 
@@ -129,7 +135,7 @@ export const FileTable: React.FC<FileTableProps> = ({
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Filter frame filename…"
+            placeholder={t("table.filterPlaceholder")}
             className="w-full pl-8 pr-2.5 py-1 rounded-md text-xs bg-zinc-100 dark:bg-zinc-800/90 border border-transparent focus:border-amber-500 focus:bg-white dark:focus:bg-zinc-900 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 outline-none transition"
           />
         </div>
@@ -140,11 +146,13 @@ export const FileTable: React.FC<FileTableProps> = ({
         <table className="w-full table-fixed text-left border-collapse">
           <thead className="sticky top-0 z-10 bg-zinc-100/95 dark:bg-zinc-900/95 backdrop-blur border-b border-zinc-200 dark:border-zinc-800 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
             <tr>
-              <th className="w-12 py-2 pl-3 pr-1">#</th>
-              <th className="w-14 py-2 px-1.5">Scan</th>
-              <th className="w-[23%] py-2 px-2">Filename</th>
-              <th className="w-[31%] py-2 px-2">Roll Camera / Film</th>
-              <th className="w-[24%] py-2 pl-2 pr-3">Target Timestamp</th>
+              <th className="w-14 py-2 pl-3 pr-1">{t("table.colIndex")}</th>
+              <th className="w-16 py-2 px-1.5">{t("table.colScan")}</th>
+              <th className="w-[23%] py-2 px-2">{t("table.colFilename")}</th>
+              <th className="w-[31%] py-2 px-2">{t("table.colCameraFilm")}</th>
+              <th className="w-[24%] py-2 pl-2 pr-3">
+                {t("table.colTimestamp")}
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-zinc-200/70 dark:divide-zinc-800/70 text-xs">
@@ -207,7 +215,9 @@ export const FileTable: React.FC<FileTableProps> = ({
                       </span>
                       {item.exif.hasGps && !config.stripGps && (
                         <span
-                          title={item.exif.gpsSummary ?? "Contains GPS coordinates"}
+                          title={
+                            item.exif.gpsSummary ?? t("table.gpsBadgeTooltip")
+                          }
                           className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 shrink-0"
                         >
                           <MapPin className="w-2.5 h-2.5" />
@@ -215,7 +225,10 @@ export const FileTable: React.FC<FileTableProps> = ({
                         </span>
                       )}
                       {item.error && (
-                        <span title={item.error} className="text-rose-500 shrink-0">
+                        <span
+                          title={item.error}
+                          className="text-rose-500 shrink-0"
+                        >
                           <AlertCircle className="w-3.5 h-3.5" />
                         </span>
                       )}
@@ -231,21 +244,25 @@ export const FileTable: React.FC<FileTableProps> = ({
                   <td className="py-2 px-2 align-middle min-w-0">
                     <div className="text-zinc-800 dark:text-zinc-200 font-medium truncate">
                       {configuredCamera || configuredLens ? (
-                        [configuredCamera, configuredLens].filter(Boolean).join(" · ")
+                        [configuredCamera, configuredLens]
+                          .filter(Boolean)
+                          .join(" · ")
                       ) : existingCam ? (
                         <span className="text-zinc-500 dark:text-zinc-400 font-normal">
-                          Scanner: {existingCam}
+                          {t("table.scannerPrefix", { camera: existingCam })}
                         </span>
                       ) : (
                         <span className="text-zinc-400 dark:text-zinc-500 font-normal">
-                          Set camera &amp; lens →
+                          {t("table.setCameraPrompt")}
                         </span>
                       )}
                     </div>
                     <div className="text-[11px] text-amber-700 dark:text-amber-400 truncate">
-                      {[filmLabel, configuredIso].filter(Boolean).join(" · ") || (
+                      {[filmLabel, configuredIso]
+                        .filter(Boolean)
+                        .join(" · ") || (
                         <span className="text-zinc-400 dark:text-zinc-500">
-                          No film stock selected yet
+                          {t("table.noFilmPrompt")}
                         </span>
                       )}
                     </div>

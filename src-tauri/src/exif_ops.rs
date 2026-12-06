@@ -573,6 +573,9 @@ pub fn export_roll_frame(
 
     let mut metadata = load_metadata_resilient(&dest_path).unwrap_or_else(Metadata::new);
 
+    // Always stamp Software tag in standard ASCII/English for universal photo catalog compatibility
+    metadata.set_tag(ExifTag::Software("Perfs".to_string()));
+
     if config.make.enabled && !config.make.value.trim().is_empty() {
         metadata.set_tag(ExifTag::Make(config.make.value.trim().to_string()));
     }

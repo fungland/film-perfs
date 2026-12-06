@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Plus } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 export interface ComboboxOption<TMeta = unknown> {
   id: string;
@@ -42,6 +43,7 @@ export function GroupedCombobox<TMeta = unknown>({
   onInputChange,
   onSelectOption,
 }: GroupedComboboxProps<TMeta>): React.ReactElement {
+  const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [filterText, setFilterText] = useState("");
   const [highlightedIndex, setHighlightedIndex] = useState<number>(-1);
@@ -181,7 +183,9 @@ export function GroupedCombobox<TMeta = unknown>({
             <button
               type="button"
               data-testid={testId ? `${testId}-save-catalog-btn` : undefined}
-              title={`Append "${value.trim()}" to custom_gear.json`}
+              title={t("combobox.saveToCatalogTooltip", {
+                value: value.trim(),
+              })}
               onMouseDown={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
@@ -190,7 +194,7 @@ export function GroupedCombobox<TMeta = unknown>({
               className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 hover:bg-amber-200 dark:bg-amber-950/90 dark:hover:bg-amber-900/80 text-amber-800 dark:text-amber-300 border border-amber-300/80 dark:border-amber-700/80 transition"
             >
               <Plus className="w-2.5 h-2.5" />
-              Save to Catalog
+              {t("combobox.saveToCatalog")}
             </button>
           )}
 
@@ -200,13 +204,13 @@ export function GroupedCombobox<TMeta = unknown>({
               className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-100/80 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300"
             >
               <Check className="w-2.5 h-2.5" />
-              In Catalog
+              {t("combobox.inCatalog")}
             </span>
           )}
 
           <input
             type="checkbox"
-            aria-label={`Enable ${label}`}
+            aria-label={label}
             checked={enabled}
             onChange={(e) => onToggleEnabled(e.target.checked)}
             className="rounded border-zinc-300 dark:border-zinc-600 text-blue-600 focus:ring-blue-500 w-3.5 h-3.5 shrink-0 cursor-pointer"
@@ -247,7 +251,7 @@ export function GroupedCombobox<TMeta = unknown>({
         <button
           type="button"
           tabIndex={-1}
-          aria-label={`Toggle ${label} suggestions`}
+          aria-label={t("combobox.toggleSuggestions", { label })}
           onClick={() => {
             if (isOpen) {
               setIsOpen(false);
@@ -287,10 +291,10 @@ export function GroupedCombobox<TMeta = unknown>({
             >
               <span className="inline-flex items-center gap-1 truncate">
                 <Plus className="w-3.5 h-3.5 shrink-0" />
-                Save &ldquo;{value.trim()}&rdquo; to Catalog
+                {t("combobox.saveRowLabel", { value: value.trim() })}
               </span>
               <span className="text-[10px] font-mono opacity-75 shrink-0">
-                custom_gear.json
+                {t("combobox.customCatalogBadge")}
               </span>
             </button>
           )}
@@ -305,11 +309,13 @@ export function GroupedCombobox<TMeta = unknown>({
               }}
               className="w-full text-left px-3 py-2 text-xs text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800"
             >
-              Keep custom text{" "}
+              {t("combobox.keepCustomText")}{" "}
               <strong className="font-semibold text-zinc-900 dark:text-zinc-100">
-                &ldquo;{value.trim() || "custom"}&rdquo;
+                &ldquo;{value.trim() || t("combobox.customFallback")}&rdquo;
               </strong>{" "}
-              <span className="text-[10px] text-zinc-400">(Enter)</span>
+              <span className="text-[10px] text-zinc-400">
+                {t("combobox.pressEnter")}
+              </span>
             </button>
           ) : (
             filteredGroups.map((grp) => (

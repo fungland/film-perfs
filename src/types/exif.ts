@@ -1,3 +1,5 @@
+import defaultCatalogJson from "../data/default_catalog.json";
+
 export interface RawExifTag {
   group: string;
   name: string;
@@ -122,38 +124,118 @@ export interface AppMetadata {
   buildNumber: string;
 }
 
-export type ThemeMode = "system" | "light" | "dark";
+export interface CatalogCamera {
+  make: string;
+  model: string;
+  format?: string | null;
+}
 
-export type AppWorkflowState = "EmptyDropzone" | "RollWorkspace" | "CompletionModal";
+export interface CatalogLens {
+  group: string;
+  make: string;
+  model: string;
+  focalLength?: number | null;
+  maxAperture?: number | null;
+}
 
-export interface FilmStockOption {
+export interface CatalogFilm {
+  group: string;
+  brand: string;
   name: string;
   iso: number;
   process: string;
 }
 
-export const FILM_STOCK_CATALOG: FilmStockOption[] = [
-  { name: "Fujifilm Japan 400", iso: 400, process: "C-41" },
-  { name: "Kodak Portra 400", iso: 400, process: "C-41" },
-  { name: "Kodak Portra 160", iso: 160, process: "C-41" },
-  { name: "Kodak Portra 800", iso: 800, process: "C-41" },
-  { name: "Cinestill 800T", iso: 800, process: "C-41" },
-  { name: "Cinestill 400D", iso: 400, process: "C-41" },
-  { name: "Cinestill 50D", iso: 50, process: "C-41" },
-  { name: "Ilford HP5 Plus 400", iso: 400, process: "B&W" },
-  { name: "Ilford Delta 3200", iso: 3200, process: "B&W" },
-  { name: "Kodak Gold 200", iso: 200, process: "C-41" },
-  { name: "Kodak Ultramax 400", iso: 400, process: "C-41" },
-  { name: "Kodak Tri-X 400", iso: 400, process: "B&W" },
-  { name: "Fujifilm Superia Premium 400", iso: 400, process: "C-41" },
-  { name: "Fujifilm Velvia 50", iso: 50, process: "E-6" },
-  { name: "Fujifilm Provia 100F", iso: 100, process: "E-6" },
-];
+export interface GearCatalog {
+  version: number;
+  lastSyncedAt: string | null;
+  cameras: CatalogCamera[];
+  lenses: CatalogLens[];
+  films: CatalogFilm[];
+}
+
+export interface CatalogSyncResult {
+  catalog: GearCatalog;
+  synced: boolean;
+  addedCameras: number;
+  addedLenses: number;
+  addedFilms: number;
+  statusMessage: string;
+}
+
+export type CustomGearCategory = "camera" | "lens" | "film";
+
+export interface AddCustomGearInput {
+  category: CustomGearCategory;
+  make: string;
+  model: string;
+  focalLength?: number | null;
+  aperture?: number | null;
+  iso?: number | null;
+}
+
+export type ThemeMode = "system" | "light" | "dark";
+
+export type AppWorkflowState =
+  | "EmptyDropzone"
+  | "RollWorkspace"
+  | "CompletionModal";
+
+export function getBundledDefaultCatalog(): GearCatalog {
+  return defaultCatalogJson as GearCatalog;
+}
+
+/**
+ * Extracts focal length (mm) and maximum aperture (f-number) from a lens model string
+ * such as "AI-S Nikkor 50mm f/1.4", "OM Zuiko 28mm 1:2.8", or "Nokton 40/1.4".
+ */
+export function extractLensOpticsFromModel(
+  modelStr: string,
+  explicitFocal?: number | null,
+  explicitAperture?: number | null
+): { focalLength: number | null; maxAperture: number | null } {
+  let focalLength: number | null = explicitFocal ?? null;
+  let maxAperture: number | null = explicitAperture ?? null;
+
+  if (focalLength == null) {
+    const mmMatch = modelStr.match(/(\d+(?:\.\d+)?)(?:\s*-\s*\d+(?:\.\d+)?)?\s*mm\b/i);
+    if (mmMatch) {
+      const parsed = parseFloat(mmMatch[1]);
+      if (!Number.isNaN(parsed) && parsed >= 4 && parsed <= 2000) {
+        focalLength = parsed;
+      }
+    } else {
+      const slashPair = modelStr.match(/\b(\d{2,3})\s*\/\s*(\d+(?:\.\d+)?)\b/);
+      if (slashPair) {
+        const fl = parseFloat(slashPair[1]);
+        if (!Number.isNaN(fl) && fl >= 8 && fl <= 600) {
+          focalLength = fl;
+        }
+      }
+    }
+  }
+
+  if (maxAperture == null) {
+    const apMatch =
+      modelStr.match(/(?:f\/|1:|F\/|\bf)(\d+(?:\.\d+)?)/) ||
+      modelStr.match(/\b\d{2,3}\s*\/\s*(\d+(?:\.\d+)?)\b/);
+    if (apMatch) {
+      const parsed = parseFloat(apMatch[1]);
+      if (!Number.isNaN(parsed) && parsed >= 0.7 && parsed <= 64) {
+        maxAperture = parsed;
+      }
+    }
+  }
+
+  return { focalLength, maxAperture };
+}
 
 export function defaultBaseDateTimeString(): string {
   const now = new Date();
   const pad = (n: number) => String(n).padStart(2, "0");
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T10:00`;
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(
+    now.getDate()
+  )}T10:00`;
 }
 
 export function createDefaultRollExifConfig(): RollExifConfig {
@@ -177,10 +259,6 @@ export function createDefaultRollExifConfig(): RollExifConfig {
   };
 }
 
-/**
- * Returns true once the user has explicitly configured meaningful camera, lens, or film stock metadata
- * on a roll so its Film Canister tab displays a green configured checkmark badge.
- */
 export function isRollConfigured(config: RollExifConfig): boolean {
   return Boolean(
     (config.make.enabled && config.make.value.trim()) ||
@@ -226,19 +304,23 @@ export function formatSequentialFramePreview(
   const offsetMs = autoIncrement ? frameIndex * 60_000 : 0;
   const dt = new Date(base.getTime() + offsetMs);
   const pad = (n: number) => String(n).padStart(2, "0");
-  return `${dt.getFullYear()}:${pad(dt.getMonth() + 1)}:${pad(dt.getDate())} ${pad(
-    dt.getHours()
-  )}:${pad(dt.getMinutes())}:${pad(dt.getSeconds())}`;
+  return `${dt.getFullYear()}:${pad(dt.getMonth() + 1)}:${pad(
+    dt.getDate()
+  )} ${pad(dt.getHours())}:${pad(dt.getMinutes())}:${pad(dt.getSeconds())}`;
 }
 
-export function formatFilmDescriptionPreview(config: RollExifConfig): string | null {
+export function formatFilmDescriptionPreview(
+  config: RollExifConfig
+): string | null {
   const rawStock = config.filmStock.enabled ? config.filmStock.value.trim() : "";
   const filmPart = rawStock
     ? rawStock.toLowerCase().startsWith("film:")
       ? rawStock
       : `Film: ${rawStock}`
     : "";
-  const notePart = config.userComment.enabled ? config.userComment.value.trim() : "";
+  const notePart = config.userComment.enabled
+    ? config.userComment.value.trim()
+    : "";
   if (filmPart && notePart) return `${filmPart} — ${notePart}`;
   if (filmPart) return filmPart;
   if (notePart) return notePart;

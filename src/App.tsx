@@ -9,11 +9,13 @@ import { PresetModal } from "./components/PresetModal";
 import { RollTabBar } from "./components/RollTabBar";
 import { TopToolbar } from "./components/TopToolbar";
 import {
+  addCustomGearItemCommand,
   deletePresetCommand,
   exportRollsCommand,
   getAppMetadataCommand,
   importPathsIntoRollsCommand,
   listPresetsCommand,
+  loadGearCatalogCommand,
   loadInitialOutputDir,
   pickBaseOutputFolder,
   pickLoosePhotos,
@@ -23,8 +25,10 @@ import {
   savePresetCommand,
   subscribeBatchProgress,
   subscribeNativeFileDrop,
+  syncGearCatalogCommand,
 } from "./services/tauriBridge";
 import {
+  type AddCustomGearInput,
   type AppMetadata,
   type AppWorkflowState,
   type BatchProgressEvent,
@@ -32,6 +36,8 @@ import {
   createDefaultRollExifConfig,
   type ExifPreset,
   type FilmRoll,
+  type GearCatalog,
+  getBundledDefaultCatalog,
   type ImageItem,
   type ImportedRollGroup,
   type RollExifConfig,
@@ -39,7 +45,7 @@ import {
   type RollExportSummary,
   type ThemeMode,
 } from "./types/exif";
-import { AlertTriangle, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, X } from "lucide-react";
 
 export const App: React.FC = () => {
   const isNative = runningInTauri();
@@ -54,10 +60,17 @@ export const App: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [isDragHovering, setIsDragHovering] = useState<boolean>(false);
 
-  // Presets & Persisted Output Directory
+  // Presets, Offline-First Gear Catalog & Persisted Output Directory
   const [presets, setPresets] = useState<ExifPreset[]>([]);
   const [isPresetModalOpen, setIsPresetModalOpen] = useState<boolean>(false);
   const [baseOutputDir, setBaseOutputDir] = useState<string>("");
+  const [gearCatalog, setGearCatalog] = useState<GearCatalog>(() =>
+    getBundledDefaultCatalog()
+  );
+  const [isCatalogSyncing, setIsCatalogSyncing] = useState<boolean>(false);
+  const [catalogSyncStatus, setCatalogSyncStatus] = useState<string | null>(
+    null
+  );
 
   // Async Execution & Completion Modal State
   const [isBusy, setIsBusy] = useState<boolean>(false);
@@ -66,6 +79,8 @@ export const App: React.FC = () => {
     null
   );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [catalogToast, setCatalogToast] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
 
   const objectUrlsRef = useRef<string[]>([]);
 
@@ -90,7 +105,20 @@ export const App: React.FC = () => {
     return () => media.removeEventListener("change", applyTheme);
   }, [themeMode]);
 
-  // Load app version/build, presets, and remembered output directory
+  const runBackgroundCatalogSync = useCallback(async () => {
+    setIsCatalogSyncing(true);
+    try {
+      const result = await syncGearCatalogCommand();
+      setGearCatalog(result.catalog);
+      setCatalogSyncStatus(result.statusMessage);
+    } catch {
+      // Fail silently when offline — bundled/cached catalog stays active
+    } finally {
+      setIsCatalogSyncing(false);
+    }
+  }, []);
+
+  // Load app version/build, presets, cached gear catalog, and run silent background sync
   useEffect(() => {
     getAppMetadataCommand()
       .then(setAppMeta)
@@ -103,7 +131,18 @@ export const App: React.FC = () => {
         if (dir) setBaseOutputDir(dir);
       })
       .catch(() => {});
-  }, []);
+
+    // 1. Load local cached gear_catalog.json (merged with bundled seed) immediately
+    // 2. Silently sync from Wikidata SPARQL + Lensfun in the background without blocking UI
+    loadGearCatalogCommand()
+      .then((cached) => {
+        setGearCatalog(cached);
+        void runBackgroundCatalogSync();
+      })
+      .catch(() => {
+        void runBackgroundCatalogSync();
+      });
+  }, [runBackgroundCatalogSync]);
 
   const mergeImportedRollGroups = useCallback((groups: ImportedRollGroup[]) => {
     if (groups.length === 0) return;
@@ -442,6 +481,25 @@ export const App: React.FC = () => {
     }
   };
 
+  const handleSaveCustomGear = useCallback(
+    async (input: AddCustomGearInput) => {
+      try {
+        const updatedCatalog = await addCustomGearItemCommand(input);
+        setGearCatalog(updatedCatalog);
+        setCatalogToast(`Saved ${input.model.trim()} to custom_gear.json`);
+        if (toastTimerRef.current != null) {
+          window.clearTimeout(toastTimerRef.current);
+        }
+        toastTimerRef.current = window.setTimeout(() => {
+          setCatalogToast(null);
+        }, 3800);
+      } catch (err) {
+        setErrorMessage(String(err));
+      }
+    },
+    []
+  );
+
   const handleChooseBaseOutputDir = async () => {
     const picked = await pickBaseOutputFolder(baseOutputDir);
     if (picked) {
@@ -563,6 +621,11 @@ export const App: React.FC = () => {
               <BatchInspector
                 roll={activeRoll}
                 totalRolls={rolls.length}
+                gearCatalog={gearCatalog}
+                isCatalogSyncing={isCatalogSyncing}
+                catalogSyncStatus={catalogSyncStatus}
+                onSyncCatalog={() => void runBackgroundCatalogSync()}
+                onSaveCustomGear={(input) => void handleSaveCustomGear(input)}
                 onChangeConfig={updateActiveRollConfig}
                 onResetRollConfig={handleResetActiveRollConfig}
                 onCopyCameraLensToAllRolls={handleCopyCameraLensToAllRolls}
@@ -604,6 +667,28 @@ export const App: React.FC = () => {
         onDoneAndReset={handleDoneAndResetToEmpty}
         onDismissKeepEditing={() => setExportSummary(null)}
       />
+
+      {catalogToast && (
+        <div
+          data-testid="catalog-saved-toast"
+          className="fixed bottom-16 right-5 z-40 max-w-md rounded-xl border border-emerald-300 dark:border-emerald-800 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md shadow-xl px-3.5 py-2.5 text-xs flex items-center justify-between gap-3"
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+            <span className="font-medium text-zinc-800 dark:text-zinc-100 truncate">
+              {catalogToast}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setCatalogToast(null)}
+            aria-label="Dismiss toast"
+            className="p-0.5 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 shrink-0"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
       {errorMessage && (
         <div className="fixed bottom-16 right-5 z-40 max-w-md w-full rounded-xl border border-amber-300 dark:border-amber-800 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md shadow-xl p-3.5 text-xs flex items-start justify-between gap-2.5">

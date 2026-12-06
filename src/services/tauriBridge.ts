@@ -3,11 +3,19 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { open } from "@tauri-apps/plugin-dialog";
 import {
+  type AddCustomGearInput,
   type AppMetadata,
   type AppSettings,
   type BatchProgressEvent,
+  type CatalogCamera,
+  type CatalogFilm,
+  type CatalogLens,
+  type CatalogSyncResult,
   createDefaultRollExifConfig,
   type ExifPreset,
+  extractLensOpticsFromModel,
+  type GearCatalog,
+  getBundledDefaultCatalog,
   type ImageItem,
   type ImportedRollGroup,
   type RollExportInput,
@@ -16,6 +24,75 @@ import {
 
 const BROWSER_PRESETS_KEY = "perfs_film_presets_v1";
 const LAST_OUTPUT_DIR_KEY = "perfs_last_output_dir_v1";
+const BROWSER_CATALOG_CACHE_KEY = "perfs_gear_catalog_cache_v1";
+const BROWSER_CUSTOM_GEAR_KEY = "perfs_custom_gear_v1";
+
+interface BrowserCustomGearStore {
+  cameras: CatalogCamera[];
+  lenses: CatalogLens[];
+  films: CatalogFilm[];
+}
+
+function readBrowserCustomGear(): BrowserCustomGearStore {
+  const raw = localStorage.getItem(BROWSER_CUSTOM_GEAR_KEY);
+  if (!raw) return { cameras: [], lenses: [], films: [] };
+  try {
+    const parsed = JSON.parse(raw) as Partial<BrowserCustomGearStore>;
+    return {
+      cameras: parsed.cameras ?? [],
+      lenses: parsed.lenses ?? [],
+      films: parsed.films ?? [],
+    };
+  } catch {
+    return { cameras: [], lenses: [], films: [] };
+  }
+}
+
+function overlayBrowserCustomGear(base: GearCatalog): GearCatalog {
+  const custom = readBrowserCustomGear();
+  const cameras = [...base.cameras];
+  const lenses = [...base.lenses];
+  const films = [...base.films];
+
+  for (const cam of custom.cameras) {
+    const idx = cameras.findIndex(
+      (c) =>
+        c.make.trim().toLowerCase() === cam.make.trim().toLowerCase() &&
+        c.model.trim().toLowerCase() === cam.model.trim().toLowerCase()
+    );
+    if (idx >= 0) {
+      cameras[idx] = { ...cameras[idx], ...cam };
+    } else {
+      cameras.push(cam);
+    }
+  }
+
+  for (const lens of custom.lenses) {
+    const idx = lenses.findIndex(
+      (l) =>
+        l.make.trim().toLowerCase() === lens.make.trim().toLowerCase() &&
+        l.model.trim().toLowerCase() === lens.model.trim().toLowerCase()
+    );
+    if (idx >= 0) {
+      lenses[idx] = { ...lenses[idx], ...lens };
+    } else {
+      lenses.push(lens);
+    }
+  }
+
+  for (const film of custom.films) {
+    const idx = films.findIndex(
+      (f) => f.name.trim().toLowerCase() === film.name.trim().toLowerCase()
+    );
+    if (idx >= 0) {
+      films[idx] = { ...films[idx], ...film };
+    } else {
+      films.push(film);
+    }
+  }
+
+  return { ...base, cameras, lenses, films };
+}
 
 export const runningInTauri = (): boolean => isTauri();
 
@@ -177,6 +254,134 @@ export async function getAppMetadataCommand(): Promise<AppMetadata> {
     };
   }
   return invoke<AppMetadata>("get_app_metadata");
+}
+
+export async function loadGearCatalogCommand(): Promise<GearCatalog> {
+  if (!isTauri()) {
+    const cached = localStorage.getItem(BROWSER_CATALOG_CACHE_KEY);
+    if (cached) {
+      try {
+        return overlayBrowserCustomGear(JSON.parse(cached) as GearCatalog);
+      } catch {
+        // Fall through to bundled default
+      }
+    }
+    return overlayBrowserCustomGear(getBundledDefaultCatalog());
+  }
+  try {
+    return await invoke<GearCatalog>("load_gear_catalog");
+  } catch {
+    return getBundledDefaultCatalog();
+  }
+}
+
+export async function syncGearCatalogCommand(): Promise<CatalogSyncResult> {
+  if (!isTauri()) {
+    const base = getBundledDefaultCatalog();
+    const updatedBase: GearCatalog = {
+      ...base,
+      lastSyncedAt: new Date().toISOString(),
+    };
+    localStorage.setItem(BROWSER_CATALOG_CACHE_KEY, JSON.stringify(updatedBase));
+    return {
+      catalog: overlayBrowserCustomGear(updatedBase),
+      synced: true,
+      addedCameras: 0,
+      addedLenses: 0,
+      addedFilms: 0,
+      statusMessage: "Catalog verified (offline seed ready)",
+    };
+  }
+  try {
+    return await invoke<CatalogSyncResult>("sync_gear_catalog");
+  } catch {
+    return {
+      catalog: getBundledDefaultCatalog(),
+      synced: false,
+      addedCameras: 0,
+      addedLenses: 0,
+      addedFilms: 0,
+      statusMessage: "Offline — using local gear catalog",
+    };
+  }
+}
+
+export async function addCustomGearItemCommand(
+  input: AddCustomGearInput
+): Promise<GearCatalog> {
+  const cleanModel = input.model.trim();
+  const cleanMake = input.make.trim() || "Custom";
+
+  if (!isTauri()) {
+    const store = readBrowserCustomGear();
+    if (input.category === "camera") {
+      const idx = store.cameras.findIndex(
+        (c) =>
+          c.make.toLowerCase() === cleanMake.toLowerCase() &&
+          c.model.toLowerCase() === cleanModel.toLowerCase()
+      );
+      if (idx < 0) {
+        store.cameras.push({
+          make: cleanMake,
+          model: cleanModel,
+          format: "Custom",
+        });
+      }
+    } else if (input.category === "lens") {
+      const parsed = extractLensOpticsFromModel(
+        cleanModel,
+        input.focalLength,
+        input.aperture
+      );
+      const idx = store.lenses.findIndex(
+        (l) =>
+          l.make.toLowerCase() === cleanMake.toLowerCase() &&
+          l.model.toLowerCase() === cleanModel.toLowerCase()
+      );
+      if (idx >= 0) {
+        store.lenses[idx] = {
+          ...store.lenses[idx],
+          focalLength: parsed.focalLength ?? store.lenses[idx].focalLength,
+          maxAperture: parsed.maxAperture ?? store.lenses[idx].maxAperture,
+        };
+      } else {
+        store.lenses.push({
+          group: cleanMake,
+          make: cleanMake,
+          model: cleanModel,
+          focalLength: parsed.focalLength,
+          maxAperture: parsed.maxAperture,
+        });
+      }
+    } else {
+      const resolvedIso = input.iso && input.iso > 0 ? input.iso : 400;
+      const idx = store.films.findIndex(
+        (f) => f.name.toLowerCase() === cleanModel.toLowerCase()
+      );
+      if (idx >= 0) {
+        store.films[idx] = { ...store.films[idx], iso: resolvedIso };
+      } else {
+        store.films.push({
+          group: `${cleanMake} · Custom`,
+          brand: cleanMake,
+          name: cleanModel,
+          iso: resolvedIso,
+          process: "Custom",
+        });
+      }
+    }
+    localStorage.setItem(BROWSER_CUSTOM_GEAR_KEY, JSON.stringify(store));
+    return loadGearCatalogCommand();
+  }
+
+  return invoke<GearCatalog>("add_custom_gear_item", {
+    category: input.category,
+    make: cleanMake,
+    model: cleanModel,
+    focalLength: input.focalLength ?? null,
+    aperture: input.aperture ?? null,
+    iso: input.iso ?? null,
+  });
 }
 
 export async function loadInitialOutputDir(): Promise<string> {

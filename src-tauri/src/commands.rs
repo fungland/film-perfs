@@ -1,3 +1,7 @@
+use crate::catalog::{
+    add_custom_gear_to_dir, load_local_or_bundled_catalog, sync_catalog_with_public_apis,
+    CatalogSyncResult, GearCatalog,
+};
 use crate::exif_ops::{
     export_roll_frame, is_supported_image, load_single_image_item, natural_cmp,
     sanitize_roll_subfolder_name,
@@ -400,6 +404,40 @@ pub fn get_app_metadata() -> AppMetadata {
         version: env!("PERFS_VERSION").to_string(),
         build_number: env!("PERFS_BUILD_NUMBER").to_string(),
     }
+}
+
+#[tauri::command]
+pub async fn load_gear_catalog(app: AppHandle) -> Result<GearCatalog, String> {
+    let dir = resolve_app_data_dir(&app)?;
+    Ok(load_local_or_bundled_catalog(&dir))
+}
+
+#[tauri::command]
+pub async fn sync_gear_catalog(app: AppHandle) -> Result<CatalogSyncResult, String> {
+    let dir = resolve_app_data_dir(&app)?;
+    Ok(sync_catalog_with_public_apis(&dir).await)
+}
+
+#[tauri::command]
+pub async fn add_custom_gear_item(
+    app: AppHandle,
+    category: String,
+    make: String,
+    model: String,
+    focal_length: Option<f32>,
+    aperture: Option<f32>,
+    iso: Option<u32>,
+) -> Result<GearCatalog, String> {
+    let dir = resolve_app_data_dir(&app)?;
+    add_custom_gear_to_dir(
+        &dir,
+        &category,
+        &make,
+        &model,
+        focal_length,
+        aperture,
+        iso,
+    )
 }
 
 #[cfg(test)]

@@ -1,27 +1,40 @@
-import React from "react";
+import React, { useMemo } from "react";
 import {
   BookmarkPlus,
   Camera,
   Clock,
   CopyCheck,
+  Database,
   Film,
   MapPinOff,
+  RefreshCw,
   RotateCcw,
   Trash2,
 } from "lucide-react";
 import {
+  type AddCustomGearInput,
+  type CatalogCamera,
+  type CatalogFilm,
+  type CatalogLens,
   countRollActiveFields,
   type ExifPreset,
-  FILM_STOCK_CATALOG,
+  extractLensOpticsFromModel,
   type FilmRoll,
   formatFilmDescriptionPreview,
   formatSequentialFramePreview,
+  type GearCatalog,
   type RollExifConfig,
 } from "../types/exif";
+import { type ComboboxGroup, GroupedCombobox } from "./GroupedCombobox";
 
 interface BatchInspectorProps {
   roll: FilmRoll;
   totalRolls: number;
+  gearCatalog: GearCatalog;
+  isCatalogSyncing: boolean;
+  catalogSyncStatus: string | null;
+  onSyncCatalog: () => void;
+  onSaveCustomGear: (input: AddCustomGearInput) => void;
   onChangeConfig: (next: RollExifConfig) => void;
   onResetRollConfig: () => void;
   onCopyCameraLensToAllRolls: () => void;
@@ -31,9 +44,21 @@ interface BatchInspectorProps {
   onDeletePreset: (presetId: string) => void;
 }
 
+function formatSyncTime(iso: string | null): string {
+  if (!iso) return "Bundled offline seed";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "Bundled offline seed";
+  return `Synced ${d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+}
+
 export const BatchInspector: React.FC<BatchInspectorProps> = ({
   roll,
   totalRolls,
+  gearCatalog,
+  isCatalogSyncing,
+  catalogSyncStatus,
+  onSyncCatalog,
+  onSaveCustomGear,
   onChangeConfig,
   onResetRollConfig,
   onCopyCameraLensToAllRolls,
@@ -45,6 +70,82 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
   const { config, selectedPresetId, frames } = roll;
   const activeCount = countRollActiveFields(config);
   const filmPreview = formatFilmDescriptionPreview(config);
+
+  // Build grouped Camera Model options grouped by Camera Make (prioritizing matching Make if typed)
+  const cameraGroups = useMemo<ComboboxGroup<CatalogCamera>[]>(() => {
+    const map = new Map<string, ComboboxGroup<CatalogCamera>>();
+    for (const cam of gearCatalog.cameras) {
+      let grp = map.get(cam.make);
+      if (!grp) {
+        grp = { label: cam.make, options: [] };
+        map.set(cam.make, grp);
+      }
+      grp.options.push({
+        id: `cam-${cam.make}-${cam.model}`,
+        label: cam.model,
+        value: cam.model,
+        badge: cam.format ?? undefined,
+        searchKeywords: `${cam.make} ${cam.model}`,
+        meta: cam,
+      });
+    }
+    const groups = Array.from(map.values());
+    const activeMake = config.make.value.trim().toLowerCase();
+    if (activeMake) {
+      groups.sort((a, b) => {
+        const aMatch = a.label.toLowerCase() === activeMake ? -1 : 0;
+        const bMatch = b.label.toLowerCase() === activeMake ? -1 : 0;
+        return aMatch - bMatch;
+      });
+    }
+    return groups;
+  }, [gearCatalog.cameras, config.make.value]);
+
+  // Build grouped Lens Model options grouped by Mount / Lens Make
+  const lensGroups = useMemo<ComboboxGroup<CatalogLens>[]>(() => {
+    const map = new Map<string, ComboboxGroup<CatalogLens>>();
+    for (const lens of gearCatalog.lenses) {
+      const groupName = lens.group || lens.make;
+      let grp = map.get(groupName);
+      if (!grp) {
+        grp = { label: groupName, options: [] };
+        map.set(groupName, grp);
+      }
+      const badgeParts: string[] = [];
+      if (lens.focalLength != null) badgeParts.push(`${lens.focalLength}mm`);
+      if (lens.maxAperture != null) badgeParts.push(`f/${lens.maxAperture}`);
+      grp.options.push({
+        id: `lens-${groupName}-${lens.make}-${lens.model}`,
+        label: lens.model,
+        value: lens.model,
+        badge: badgeParts.join(" ") || lens.make,
+        searchKeywords: `${lens.make} ${groupName} ${lens.model}`,
+        meta: lens,
+      });
+    }
+    return Array.from(map.values());
+  }, [gearCatalog.lenses]);
+
+  // Build grouped Film Stock options grouped by Brand / Type
+  const filmGroups = useMemo<ComboboxGroup<CatalogFilm>[]>(() => {
+    const map = new Map<string, ComboboxGroup<CatalogFilm>>();
+    for (const film of gearCatalog.films) {
+      let grp = map.get(film.group);
+      if (!grp) {
+        grp = { label: film.group, options: [] };
+        map.set(film.group, grp);
+      }
+      grp.options.push({
+        id: `film-${film.name}`,
+        label: film.name,
+        value: film.name,
+        badge: `ISO ${film.iso} · ${film.process}`,
+        searchKeywords: `${film.brand} ${film.group} ${film.name} ${film.iso}`,
+        meta: film,
+      });
+    }
+    return Array.from(map.values());
+  }, [gearCatalog.films]);
 
   const setStringField = (
     key: "make" | "model" | "lensMake" | "lensModel" | "exposureTime" | "userComment",
@@ -102,40 +203,72 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
     });
   };
 
-  const handleSelectCatalogStock = (stockName: string) => {
-    if (!stockName) return;
-    const found = FILM_STOCK_CATALOG.find((s) => s.name === stockName);
+  const handleSelectCameraOption = (cam: CatalogCamera) => {
+    const shouldFillMake = !config.make.value.trim();
     onChangeConfig({
       ...config,
-      filmStock: {
-        enabled: true,
-        value: stockName,
-      },
-      iso: found
-        ? {
-            enabled: true,
-            value: found.iso,
-          }
-        : config.iso,
+      make: shouldFillMake
+        ? { enabled: true, value: cam.make }
+        : config.make,
+      model: { enabled: true, value: cam.model },
     });
   };
 
-  const handleCustomFilmStockInput = (value: string) => {
-    const matched = FILM_STOCK_CATALOG.find(
-      (s) => s.name.toLowerCase() === value.trim().toLowerCase()
+  const handleSelectLensOption = (lens: CatalogLens) => {
+    const { focalLength, maxAperture } = extractLensOpticsFromModel(
+      lens.model,
+      lens.focalLength,
+      lens.maxAperture
+    );
+    onChangeConfig({
+      ...config,
+      lensMake: { enabled: true, value: lens.make },
+      lensModel: { enabled: true, value: lens.model },
+      focalLength:
+        focalLength != null
+          ? { enabled: true, value: focalLength }
+          : config.focalLength,
+      fNumber:
+        maxAperture != null
+          ? { enabled: true, value: maxAperture }
+          : config.fNumber,
+    });
+  };
+
+  const handleCustomLensInput = (rawModel: string) => {
+    const { focalLength } = extractLensOpticsFromModel(rawModel);
+    onChangeConfig({
+      ...config,
+      lensModel: {
+        enabled: rawModel.trim().length > 0,
+        value: rawModel,
+      },
+      focalLength:
+        !config.focalLength.enabled && focalLength != null
+          ? { enabled: true, value: focalLength }
+          : config.focalLength,
+    });
+  };
+
+  const handleSelectFilmOption = (film: CatalogFilm) => {
+    onChangeConfig({
+      ...config,
+      filmStock: { enabled: true, value: film.name },
+      iso: { enabled: true, value: film.iso },
+    });
+  };
+
+  const handleCustomFilmInput = (rawName: string) => {
+    const matched = gearCatalog.films.find(
+      (f) => f.name.toLowerCase() === rawName.trim().toLowerCase()
     );
     onChangeConfig({
       ...config,
       filmStock: {
-        enabled: value.trim().length > 0,
-        value,
+        enabled: rawName.trim().length > 0,
+        value: rawName,
       },
-      iso: matched
-        ? {
-            enabled: true,
-            value: matched.iso,
-          }
-        : config.iso,
+      iso: matched ? { enabled: true, value: matched.iso } : config.iso,
     });
   };
 
@@ -148,6 +281,71 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
         )
       : null;
 
+  const isCameraInCatalog = useMemo(() => {
+    const modelLower = config.model.value.trim().toLowerCase();
+    if (!modelLower) return false;
+    const makeLower = config.make.value.trim().toLowerCase();
+    return gearCatalog.cameras.some(
+      (c) =>
+        c.model.trim().toLowerCase() === modelLower &&
+        (!makeLower || c.make.trim().toLowerCase() === makeLower)
+    );
+  }, [gearCatalog.cameras, config.make.value, config.model.value]);
+
+  const isLensInCatalog = useMemo(() => {
+    const modelLower = config.lensModel.value.trim().toLowerCase();
+    if (!modelLower) return false;
+    const makeLower = config.lensMake.value.trim().toLowerCase();
+    return gearCatalog.lenses.some(
+      (l) =>
+        l.model.trim().toLowerCase() === modelLower &&
+        (!makeLower || l.make.trim().toLowerCase() === makeLower)
+    );
+  }, [gearCatalog.lenses, config.lensMake.value, config.lensModel.value]);
+
+  const isFilmInCatalog = useMemo(() => {
+    const filmLower = config.filmStock.value.trim().toLowerCase();
+    if (!filmLower) return false;
+    return gearCatalog.films.some(
+      (f) => f.name.trim().toLowerCase() === filmLower
+    );
+  }, [gearCatalog.films, config.filmStock.value]);
+
+  const handleSaveCameraToCatalog = () => {
+    const model = config.model.value.trim();
+    if (!model) return;
+    onSaveCustomGear({
+      category: "camera",
+      make: config.make.value.trim(),
+      model,
+    });
+  };
+
+  const handleSaveLensToCatalog = () => {
+    const model = config.lensModel.value.trim();
+    if (!model) return;
+    onSaveCustomGear({
+      category: "lens",
+      make: config.lensMake.value.trim(),
+      model,
+      focalLength: config.focalLength.value,
+      aperture: config.fNumber.value,
+    });
+  };
+
+  const handleSaveFilmToCatalog = () => {
+    const filmName = config.filmStock.value.trim();
+    if (!filmName) return;
+    const tokens = filmName.split(/\s+/).filter(Boolean);
+    const inferredBrand = tokens.length > 1 ? tokens[0] : "";
+    onSaveCustomGear({
+      category: "film",
+      make: inferredBrand,
+      model: filmName,
+      iso: config.iso.value,
+    });
+  };
+
   const lastFrameTs =
     config.dateTime.enabled && frames.length > 1
       ? formatSequentialFramePreview(
@@ -158,8 +356,8 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
       : null;
 
   return (
-    <aside className="w-[356px] lg:w-[376px] xl:w-[408px] shrink-0 border-l border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/80 flex flex-col min-h-0">
-      {/* Top Roll Context & Reusable Presets Bar */}
+    <aside className="w-[364px] lg:w-[384px] xl:w-[416px] shrink-0 border-l border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/80 flex flex-col min-h-0">
+      {/* Top Roll Context, Catalog Sync Bar & Reusable Presets */}
       <div className="shrink-0 p-3.5 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50/85 dark:bg-zinc-900/95 space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
@@ -186,6 +384,33 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
           >
             <RotateCcw className="w-3 h-3" />
             Reset Roll
+          </button>
+        </div>
+
+        {/* Offline-First Gear Catalog Status + Sync Button */}
+        <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white/80 dark:bg-zinc-800/70 border border-zinc-200/80 dark:border-zinc-700/70 text-[11px]">
+          <div className="flex items-center gap-1.5 min-w-0 text-zinc-500 dark:text-zinc-400">
+            <Database className="w-3 h-3 text-amber-600 dark:text-amber-400 shrink-0" />
+            <span
+              title={`${gearCatalog.cameras.length} film cameras · ${gearCatalog.lenses.length} lenses · ${gearCatalog.films.length} films`}
+              className="truncate"
+            >
+              {catalogSyncStatus || formatSyncTime(gearCatalog.lastSyncedAt)}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            disabled={isCatalogSyncing}
+            data-testid="sync-catalog-btn"
+            onClick={onSyncCatalog}
+            title="Sync film cameras (Wikidata) and vintage lenses (Lensfun) into offline catalog"
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-medium text-amber-700 dark:text-amber-300 hover:bg-amber-100/70 dark:hover:bg-amber-950/60 transition shrink-0 disabled:opacity-50"
+          >
+            <RefreshCw
+              className={`w-3 h-3 ${isCatalogSyncing ? "animate-spin" : ""}`}
+            />
+            {isCatalogSyncing ? "Syncing…" : "Sync Catalog"}
           </button>
         </div>
 
@@ -252,48 +477,69 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-3 gap-2.5">
             <CheckableTextField
               label="Camera Make"
-              placeholder="e.g. Leica"
+              placeholder="e.g. Olympus"
+              testId="camera-make-input"
               enabled={config.make.enabled}
               value={config.make.value}
               onToggle={(en) => toggleField("make", en)}
               onChange={(v) => setStringField("make", v)}
             />
-            <CheckableTextField
-              label="Camera Model"
-              placeholder="e.g. M6 TTL"
-              enabled={config.model.enabled}
-              value={config.model.value}
-              onToggle={(en) => toggleField("model", en)}
-              onChange={(v) => setStringField("model", v)}
-            />
+            <div className="col-span-2">
+              <GroupedCombobox<CatalogCamera>
+                label="Camera Model"
+                placeholder="Search or type camera…"
+                testId="camera-model-combobox"
+                value={config.model.value}
+                enabled={config.model.enabled}
+                groups={cameraGroups}
+                isInCatalog={isCameraInCatalog}
+                onSaveToCatalog={handleSaveCameraToCatalog}
+                onToggleEnabled={(en) => toggleField("model", en)}
+                onInputChange={(v) => setStringField("model", v)}
+                onSelectOption={(opt) => {
+                  if (opt.meta) handleSelectCameraOption(opt.meta);
+                }}
+              />
+            </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-3 gap-2.5">
             <CheckableTextField
               label="Lens Make"
-              placeholder="e.g. Leica"
+              placeholder="e.g. Olympus"
+              testId="lens-make-input"
               enabled={config.lensMake.enabled}
               value={config.lensMake.value}
               onToggle={(en) => toggleField("lensMake", en)}
               onChange={(v) => setStringField("lensMake", v)}
             />
-            <CheckableTextField
-              label="Lens Model"
-              placeholder="e.g. Summicron 35mm f/2"
-              enabled={config.lensModel.enabled}
-              value={config.lensModel.value}
-              onToggle={(en) => toggleField("lensModel", en)}
-              onChange={(v) => setStringField("lensModel", v)}
-            />
+            <div className="col-span-2">
+              <GroupedCombobox<CatalogLens>
+                label="Lens Model"
+                placeholder="Search mount/lens or type custom…"
+                testId="lens-model-combobox"
+                value={config.lensModel.value}
+                enabled={config.lensModel.enabled}
+                groups={lensGroups}
+                isInCatalog={isLensInCatalog}
+                onSaveToCatalog={handleSaveLensToCatalog}
+                onToggleEnabled={(en) => toggleField("lensModel", en)}
+                onInputChange={handleCustomLensInput}
+                onSelectOption={(opt) => {
+                  if (opt.meta) handleSelectLensOption(opt.meta);
+                }}
+              />
+            </div>
           </div>
 
           <div className="grid grid-cols-3 gap-2">
             <CheckableNumberField
               label="Focal (mm)"
-              placeholder="35"
+              placeholder="50"
+              testId="focal-length-input"
               step="0.1"
               min="0"
               enabled={config.focalLength.enabled}
@@ -303,7 +549,8 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
             />
             <CheckableNumberField
               label="Default f/"
-              placeholder="2.8"
+              placeholder="1.4"
+              testId="aperture-input"
               step="0.1"
               min="0"
               enabled={config.fNumber.enabled}
@@ -329,42 +576,22 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
             Film Stock &amp; Box / Rated ISO
           </div>
 
-          <div>
-            <label className="block text-[11px] font-medium text-zinc-600 dark:text-zinc-300 mb-1">
-              Quick Film Stock Selector
-            </label>
-            <select
-              aria-label="Quick Film Stock Selector"
-              data-testid="film-stock-select"
-              value={
-                FILM_STOCK_CATALOG.some(
-                  (s) => s.name === config.filmStock.value
-                )
-                  ? config.filmStock.value
-                  : ""
-              }
-              onChange={(e) => handleSelectCatalogStock(e.target.value)}
-              className="w-full px-2.5 py-1.5 rounded-lg text-xs bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 text-zinc-800 dark:text-zinc-100 outline-none focus:border-amber-500"
-            >
-              <option value="">Choose standard film stock (auto-fills ISO)…</option>
-              {FILM_STOCK_CATALOG.map((stock) => (
-                <option key={stock.name} value={stock.name}>
-                  {stock.name} · ISO {stock.iso} ({stock.process})
-                </option>
-              ))}
-            </select>
-          </div>
-
           <div className="grid grid-cols-3 gap-2.5">
             <div className="col-span-2">
-              <CheckableTextField
-                label="Film Stock Name"
-                placeholder="e.g. Fujifilm Japan 400"
-                testId="film-stock-input"
-                enabled={config.filmStock.enabled}
+              <GroupedCombobox<CatalogFilm>
+                label="Film Stock"
+                placeholder="Search film or type custom…"
+                testId="film-stock-combobox"
                 value={config.filmStock.value}
-                onToggle={(en) => toggleField("filmStock", en)}
-                onChange={handleCustomFilmStockInput}
+                enabled={config.filmStock.enabled}
+                groups={filmGroups}
+                isInCatalog={isFilmInCatalog}
+                onSaveToCatalog={handleSaveFilmToCatalog}
+                onToggleEnabled={(en) => toggleField("filmStock", en)}
+                onInputChange={handleCustomFilmInput}
+                onSelectOption={(opt) => {
+                  if (opt.meta) handleSelectFilmOption(opt.meta);
+                }}
               />
             </div>
             <CheckableNumberField
@@ -470,7 +697,9 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
           {firstFrameTs && (
             <div className="text-[10px] font-mono tabular-nums text-zinc-500 dark:text-zinc-400 px-1 truncate">
               #01 → {firstFrameTs}
-              {lastFrameTs ? ` · #${String(frames.length).padStart(2, "0")} → ${lastFrameTs}` : ""}
+              {lastFrameTs
+                ? ` · #${String(frames.length).padStart(2, "0")} → ${lastFrameTs}`
+                : ""}
             </div>
           )}
         </div>
@@ -500,9 +729,7 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
                 }`}
               />
               <div className="min-w-0">
-                <div className="text-xs font-semibold">
-                  Strip all GPS tags
-                </div>
+                <div className="text-xs font-semibold">Strip all GPS tags</div>
                 <div className="text-[10px] opacity-80 leading-snug">
                   Enabled by default to clean lab/scanner location tags
                 </div>

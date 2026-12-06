@@ -1,3 +1,4 @@
+pub mod catalog;
 pub mod commands;
 pub mod exif_ops;
 pub mod models;
@@ -19,6 +20,9 @@ pub fn run() {
             commands::save_preset,
             commands::delete_preset,
             commands::get_app_metadata,
+            commands::load_gear_catalog,
+            commands::sync_gear_catalog,
+            commands::add_custom_gear_item,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Perfs application");

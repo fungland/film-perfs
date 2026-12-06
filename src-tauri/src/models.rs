@@ -1,0 +1,193 @@
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct RawExifTag {
+    pub group: String,
+    pub name: String,
+    pub value: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct ExifMetadata {
+    pub make: Option<String>,
+    pub model: Option<String>,
+    pub lens_make: Option<String>,
+    pub lens_model: Option<String>,
+    pub focal_length: Option<f64>,
+    pub f_number: Option<f64>,
+    pub exposure_time: Option<String>,
+    pub iso: Option<u32>,
+    pub date_time_original: Option<String>,
+    pub create_date: Option<String>,
+    pub user_comment: Option<String>,
+    pub image_description: Option<String>,
+    pub has_gps: bool,
+    pub gps_summary: Option<String>,
+    pub raw_tags: Vec<RawExifTag>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImageItem {
+    pub path: String,
+    pub file_name: String,
+    pub file_size: u64,
+    pub dimensions: Option<(u32, u32)>,
+    pub thumbnail: Option<String>,
+    pub exif: ExifMetadata,
+    pub error: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct FieldToggle<T> {
+    #[serde(default)]
+    pub enabled: bool,
+    #[serde(default)]
+    pub value: T,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RollDateConfig {
+    #[serde(default)]
+    pub enabled: bool,
+    #[serde(default)]
+    pub base_date_time: String,
+    #[serde(default = "default_true")]
+    pub auto_increment_per_frame: bool,
+}
+
+fn default_true() -> bool {
+    true
+}
+
+impl Default for RollDateConfig {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            base_date_time: String::new(),
+            auto_increment_per_frame: true,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RollExifConfig {
+    #[serde(default)]
+    pub make: FieldToggle<String>,
+    #[serde(default)]
+    pub model: FieldToggle<String>,
+    #[serde(default)]
+    pub lens_make: FieldToggle<String>,
+    #[serde(default)]
+    pub lens_model: FieldToggle<String>,
+    #[serde(default)]
+    pub focal_length: FieldToggle<Option<f64>>,
+    #[serde(default)]
+    pub f_number: FieldToggle<Option<f64>>,
+    #[serde(default)]
+    pub exposure_time: FieldToggle<String>,
+    #[serde(default)]
+    pub film_stock: FieldToggle<String>,
+    #[serde(default)]
+    pub iso: FieldToggle<Option<u32>>,
+    #[serde(default)]
+    pub date_time: RollDateConfig,
+    #[serde(default)]
+    pub user_comment: FieldToggle<String>,
+    #[serde(default = "default_true")]
+    pub strip_gps: bool,
+}
+
+impl Default for RollExifConfig {
+    fn default() -> Self {
+        Self {
+            make: FieldToggle::default(),
+            model: FieldToggle::default(),
+            lens_make: FieldToggle::default(),
+            lens_model: FieldToggle::default(),
+            focal_length: FieldToggle::default(),
+            f_number: FieldToggle::default(),
+            exposure_time: FieldToggle::default(),
+            film_stock: FieldToggle::default(),
+            iso: FieldToggle::default(),
+            date_time: RollDateConfig::default(),
+            user_comment: FieldToggle::default(),
+            strip_gps: true,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImportedRollGroup {
+    pub folder_path: Option<String>,
+    pub folder_name: String,
+    pub is_loose: bool,
+    pub frames: Vec<ImageItem>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RollExportInput {
+    pub roll_id: String,
+    pub folder_name: String,
+    pub frame_paths: Vec<String>,
+    pub config: RollExifConfig,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BatchFileFailure {
+    pub roll_name: String,
+    pub path: String,
+    pub file_name: String,
+    pub reason: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RollExportSummary {
+    pub rolls_processed: usize,
+    pub total_frames: usize,
+    pub succeeded_frames: usize,
+    pub failed_frames: usize,
+    pub output_dir: String,
+    pub roll_subfolders: Vec<String>,
+    pub failures: Vec<BatchFileFailure>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExifPreset {
+    pub id: String,
+    pub name: String,
+    pub created_at: String,
+    pub config: RollExifConfig,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct AppSettings {
+    pub last_output_dir: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BatchProgressEvent {
+    pub phase: String,
+    pub completed: usize,
+    pub total: usize,
+    pub current_file: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AppMetadata {
+    pub version: String,
+    pub build_number: String,
+}

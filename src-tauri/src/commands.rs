@@ -1,0 +1,458 @@
+use crate::exif_ops::{
+    export_roll_frame, is_supported_image, load_single_image_item, natural_cmp,
+    sanitize_roll_subfolder_name,
+};
+use crate::models::{
+    AppMetadata, AppSettings, BatchFileFailure, BatchProgressEvent, ExifPreset, ImageItem,
+    ImportedRollGroup, RollExifConfig, RollExportInput, RollExportSummary,
+};
+use crate::presets::{
+    delete_preset_from_dir, load_presets_from_dir, load_settings_from_dir, save_preset_to_dir,
+    save_settings_to_dir,
+};
+use rayon::prelude::*;
+use std::collections::{BTreeMap, HashSet};
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use tauri::{AppHandle, Emitter, Manager};
+use walkdir::WalkDir;
+
+struct DiscoveredGroup {
+    folder_path: Option<PathBuf>,
+    folder_name: String,
+    is_loose: bool,
+    files: Vec<PathBuf>,
+}
+
+fn discover_roll_groups(raw_paths: &[String]) -> Vec<DiscoveredGroup> {
+    let mut folder_buckets: BTreeMap<PathBuf, Vec<PathBuf>> = BTreeMap::new();
+    let mut loose_files: Vec<PathBuf> = Vec::new();
+    let mut seen_files: HashSet<PathBuf> = HashSet::new();
+
+    for raw in raw_paths {
+        let p = PathBuf::from(raw);
+        if !p.exists() {
+            continue;
+        }
+        if p.is_file() {
+            if is_supported_image(&p) {
+                let canon = p.canonicalize().unwrap_or_else(|_| p.clone());
+                if seen_files.insert(canon) {
+                    loose_files.push(p);
+                }
+            }
+        } else if p.is_dir() {
+            for entry in WalkDir::new(&p)
+                .follow_links(false)
+                .into_iter()
+                .filter_entry(|e| {
+                    if e.depth() > 0 && e.file_type().is_dir() {
+                        if let Some(name) = e.file_name().to_str() {
+                            return !name.starts_with('.');
+                        }
+                    }
+                    true
+                })
+                .filter_map(Result::ok)
+            {
+                let ep = entry.path();
+                if ep.is_file() && is_supported_image(ep) {
+                    let canon = ep.canonicalize().unwrap_or_else(|_| ep.to_path_buf());
+                    if seen_files.insert(canon) {
+                        let parent = ep
+                            .parent()
+                            .map(|par| par.to_path_buf())
+                            .unwrap_or_else(|| p.clone());
+                        folder_buckets
+                            .entry(parent)
+                            .or_default()
+                            .push(ep.to_path_buf());
+                    }
+                }
+            }
+        }
+    }
+
+    let mut groups: Vec<DiscoveredGroup> = Vec::new();
+
+    for (folder_path, mut files) in folder_buckets {
+        files.sort_by(|a, b| {
+            let na = a.file_name().and_then(|s| s.to_str()).unwrap_or("");
+            let nb = b.file_name().and_then(|s| s.to_str()).unwrap_or("");
+            natural_cmp(na, nb)
+        });
+        let folder_name = folder_path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("Film_Roll")
+            .to_string();
+        groups.push(DiscoveredGroup {
+            folder_path: Some(folder_path),
+            folder_name,
+            is_loose: false,
+            files,
+        });
+    }
+
+    // Sort folder groups naturally by folder name
+    groups.sort_by(|a, b| natural_cmp(&a.folder_name, &b.folder_name));
+
+    if !loose_files.is_empty() {
+        loose_files.sort_by(|a, b| {
+            let na = a.file_name().and_then(|s| s.to_str()).unwrap_or("");
+            let nb = b.file_name().and_then(|s| s.to_str()).unwrap_or("");
+            natural_cmp(na, nb)
+        });
+        groups.push(DiscoveredGroup {
+            folder_path: None,
+            folder_name: "Roll 1 (Loose Files)".to_string(),
+            is_loose: true,
+            files: loose_files,
+        });
+    }
+
+    groups
+}
+
+#[tauri::command]
+pub async fn import_paths_into_rolls(
+    app: AppHandle,
+    paths: Vec<String>,
+) -> Result<Vec<ImportedRollGroup>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let discovered = discover_roll_groups(&paths);
+        let total: usize = discovered.iter().map(|g| g.files.len()).sum();
+        if total == 0 {
+            return Ok(Vec::new());
+        }
+
+        // Flatten `(group_idx, frame_idx, PathBuf)` so rayon parallelizes across all rolls at once
+        let mut flat_jobs: Vec<(usize, usize, PathBuf)> = Vec::with_capacity(total);
+        for (g_idx, group) in discovered.iter().enumerate() {
+            for (f_idx, path) in group.files.iter().enumerate() {
+                flat_jobs.push((g_idx, f_idx, path.clone()));
+            }
+        }
+
+        let completed = AtomicUsize::new(0);
+        let mut loaded_flat: Vec<(usize, usize, ImageItem)> = flat_jobs
+            .par_iter()
+            .map(|(g_idx, f_idx, path)| {
+                let item = load_single_image_item(path);
+                let done = completed.fetch_add(1, Ordering::Relaxed) + 1;
+                let _ = app.emit(
+                    "batch-progress",
+                    BatchProgressEvent {
+                        phase: "loading".to_string(),
+                        completed: done,
+                        total,
+                        current_file: item.file_name.clone(),
+                    },
+                );
+                (*g_idx, *f_idx, item)
+            })
+            .collect();
+
+        loaded_flat.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
+
+        let mut roll_frames: Vec<Vec<ImageItem>> =
+            (0..discovered.len()).map(|_| Vec::new()).collect();
+        for (g_idx, _f_idx, item) in loaded_flat {
+            roll_frames[g_idx].push(item);
+        }
+
+        let out = discovered
+            .into_iter()
+            .zip(roll_frames)
+            .map(|(g, frames)| ImportedRollGroup {
+                folder_path: g.folder_path.map(|p| p.to_string_lossy().to_string()),
+                folder_name: g.folder_name,
+                is_loose: g.is_loose,
+                frames,
+            })
+            .collect();
+
+        Ok(out)
+    })
+    .await
+    .map_err(|e| format!("Task join error while importing rolls: {e}"))?
+}
+
+struct FrameExportJob {
+    roll_name: String,
+    roll_output_dir: PathBuf,
+    frame_index: usize,
+    source_path: PathBuf,
+    config: RollExifConfig,
+}
+
+#[tauri::command]
+pub async fn export_rolls(
+    app: AppHandle,
+    base_output_dir: String,
+    rolls: Vec<RollExportInput>,
+) -> Result<RollExportSummary, String> {
+    if base_output_dir.trim().is_empty() {
+        return Err("Please choose an output destination folder first.".to_string());
+    }
+    if rolls.is_empty() {
+        return Err("No rolls queued for export.".to_string());
+    }
+
+    // Persist last_output_dir in app_data_dir/settings.json
+    if let Ok(app_dir) = resolve_app_data_dir(&app) {
+        let _ = save_settings_to_dir(
+            &app_dir,
+            &AppSettings {
+                last_output_dir: Some(base_output_dir.clone()),
+            },
+        );
+    }
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let base_path = PathBuf::from(&base_output_dir);
+        let mut jobs: Vec<FrameExportJob> = Vec::new();
+        let mut roll_subfolders: Vec<String> = Vec::new();
+        let mut used_subfolder_names: HashSet<String> = HashSet::new();
+
+        for roll in &rolls {
+            let base_sub = sanitize_roll_subfolder_name(&roll.folder_name);
+            let mut sub_name = base_sub.clone();
+            let mut suffix = 2usize;
+            while !used_subfolder_names.insert(sub_name.clone()) {
+                sub_name = format!("{base_sub}_{suffix}");
+                suffix += 1;
+            }
+
+            let roll_out_dir = base_path.join(&sub_name);
+            roll_subfolders.push(roll_out_dir.to_string_lossy().to_string());
+
+            // Ensure frame paths are sorted in natural filename order for sequential T+0m, T+1m...
+            let mut sorted_paths = roll.frame_paths.clone();
+            sorted_paths.sort_by(|a, b| {
+                let na = Path::new(a)
+                    .file_name()
+                    .and_then(|s| s.to_str())
+                    .unwrap_or(a.as_str());
+                let nb = Path::new(b)
+                    .file_name()
+                    .and_then(|s| s.to_str())
+                    .unwrap_or(b.as_str());
+                natural_cmp(na, nb)
+            });
+
+            for (idx, raw_path) in sorted_paths.into_iter().enumerate() {
+                jobs.push(FrameExportJob {
+                    roll_name: roll.folder_name.clone(),
+                    roll_output_dir: roll_out_dir.clone(),
+                    frame_index: idx,
+                    source_path: PathBuf::from(raw_path),
+                    config: roll.config.clone(),
+                });
+            }
+        }
+
+        let total = jobs.len();
+        let completed = AtomicUsize::new(0);
+
+        let results: Vec<Result<(), BatchFileFailure>> = jobs
+            .par_iter()
+            .map(|job| {
+                let file_name = job
+                    .source_path
+                    .file_name()
+                    .and_then(|n| n.to_str())
+                    .unwrap_or("frame")
+                    .to_string();
+
+                let res = export_roll_frame(
+                    &job.source_path,
+                    &job.roll_output_dir,
+                    job.frame_index,
+                    &job.config,
+                )
+                .map(|_| ())
+                .map_err(|reason| BatchFileFailure {
+                    roll_name: job.roll_name.clone(),
+                    path: job.source_path.to_string_lossy().to_string(),
+                    file_name: file_name.clone(),
+                    reason,
+                });
+
+                let done = completed.fetch_add(1, Ordering::Relaxed) + 1;
+                let _ = app.emit(
+                    "batch-progress",
+                    BatchProgressEvent {
+                        phase: "exporting".to_string(),
+                        completed: done,
+                        total,
+                        current_file: file_name,
+                    },
+                );
+
+                res
+            })
+            .collect();
+
+        let mut succeeded_frames = 0usize;
+        let mut failures = Vec::new();
+        for r in results {
+            match r {
+                Ok(()) => succeeded_frames += 1,
+                Err(f) => failures.push(f),
+            }
+        }
+
+        Ok(RollExportSummary {
+            rolls_processed: rolls.len(),
+            total_frames: total,
+            succeeded_frames,
+            failed_frames: failures.len(),
+            output_dir: base_output_dir,
+            roll_subfolders,
+            failures,
+        })
+    })
+    .await
+    .map_err(|e| format!("Task join error while exporting rolls: {e}"))?
+}
+
+#[tauri::command]
+pub fn reveal_in_finder(path: String) -> Result<(), String> {
+    let target = PathBuf::from(&path);
+    if !target.exists() {
+        return Err(format!("Directory does not exist: {path}"));
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        Command::new("open")
+            .arg(&target)
+            .spawn()
+            .map_err(|e| format!("Failed to open Finder: {e}"))?;
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        Command::new("explorer")
+            .arg(&target)
+            .spawn()
+            .map_err(|e| format!("Failed to open Explorer: {e}"))?;
+    }
+
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        Command::new("xdg-open")
+            .arg(&target)
+            .spawn()
+            .map_err(|e| format!("Failed to open file manager: {e}"))?;
+    }
+
+    Ok(())
+}
+
+fn resolve_app_data_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    app.path()
+        .app_data_dir()
+        .map_err(|e| format!("Failed to resolve Tauri app_data_dir: {e}"))
+}
+
+#[tauri::command]
+pub async fn get_app_settings(app: AppHandle) -> Result<AppSettings, String> {
+    let dir = resolve_app_data_dir(&app)?;
+    Ok(load_settings_from_dir(&dir))
+}
+
+#[tauri::command]
+pub async fn save_app_settings(
+    app: AppHandle,
+    settings: AppSettings,
+) -> Result<AppSettings, String> {
+    let dir = resolve_app_data_dir(&app)?;
+    save_settings_to_dir(&dir, &settings)
+}
+
+#[tauri::command]
+pub async fn list_presets(app: AppHandle) -> Result<Vec<ExifPreset>, String> {
+    let dir = resolve_app_data_dir(&app)?;
+    load_presets_from_dir(&dir)
+}
+
+#[tauri::command]
+pub async fn save_preset(app: AppHandle, preset: ExifPreset) -> Result<Vec<ExifPreset>, String> {
+    let dir = resolve_app_data_dir(&app)?;
+    save_preset_to_dir(&dir, preset)
+}
+
+#[tauri::command]
+pub async fn delete_preset(
+    app: AppHandle,
+    preset_id: String,
+) -> Result<Vec<ExifPreset>, String> {
+    let dir = resolve_app_data_dir(&app)?;
+    delete_preset_from_dir(&dir, &preset_id)
+}
+
+#[tauri::command]
+pub fn get_app_metadata() -> AppMetadata {
+    AppMetadata {
+        version: env!("PERFS_VERSION").to_string(),
+        build_number: env!("PERFS_BUILD_NUMBER").to_string(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use image::{Rgb, RgbImage};
+    use tempfile::tempdir;
+
+    fn make_jpg(path: &Path) {
+        let img = RgbImage::from_pixel(64, 48, Rgb([120, 140, 180]));
+        img.save(path).unwrap();
+    }
+
+    #[test]
+    fn test_get_app_metadata_returns_version_and_build() {
+        let meta = get_app_metadata();
+        assert!(!meta.version.is_empty());
+        assert!(!meta.build_number.is_empty());
+    }
+
+    #[test]
+    fn test_discover_roll_groups_separates_subfolders_and_loose_files() {
+        let root = tempdir().unwrap();
+        let parent_scans = root.path().join("2026_12_Lab_Scans");
+        let roll1 = parent_scans.join("Roll_01_Portra400");
+        let roll2 = parent_scans.join("Roll_02_HP5");
+        std::fs::create_dir_all(&roll1).unwrap();
+        std::fs::create_dir_all(&roll2).unwrap();
+
+        make_jpg(&roll1.join("0002.jpg"));
+        make_jpg(&roll1.join("0001.jpg"));
+        make_jpg(&roll2.join("frame1.jpg"));
+
+        let loose = root.path().join("loose_scan.jpg");
+        make_jpg(&loose);
+
+        let groups = discover_roll_groups(&[
+            parent_scans.to_string_lossy().to_string(),
+            loose.to_string_lossy().to_string(),
+        ]);
+
+        assert_eq!(groups.len(), 3);
+        assert_eq!(groups[0].folder_name, "Roll_01_Portra400");
+        assert_eq!(groups[0].frames_len_for_test(), 2);
+        assert!(groups[0].files[0].ends_with("0001.jpg"));
+        assert_eq!(groups[1].folder_name, "Roll_02_HP5");
+        assert_eq!(groups[2].folder_name, "Roll 1 (Loose Files)");
+        assert!(groups[2].is_loose);
+    }
+
+    impl DiscoveredGroup {
+        fn frames_len_for_test(&self) -> usize {
+            self.files.len()
+        }
+    }
+}

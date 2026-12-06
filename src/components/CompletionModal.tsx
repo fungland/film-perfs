@@ -1,0 +1,155 @@
+import React, { useState } from "react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  FolderOpen,
+  RotateCcw,
+  X,
+} from "lucide-react";
+import type { RollExportSummary } from "../types/exif";
+import { FilmCanisterIcon } from "./FilmCanisterIcon";
+
+interface CompletionModalProps {
+  summary: RollExportSummary | null;
+  onShowInFinder: (path: string) => Promise<void>;
+  onDoneAndReset: () => void;
+  onDismissKeepEditing: () => void;
+}
+
+export const CompletionModal: React.FC<CompletionModalProps> = ({
+  summary,
+  onShowInFinder,
+  onDoneAndReset,
+  onDismissKeepEditing,
+}) => {
+  const [finderClicked, setFinderClicked] = useState(false);
+
+  if (!summary) return null;
+
+  const handleFinder = async () => {
+    await onShowInFinder(summary.outputDir);
+    setFinderClicked(true);
+  };
+
+  return (
+    <div
+      data-testid="completion-modal"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+    >
+      <div className="w-full max-w-lg rounded-2xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-2xl overflow-hidden">
+        {/* Header */}
+        <div className="px-5 py-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between bg-emerald-50/70 dark:bg-emerald-950/30">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center">
+              <FilmCanisterIcon active configured size="md" />
+            </div>
+            <div>
+              <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                Perfs · Film Roll Export Complete
+              </h2>
+              <p className="text-xs text-zinc-600 dark:text-zinc-400 tabular-nums">
+                Processed{" "}
+                <strong className="text-zinc-900 dark:text-zinc-100">
+                  {summary.rollsProcessed}{" "}
+                  {summary.rollsProcessed === 1 ? "roll" : "rolls"}
+                </strong>{" "}
+                ·{" "}
+                <strong className="text-emerald-700 dark:text-emerald-300">
+                  {summary.succeededFrames} of {summary.totalFrames} frames
+                </strong>{" "}
+                written
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onDismissKeepEditing}
+            title="Close dialog and stay in current workspace"
+            aria-label="Close modal"
+            className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-200/60 dark:hover:bg-zinc-800 transition"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Body */}
+        <div className="p-5 space-y-3.5 text-xs">
+          <div>
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 mb-1">
+              Output Directory
+            </div>
+            <div className="px-3 py-2 rounded-lg bg-zinc-100 dark:bg-zinc-800/90 border border-zinc-200/80 dark:border-zinc-700/80 font-mono text-zinc-800 dark:text-zinc-200 break-all">
+              {summary.outputDir}
+            </div>
+          </div>
+
+          {summary.rollSubfolders.length > 0 && (
+            <div>
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 mb-1">
+                Created Roll Subfolders ({summary.rollSubfolders.length})
+              </div>
+              <ul className="max-h-28 overflow-y-auto rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/60 divide-y divide-zinc-200/60 dark:divide-zinc-800/60">
+                {summary.rollSubfolders.map((folder) => (
+                  <li
+                    key={folder}
+                    className="px-3 py-1.5 font-mono text-[11px] text-zinc-700 dark:text-zinc-300 truncate"
+                    title={folder}
+                  >
+                    {folder}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {summary.failures.length > 0 && (
+            <div className="rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-3 space-y-1">
+              <div className="font-semibold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
+                <AlertTriangle className="w-3.5 h-3.5" />
+                {summary.failedFrames} frame(s) could not be exported
+              </div>
+              <ul className="max-h-24 overflow-y-auto space-y-1 text-[11px] text-amber-800 dark:text-amber-300">
+                {summary.failures.map((f) => (
+                  <li key={f.path} className="truncate" title={f.reason}>
+                    [{f.rollName}] {f.fileName}: {f.reason}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {finderClicked && (
+            <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">
+              Opened output directory in macOS Finder.
+            </p>
+          )}
+        </div>
+
+        {/* Footer Actions */}
+        <div className="px-5 py-3.5 border-t border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/90 flex flex-wrap items-center justify-between gap-2.5">
+          <button
+            type="button"
+            data-testid="show-in-finder-btn"
+            onClick={() => void handleFinder()}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-800 dark:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-700 transition"
+          >
+            <FolderOpen className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+            Show in Finder
+          </button>
+
+          <button
+            type="button"
+            data-testid="done-reset-btn"
+            onClick={onDoneAndReset}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-500 active:bg-amber-700 text-white shadow-sm transition ml-auto"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            Done &amp; Start Next Batch
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};

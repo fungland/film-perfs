@@ -1,0 +1,395 @@
+import { invoke, isTauri } from "@tauri-apps/api/core";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { getCurrentWebview } from "@tauri-apps/api/webview";
+import { open } from "@tauri-apps/plugin-dialog";
+import {
+  type AppMetadata,
+  type AppSettings,
+  type BatchProgressEvent,
+  createDefaultRollExifConfig,
+  type ExifPreset,
+  type ImageItem,
+  type ImportedRollGroup,
+  type RollExportInput,
+  type RollExportSummary,
+} from "../types/exif";
+
+const BROWSER_PRESETS_KEY = "perfs_film_presets_v1";
+const LAST_OUTPUT_DIR_KEY = "perfs_last_output_dir_v1";
+
+export const runningInTauri = (): boolean => isTauri();
+
+function svgFilmFrameThumb(
+  c1: string,
+  c2: string,
+  accent: string,
+  frameNum: string
+): string {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="108" viewBox="0 0 160 108">
+    <defs>
+      <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="${c1}"/>
+        <stop offset="100%" stop-color="${c2}"/>
+      </linearGradient>
+    </defs>
+    <rect width="160" height="108" rx="6" fill="#18181b"/>
+    <rect x="6" y="12" width="148" height="84" rx="4" fill="url(#g)"/>
+    <circle cx="122" cy="34" r="12" fill="${accent}" fill-opacity="0.88"/>
+    <path d="M6 82 L48 52 L88 76 L120 58 L154 82 L154 96 L6 96 Z" fill="rgba(9,9,11,0.46)"/>
+    <text x="12" y="90" fill="rgba(255,255,255,0.9)" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10" font-weight="700">${frameNum}</text>
+  </svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
+function buildDemoFrame(
+  folder: string,
+  fileName: string,
+  c1: string,
+  c2: string,
+  accent: string,
+  frameBadge: string,
+  hasGps = false
+): ImageItem {
+  return {
+    path: `/Users/photographer/LabScans/${folder}/${fileName}`,
+    fileName,
+    fileSize: 16_420_800,
+    dimensions: [5444, 3648],
+    thumbnail: svgFilmFrameThumb(c1, c2, accent, frameBadge),
+    error: null,
+    exif: {
+      make: "NORITSU KOKI",
+      model: "EZ Controller / HS-1800",
+      lensMake: null,
+      lensModel: null,
+      focalLength: null,
+      fNumber: null,
+      exposureTime: null,
+      iso: null,
+      dateTimeOriginal: "2026:12:04 18:12:00",
+      createDate: "2026:12:04 18:12:00",
+      userComment: null,
+      imageDescription: null,
+      hasGps,
+      gpsSummary: hasGps ? "Scanner Lab Location Tag" : null,
+      rawTags: [
+        { group: "IFD0", name: "Make", value: "NORITSU KOKI" },
+        { group: "IFD0", name: "Model", value: "EZ Controller / HS-1800" },
+        { group: "ExifIFD", name: "DateTimeOriginal", value: "2026:12:04 18:12:00" },
+      ],
+    },
+  };
+}
+
+export function getBrowserDemoRollGroups(): ImportedRollGroup[] {
+  return [
+    {
+      folderPath: "/Users/photographer/LabScans/Roll_01_Portra400",
+      folderName: "Roll_01_Portra400",
+      isLoose: false,
+      frames: [
+        buildDemoFrame("Roll_01_Portra400", "0001.JPG", "#9a3412", "#d97706", "#fef08a", "01A", true),
+        buildDemoFrame("Roll_01_Portra400", "0002.JPG", "#7c2d12", "#b45309", "#fde68a", "02A"),
+        buildDemoFrame("Roll_01_Portra400", "0003.JPG", "#1e3a8a", "#0f766e", "#fcd34d", "03A"),
+        buildDemoFrame("Roll_01_Portra400", "0004.JPG", "#312e81", "#be185d", "#fde047", "04A"),
+        buildDemoFrame("Roll_01_Portra400", "0005.JPG", "#14532d", "#0d9488", "#fef08a", "05A"),
+      ],
+    },
+    {
+      folderPath: "/Users/photographer/LabScans/Roll_02_FujiJapan400",
+      folderName: "Roll_02_FujiJapan400",
+      isLoose: false,
+      frames: [
+        buildDemoFrame("Roll_02_FujiJapan400", "0001.JPG", "#065f46", "#0284c7", "#bbf7d0", "01"),
+        buildDemoFrame("Roll_02_FujiJapan400", "0002.JPG", "#0f766e", "#2563eb", "#a7f3d0", "02"),
+        buildDemoFrame("Roll_02_FujiJapan400", "0003.JPG", "#1e40af", "#0891b2", "#fde68a", "03"),
+        buildDemoFrame("Roll_02_FujiJapan400", "0004.JPG", "#115e59", "#4f46e5", "#d9f99d", "04"),
+      ],
+    },
+    {
+      folderPath: "/Users/photographer/LabScans/Roll_03_Cinestill800T",
+      folderName: "Roll_03_Cinestill800T",
+      isLoose: false,
+      frames: [
+        buildDemoFrame("Roll_03_Cinestill800T", "0001.TIF", "#0f172a", "#7f1d1d", "#f87171", "01T"),
+        buildDemoFrame("Roll_03_Cinestill800T", "0002.TIF", "#1e1b4b", "#991b1b", "#fb923c", "02T"),
+        buildDemoFrame("Roll_03_Cinestill800T", "0003.TIF", "#172554", "#be123c", "#fca5a5", "03T"),
+      ],
+    },
+  ];
+}
+
+export function getBrowserDemoLooseRoll(): ImportedRollGroup[] {
+  return [
+    {
+      folderPath: null,
+      folderName: "Roll 1 (Loose Files)",
+      isLoose: true,
+      frames: [
+        buildDemoFrame("Loose", "Scan_Frame_01.JPG", "#3f3f46", "#18181b", "#e4e4e7", "L01"),
+        buildDemoFrame("Loose", "Scan_Frame_02.JPG", "#52525b", "#27272a", "#f4f4f5", "L02"),
+      ],
+    },
+  ];
+}
+
+function getDefaultFilmPresets(): ExifPreset[] {
+  const leicaPortra = createDefaultRollExifConfig();
+  leicaPortra.make = { enabled: true, value: "Leica" };
+  leicaPortra.model = { enabled: true, value: "M6 TTL" };
+  leicaPortra.lensMake = { enabled: true, value: "Leica" };
+  leicaPortra.lensModel = { enabled: true, value: "Summicron-M 35mm f/2 ASPH" };
+  leicaPortra.focalLength = { enabled: true, value: 35 };
+  leicaPortra.filmStock = { enabled: true, value: "Kodak Portra 400" };
+  leicaPortra.iso = { enabled: true, value: 400 };
+
+  const nikonFuji = createDefaultRollExifConfig();
+  nikonFuji.make = { enabled: true, value: "Nikon" };
+  nikonFuji.model = { enabled: true, value: "FM3A" };
+  nikonFuji.lensMake = { enabled: true, value: "Nikon" };
+  nikonFuji.lensModel = { enabled: true, value: "AI-S Nikkor 50mm f/1.4" };
+  nikonFuji.focalLength = { enabled: true, value: 50 };
+  nikonFuji.filmStock = { enabled: true, value: "Fujifilm Japan 400" };
+  nikonFuji.iso = { enabled: true, value: 400 };
+
+  return [
+    {
+      id: "preset-leica-m6-portra",
+      name: "Leica M6 + 35mm Summicron + Portra 400",
+      createdAt: "2026-12-05T09:00:00Z",
+      config: leicaPortra,
+    },
+    {
+      id: "preset-nikon-fm3a-fuji400",
+      name: "Nikon FM3A + 50mm f/1.4 + Fujifilm Japan 400",
+      createdAt: "2026-12-05T09:15:00Z",
+      config: nikonFuji,
+    },
+  ];
+}
+
+export async function getAppMetadataCommand(): Promise<AppMetadata> {
+  if (!isTauri()) {
+    return {
+      version: typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "1.0.0",
+      buildNumber:
+        typeof __APP_BUILD_NUMBER__ !== "undefined" ? __APP_BUILD_NUMBER__ : "1",
+    };
+  }
+  return invoke<AppMetadata>("get_app_metadata");
+}
+
+export async function loadInitialOutputDir(): Promise<string> {
+  const cachedLocal = localStorage.getItem(LAST_OUTPUT_DIR_KEY) ?? "";
+  if (!isTauri()) {
+    return cachedLocal || "/Users/photographer/Exports/Perfs_Archive";
+  }
+  try {
+    const settings = await invoke<AppSettings>("get_app_settings");
+    if (settings.lastOutputDir) {
+      localStorage.setItem(LAST_OUTPUT_DIR_KEY, settings.lastOutputDir);
+      return settings.lastOutputDir;
+    }
+  } catch {
+    // Fallback to localStorage if settings.json doesn't exist yet
+  }
+  return cachedLocal;
+}
+
+export async function persistOutputDir(outputDir: string): Promise<void> {
+  localStorage.setItem(LAST_OUTPUT_DIR_KEY, outputDir);
+  if (isTauri()) {
+    await invoke("save_app_settings", {
+      settings: { lastOutputDir: outputDir },
+    });
+  }
+}
+
+export async function pickRollFolders(): Promise<string[]> {
+  if (!isTauri()) {
+    return ["__BROWSER_DEMO_FOLDERS__"];
+  }
+  const selected = await open({
+    directory: true,
+    multiple: true,
+    title: "Select Film Roll Folder(s)",
+  });
+  if (!selected) return [];
+  return Array.isArray(selected) ? selected : [selected];
+}
+
+export async function pickLoosePhotos(): Promise<string[]> {
+  if (!isTauri()) {
+    return ["__BROWSER_DEMO_LOOSE__"];
+  }
+  const selected = await open({
+    directory: false,
+    multiple: true,
+    title: "Select Loose Film Scan Images",
+    filters: [
+      {
+        name: "Film Scans",
+        extensions: ["jpg", "jpeg", "tif", "tiff", "webp", "png"],
+      },
+    ],
+  });
+  if (!selected) return [];
+  return Array.isArray(selected) ? selected : [selected];
+}
+
+export async function pickBaseOutputFolder(currentDir?: string): Promise<string | null> {
+  if (!isTauri()) {
+    const next = "/Users/photographer/Exports/Perfs_Archive_2026";
+    localStorage.setItem(LAST_OUTPUT_DIR_KEY, next);
+    return next;
+  }
+  const selected = await open({
+    directory: true,
+    multiple: false,
+    defaultPath: currentDir || undefined,
+    title: "Select Base Output Folder for Exported Rolls",
+  });
+  if (!selected || Array.isArray(selected)) return null;
+  await persistOutputDir(selected);
+  return selected;
+}
+
+export async function importPathsIntoRollsCommand(
+  paths: string[]
+): Promise<ImportedRollGroup[]> {
+  if (!isTauri()) {
+    if (paths.includes("__BROWSER_DEMO_LOOSE__")) {
+      return getBrowserDemoLooseRoll();
+    }
+    return getBrowserDemoRollGroups();
+  }
+  return invoke<ImportedRollGroup[]>("import_paths_into_rolls", { paths });
+}
+
+export async function exportRollsCommand(
+  baseOutputDir: string,
+  rolls: RollExportInput[],
+  onBrowserProgress?: (evt: BatchProgressEvent) => void
+): Promise<RollExportSummary> {
+  localStorage.setItem(LAST_OUTPUT_DIR_KEY, baseOutputDir);
+
+  if (!isTauri()) {
+    const totalFrames = rolls.reduce((acc, r) => acc + r.framePaths.length, 0);
+    let completed = 0;
+    const rollSubfolders: string[] = [];
+
+    for (const r of rolls) {
+      rollSubfolders.push(`${baseOutputDir.replace(/\/$/, "")}/${r.folderName}`);
+      for (const fp of r.framePaths) {
+        await new Promise((res) => setTimeout(res, 35));
+        completed++;
+        onBrowserProgress?.({
+          phase: "exporting",
+          completed,
+          total: totalFrames,
+          currentFile: fp.split("/").pop() ?? fp,
+        });
+      }
+    }
+
+    return {
+      rollsProcessed: rolls.length,
+      totalFrames,
+      succeededFrames: totalFrames,
+      failedFrames: 0,
+      outputDir: baseOutputDir,
+      rollSubfolders,
+      failures: [],
+    };
+  }
+
+  return invoke<RollExportSummary>("export_rolls", {
+    baseOutputDir,
+    rolls,
+  });
+}
+
+export async function revealInFinderCommand(path: string): Promise<void> {
+  if (!isTauri()) {
+    return;
+  }
+  await invoke("reveal_in_finder", { path });
+}
+
+export async function listPresetsCommand(): Promise<ExifPreset[]> {
+  if (!isTauri()) {
+    const raw = localStorage.getItem(BROWSER_PRESETS_KEY);
+    if (!raw) {
+      const defaults = getDefaultFilmPresets();
+      localStorage.setItem(BROWSER_PRESETS_KEY, JSON.stringify(defaults));
+      return defaults;
+    }
+    try {
+      return JSON.parse(raw) as ExifPreset[];
+    } catch {
+      return getDefaultFilmPresets();
+    }
+  }
+  const loaded = await invoke<ExifPreset[]>("list_presets");
+  return loaded;
+}
+
+export async function savePresetCommand(preset: ExifPreset): Promise<ExifPreset[]> {
+  if (!isTauri()) {
+    const current = await listPresetsCommand();
+    const idx = current.findIndex(
+      (p) => p.id === preset.id || p.name.toLowerCase() === preset.name.toLowerCase()
+    );
+    const next = [...current];
+    if (idx >= 0) {
+      next[idx] = preset;
+    } else {
+      next.push(preset);
+    }
+    localStorage.setItem(BROWSER_PRESETS_KEY, JSON.stringify(next));
+    return next;
+  }
+  return invoke<ExifPreset[]>("save_preset", { preset });
+}
+
+export async function deletePresetCommand(presetId: string): Promise<ExifPreset[]> {
+  if (!isTauri()) {
+    const current = await listPresetsCommand();
+    const next = current.filter((p) => p.id !== presetId);
+    localStorage.setItem(BROWSER_PRESETS_KEY, JSON.stringify(next));
+    return next;
+  }
+  return invoke<ExifPreset[]>("delete_preset", { presetId });
+}
+
+export async function subscribeBatchProgress(
+  onProgress: (event: BatchProgressEvent) => void
+): Promise<UnlistenFn> {
+  if (!isTauri()) {
+    return () => {};
+  }
+  return listen<BatchProgressEvent>("batch-progress", (evt) => {
+    onProgress(evt.payload);
+  });
+}
+
+export async function subscribeNativeFileDrop(handlers: {
+  onDragHover: (hovering: boolean) => void;
+  onDropPaths: (paths: string[]) => void;
+}): Promise<UnlistenFn> {
+  if (!isTauri()) {
+    return () => {};
+  }
+  return getCurrentWebview().onDragDropEvent((event) => {
+    if (event.payload.type === "enter" || event.payload.type === "over") {
+      handlers.onDragHover(true);
+    } else if (event.payload.type === "leave") {
+      handlers.onDragHover(false);
+    } else if (event.payload.type === "drop") {
+      handlers.onDragHover(false);
+      if (event.payload.paths.length > 0) {
+        handlers.onDropPaths(event.payload.paths);
+      }
+    }
+  });
+}

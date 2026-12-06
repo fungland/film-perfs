@@ -1,0 +1,30 @@
+[package]
+name = "film_perfs"
+version = "1.0.0"
+description = "Film Lab Scan EXIF Workflow for macOS"
+authors = ["Perfs"]
+edition = "2021"
+
+[lib]
+name = "film_perfs_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+serde_json = "1"
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-fs = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+little_exif = "0.6"
+rayon = "1.10"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "tiff"] }
+base64 = "0.22"
+chrono = { version = "0.4", features = ["serde"] }
+walkdir = "2"
+
+[dev-dependencies]
+tempfile = "3"

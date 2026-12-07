@@ -8,10 +8,8 @@ import {
   Check,
   ChevronDown,
   CopyCheck,
-  FileUp,
   MapPinOff,
   MoreHorizontal,
-  RefreshCw,
   RotateCcw,
   Send,
   Trash2,
@@ -20,16 +18,16 @@ import {
 import { useTranslation } from "react-i18next";
 import {
   type AddCustomGearInput,
-  type AppMetadata,
   type CatalogCamera,
   type CatalogFilm,
   type CatalogLens,
-  type CatalogSyncResult,
   type ExifPreset,
   extractLensOpticsFromModel,
   type FilmRoll,
+  formatStepShortLabel,
   type GearCatalog,
   type RollExifConfig,
+  type TimeIncrementStepSeconds,
 } from "../types/exif";
 import { FilmCanisterIcon } from "./FilmCanisterIcon";
 import { type ComboboxGroup, GroupedCombobox } from "./GroupedCombobox";
@@ -37,13 +35,9 @@ import { type ComboboxGroup, GroupedCombobox } from "./GroupedCombobox";
 interface BatchInspectorProps {
   roll: FilmRoll;
   totalRolls: number;
-  appMeta: AppMetadata | null;
+  incrementStepSeconds: TimeIncrementStepSeconds;
   gearCatalog: GearCatalog;
-  isCatalogSyncing: boolean;
-  lastSyncResult: CatalogSyncResult | null;
-  onSyncCatalog: () => void;
   onSaveCustomGear: (input: AddCustomGearInput) => void;
-  onImportCustomJsonFile: (file: File) => void;
   onChangeConfig: (next: RollExifConfig) => void;
   onResetRollConfig: () => void;
   onCopyCameraLensToAllRolls: () => void;
@@ -154,13 +148,9 @@ function resolveFilmAccentBarClass(filmStock: string): string {
 export const BatchInspector: React.FC<BatchInspectorProps> = ({
   roll,
   totalRolls,
-  appMeta,
+  incrementStepSeconds,
   gearCatalog,
-  isCatalogSyncing,
-  lastSyncResult,
-  onSyncCatalog,
   onSaveCustomGear,
-  onImportCustomJsonFile,
   onChangeConfig,
   onResetRollConfig,
   onCopyCameraLensToAllRolls,
@@ -177,7 +167,6 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
   const [noteExpanded, setNoteExpanded] = useState(false);
 
   const menuRef = useRef<HTMLDivElement | null>(null);
-  const jsonFileInputRef = useRef<HTMLInputElement | null>(null);
 
   const hasNote = config.userComment.value.trim().length > 0;
   const isNoteVisible = noteExpanded || hasNote;
@@ -193,22 +182,7 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
     return () => document.removeEventListener("mousedown", onDown);
   }, [isMenuOpen]);
 
-  const catalogStatusLabel = useMemo(() => {
-    if (lastSyncResult && !lastSyncResult.synced) {
-      return t("inspector.catalogOffline");
-    }
-    if (gearCatalog.lastSyncedAt) {
-      const d = new Date(gearCatalog.lastSyncedAt);
-      if (!Number.isNaN(d.getTime())) {
-        const timeStr = d.toLocaleTimeString([], {
-          hour: "2-digit",
-          minute: "2-digit",
-        });
-        return t("inspector.catalogSyncedAt", { time: timeStr });
-      }
-    }
-    return t("inspector.catalogBundled");
-  }, [gearCatalog.lastSyncedAt, lastSyncResult, t]);
+  const stepShortLabel = formatStepShortLabel(incrementStepSeconds);
 
   const localizeGroupLabel = (rawGroup: string): string => {
     if (rawGroup === "Disposable Cameras" || rawGroup === "Disposable") {
@@ -698,21 +672,7 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
 
   return (
     <aside className="w-[360px] lg:w-[376px] shrink-0 border-l border-zinc-200/80 dark:border-zinc-800/90 bg-white/95 dark:bg-zinc-950/90 flex flex-col min-h-0">
-      <input
-        ref={jsonFileInputRef}
-        type="file"
-        accept=".json,application/json"
-        className="hidden"
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          if (file) {
-            onImportCustomJsonFile(file);
-            e.target.value = "";
-          }
-        }}
-      />
-
-      {/* Minimalist Inspector Header: Preset Dropdown + Save + ••• Menu */}
+      {/* Minimalist Inspector Header: Preset Dropdown + Save + ••• Roll Actions Menu */}
       <div className="shrink-0 px-3.5 py-2.5 border-b border-zinc-200/80 dark:border-zinc-800/90 flex items-center gap-1.5">
         <div
           data-testid="preset-selector-trigger"
@@ -781,45 +741,7 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
           </button>
 
           {isMenuOpen && (
-            <div className="absolute right-0 top-8 z-50 w-60 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-2xl py-1.5 text-xs">
-              <button
-                type="button"
-                disabled={isCatalogSyncing}
-                data-testid="sync-catalog-btn"
-                onClick={() => {
-                  onSyncCatalog();
-                }}
-                className="w-full px-3 py-1.5 flex items-center justify-between gap-2 text-left text-zinc-800 dark:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-50"
-              >
-                <span className="inline-flex items-center gap-2">
-                  <RefreshCw
-                    className={`w-3.5 h-3.5 text-amber-500 ${
-                      isCatalogSyncing ? "animate-spin" : ""
-                    }`}
-                  />
-                  {isCatalogSyncing
-                    ? t("inspector.syncing")
-                    : t("inspector.syncCatalog")}
-                </span>
-              </button>
-              <div className="px-8 pb-1.5 text-[10px] text-zinc-400 dark:text-zinc-500 truncate">
-                {catalogStatusLabel}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setIsMenuOpen(false);
-                  jsonFileInputRef.current?.click();
-                }}
-                className="w-full px-3 py-1.5 flex items-center gap-2 text-left text-zinc-800 dark:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-              >
-                <FileUp className="w-3.5 h-3.5 text-amber-500" />
-                {t("inspector.importCustomJson")}
-              </button>
-
-              <div className="my-1 border-t border-zinc-200/80 dark:border-zinc-800" />
-
+            <div className="absolute right-0 top-8 z-50 w-56 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-2xl py-1.5 text-xs">
               {totalRolls > 1 && (
                 <>
                   <button
@@ -845,6 +767,8 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
                     <Send className="w-3.5 h-3.5 text-amber-500" />
                     {t("inspector.exportCurrentOnly")}
                   </button>
+
+                  <div className="my-1 border-t border-zinc-200/80 dark:border-zinc-800" />
                 </>
               )}
 
@@ -875,15 +799,6 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
                 <RotateCcw className="w-3.5 h-3.5" />
                 {t("inspector.resetRoll")}
               </button>
-
-              {appMeta && (
-                <div className="mt-1 pt-1.5 px-3 border-t border-zinc-200/80 dark:border-zinc-800 text-[10px] font-mono text-zinc-400 dark:text-zinc-500">
-                  Perfs {t("header.versionBadge", {
-                    version: appMeta.version,
-                    build: appMeta.buildNumber,
-                  })}
-                </div>
-              )}
             </div>
           )}
         </div>
@@ -1151,7 +1066,7 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
             <button
               type="button"
               data-testid="auto-increment-checkbox"
-              title={t("inspector.perFrameTooltip")}
+              title={t("inspector.perFrameTooltip", { step: stepShortLabel })}
               aria-pressed={config.dateTime.autoIncrementPerFrame}
               onClick={() =>
                 onChangeConfig({
@@ -1170,7 +1085,7 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
                   : "bg-zinc-100 dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-400 dark:text-zinc-500"
               }`}
             >
-              {t("inspector.perFrameToggle")}
+              {t("inspector.perFrameToggle", { step: stepShortLabel })}
             </button>
           </div>
         </div>

@@ -1,27 +1,10 @@
-import React, { useEffect, useState } from "react";
-import {
-  ChevronDown,
-  Globe,
-  Loader2,
-  Monitor,
-  Moon,
-  Plus,
-  Sun,
-  X,
-} from "lucide-react";
+import React from "react";
+import { Loader2, Plus, Settings, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import {
-  getCurrentLocalePreference,
-  type LocalePreference,
-  setLocalePreference,
-  subscribeLocalePreference,
-  SUPPORTED_LANGUAGES,
-} from "../i18n";
 import {
   type BatchProgressEvent,
   type FilmRoll,
   isRollConfigured,
-  type ThemeMode,
 } from "../types/exif";
 import { FilmCanisterIcon } from "./FilmCanisterIcon";
 
@@ -30,8 +13,7 @@ interface TopToolbarProps {
   activeRollId: string | null;
   isBusy: boolean;
   progress: BatchProgressEvent | null;
-  themeMode: ThemeMode;
-  onChangeTheme: (mode: ThemeMode) => void;
+  onOpenSettings: () => void;
   onSelectRoll: (rollId: string) => void;
   onRemoveRoll: (rollId: string) => void;
   onAddRollFolders: () => void;
@@ -42,35 +24,12 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
   activeRollId,
   isBusy,
   progress,
-  themeMode,
-  onChangeTheme,
+  onOpenSettings,
   onSelectRoll,
   onRemoveRoll,
   onAddRollFolders,
 }) => {
   const { t } = useTranslation();
-  const [localePref, setLocalePref] = useState<LocalePreference>(() =>
-    getCurrentLocalePreference()
-  );
-
-  useEffect(() => {
-    return subscribeLocalePreference(setLocalePref);
-  }, []);
-
-  const cycleTheme = () => {
-    const order: ThemeMode[] = ["dark", "light", "system"];
-    const next = order[(order.indexOf(themeMode) + 1) % order.length];
-    onChangeTheme(next);
-  };
-
-  const ThemeIcon =
-    themeMode === "dark" ? Moon : themeMode === "light" ? Sun : Monitor;
-  const themeLabel =
-    themeMode === "dark"
-      ? t("header.themeDark")
-      : themeMode === "light"
-      ? t("header.themeLight")
-      : t("header.themeSystem");
 
   return (
     <header className="shrink-0 h-12 border-b border-zinc-200/80 dark:border-zinc-800/90 bg-white/90 dark:bg-zinc-950/90 backdrop-blur-md px-3.5 flex items-center justify-between gap-3">
@@ -172,7 +131,7 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
         )}
       </div>
 
-      {/* Right: Inline Progress (when busy), Compact Globe Language Dropdown & Single Theme Icon */}
+      {/* Right: Inline Progress (when busy) & Minimalist Settings Gear Button (Cmd + ,) */}
       <div className="flex items-center gap-1.5 shrink-0">
         {(isBusy || progress) && (
           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-500/25 text-[11px] font-mono tabular-nums text-amber-700 dark:text-amber-300">
@@ -185,40 +144,15 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
           </div>
         )}
 
-        {/* Compact Globe Icon Language Selector */}
-        <div
-          title={t("header.languageLabel")}
-          className="relative inline-flex items-center justify-center h-7 px-2 rounded-lg border border-zinc-200/80 dark:border-zinc-800 bg-zinc-100/80 dark:bg-zinc-900 hover:bg-zinc-200/70 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-300 transition"
-        >
-          <Globe className="w-3.5 h-3.5 pointer-events-none" />
-          <ChevronDown className="w-2.5 h-2.5 ml-0.5 opacity-60 pointer-events-none" />
-          <select
-            aria-label={t("header.languageLabel")}
-            data-testid="language-switcher-select"
-            value={localePref}
-            onChange={(e) =>
-              void setLocalePreference(e.target.value as LocalePreference)
-            }
-            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-          >
-            <option value="auto">{t("header.langAutoSystem")}</option>
-            {SUPPORTED_LANGUAGES.map((lang) => (
-              <option key={lang.code} value={lang.code}>
-                {lang.label}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {/* Single Minimalist Theme Toggle Button */}
         <button
           type="button"
-          onClick={cycleTheme}
-          title={themeLabel}
-          aria-label={themeLabel}
-          className="w-7 h-7 rounded-lg inline-flex items-center justify-center border border-zinc-200/80 dark:border-zinc-800 bg-zinc-100/80 dark:bg-zinc-900 hover:bg-zinc-200/70 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-300 transition"
+          data-testid="open-settings-btn"
+          onClick={onOpenSettings}
+          title={t("header.settingsTooltip")}
+          aria-label={t("header.settingsTooltip")}
+          className="w-7 h-7 rounded-lg inline-flex items-center justify-center border border-zinc-200/80 dark:border-zinc-800 bg-zinc-100/80 dark:bg-zinc-900 hover:bg-zinc-200/70 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:text-amber-600 dark:hover:text-amber-400 transition"
         >
-          <ThemeIcon className="w-3.5 h-3.5" />
+          <Settings className="w-3.5 h-3.5" />
         </button>
       </div>
     </header>

@@ -10,7 +10,8 @@
     "langAutoSystem": "自動（跟隨系統）",
     "themeLight": "淺色",
     "themeDark": "深色黑房",
-    "themeSystem": "系統設定"
+    "themeSystem": "系統設定",
+    "settingsTooltip": "設定（⌘,）"
   },
   "dropzone": {
     "title": "拖放菲林資料夾",
@@ -61,8 +62,8 @@
     "filmStockPlaceholder": "菲林型號…",
     "addNote": "+ 備註",
     "rollNotePlaceholder": "沖曬舖／谷沖備註…",
-    "perFrameToggle": "+1m / 張",
-    "perFrameTooltip": "按檔名排序每張相片自動遞增 +1 分鐘",
+    "perFrameToggle": "{{step}} / 張",
+    "perFrameTooltip": "按檔名排序每張相片自動遞增 {{step}}",
     "customGroup": "自訂器材",
     "customBrandSuffix": "{{brand}} · 自訂",
     "disposableGroup": "即棄相機",
@@ -116,6 +117,69 @@
     "noSupportedImages": "搵唔到支援嘅相片檔案。",
     "savedCustomGear": "已將「{{model}}」儲存至器材庫",
     "invalidJsonImport": "無法讀取自訂器材 JSON 檔案。",
+    "sampleJsonSaved": "已儲存範例 JSON 至 {{path}}",
+    "databaseFolderOpened": "已喺 Finder 開啟資料庫資料夾",
     "dismiss": "關閉"
+  },
+  "settings": {
+    "title": "設定",
+    "closeAria": "關閉設定",
+    "tabs": {
+      "general": "一般",
+      "export": "匯出",
+      "catalog": "器材庫",
+      "about": "關於"
+    },
+    "general": {
+      "appearanceTitle": "外觀與語言",
+      "themeLabel": "外觀主題",
+      "themeDesc": "切換淺色、深色黑房或跟隨 macOS 系統外觀。",
+      "languageLabel": "介面語言",
+      "languageDesc": "切換應用程式顯示語言（寫入相片嘅 EXIF 標籤保持標準英文格式）。",
+      "behaviorTitle": "匯出行為",
+      "revealAfterExportLabel": "匯出完成後自動喺 Finder 顯示輸出資料夾",
+      "revealAfterExportDesc": "批次匯出菲林掃描相片完成時自動打開輸出目錄。"
+    },
+    "export": {
+      "destinationTitle": "預設輸出資料夾",
+      "notSet": "未設定（匯出時詢問）",
+      "changeFolder": "更改…",
+      "createSubfolderLabel": "為每筒菲林建立獨立子資料夾",
+      "createSubfolderDesc": "按菲林資料夾名稱自動分開存放匯出相片。",
+      "sequenceTitle": "過片時間遞增間距",
+      "sequenceDesc": "按檔名順序為每張相片自動遞增嘅預設時間間距。",
+      "scannerTitle": "沖曬掃描器 EXIF 處理",
+      "scannerReplaceLabel": "以菲林相機取代掃描器品牌／型號",
+      "scannerReplaceDesc": "將沖曬掃描器標籤（如 Noritsu、Frontier）覆寫為拍攝用嘅菲林機身。",
+      "scannerKeepLabel": "保留原始掃描器標籤",
+      "scannerKeepDesc": "保留原始掃描器 Make/Model，並將菲林相機型號記錄於相片描述欄位。",
+      "defaultNoteTitle": "預設菲林備註",
+      "defaultNoteDesc": "匯入新菲林筒時自動預填嘅備註（例如常用沖曬舖名稱）。",
+      "defaultNotePlaceholder": "例如：沖曬於 Color Six…"
+    },
+    "catalog": {
+      "onlineSyncTitle": "線上器材庫同步",
+      "onlineSyncDesc": "從 Wikidata 與 Lensfun 更新菲林相機、手動鏡頭及菲林型號清單。",
+      "syncNow": "立即同步",
+      "autoSyncLabel": "啟動時喺背景自動同步器材庫",
+      "customGearTitle": "自訂器材（custom_gear.json）",
+      "customGearDesc": "管理已儲存喺本機嘅自訂菲林相機、鏡頭與菲林。",
+      "importJson": "匯入 JSON…",
+      "saveSampleJson": "儲存範例 JSON…",
+      "openDbFolder": "打開資料庫資料夾",
+      "emptyCustomGear": "尚未儲存自訂器材。可喺右側欄位輸入型號後按「+ 儲存」新增。",
+      "categoryCamera": "相機",
+      "categoryLens": "鏡頭",
+      "categoryFilm": "菲林",
+      "deleteItemAria": "刪除 {{name}}",
+      "savedPresetsTitle": "已儲存預設組合",
+      "emptyPresets": "尚未儲存任何預設組合。"
+    },
+    "about": {
+      "tagline": "專為菲林沖曬掃描打造嘅極簡黑房索引紙與批次 EXIF 工作流程。",
+      "versionLabel": "版本 {{version}}（組建 {{build}}）",
+      "githubLabel": "GitHub 專案主頁（film-perfs）",
+      "offlineNote": "100% 離線可用 · 非破壞性匯出"
+    }
   }
 }

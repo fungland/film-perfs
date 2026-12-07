@@ -182,7 +182,115 @@ export interface AddCustomGearInput {
   iso?: number | null;
 }
 
+export interface CustomGearStore {
+  cameras: CatalogCamera[];
+  lenses: CatalogLens[];
+  films: CatalogFilm[];
+}
+
+export interface CustomGearMutationResult {
+  customGear: CustomGearStore;
+  catalog: GearCatalog;
+}
+
 export type ThemeMode = "system" | "light" | "dark";
+export type TimeIncrementStepSeconds = 10 | 30 | 60 | 120 | 300;
+export type ScannerExifMode = "replace" | "keep";
+
+export interface ExportPreferences {
+  createRollSubfolders: boolean;
+  incrementStepSeconds: TimeIncrementStepSeconds;
+  scannerExifMode: ScannerExifMode;
+}
+
+export interface AppPreferences {
+  themeMode: ThemeMode;
+  revealInFinderAfterExport: boolean;
+  createRollSubfolders: boolean;
+  incrementStepSeconds: TimeIncrementStepSeconds;
+  scannerExifMode: ScannerExifMode;
+  defaultNote: string;
+  autoSyncCatalogOnLaunch: boolean;
+}
+
+export const APP_PREFERENCES_STORAGE_KEY = "perfs_app_preferences_v1";
+
+export const DEFAULT_APP_PREFERENCES: AppPreferences = {
+  themeMode: "dark",
+  revealInFinderAfterExport: false,
+  createRollSubfolders: true,
+  incrementStepSeconds: 60,
+  scannerExifMode: "replace",
+  defaultNote: "",
+  autoSyncCatalogOnLaunch: true,
+};
+
+export function loadAppPreferences(): AppPreferences {
+  try {
+    const raw = localStorage.getItem(APP_PREFERENCES_STORAGE_KEY);
+    if (!raw) return { ...DEFAULT_APP_PREFERENCES };
+    const parsed = JSON.parse(raw) as Partial<AppPreferences>;
+    const validSteps: TimeIncrementStepSeconds[] = [10, 30, 60, 120, 300];
+    const step = validSteps.includes(
+      parsed.incrementStepSeconds as TimeIncrementStepSeconds
+    )
+      ? (parsed.incrementStepSeconds as TimeIncrementStepSeconds)
+      : 60;
+    const theme: ThemeMode =
+      parsed.themeMode === "light" ||
+      parsed.themeMode === "dark" ||
+      parsed.themeMode === "system"
+        ? parsed.themeMode
+        : "dark";
+    const scannerMode: ScannerExifMode =
+      parsed.scannerExifMode === "keep" ? "keep" : "replace";
+
+    return {
+      themeMode: theme,
+      revealInFinderAfterExport: Boolean(parsed.revealInFinderAfterExport),
+      createRollSubfolders:
+        typeof parsed.createRollSubfolders === "boolean"
+          ? parsed.createRollSubfolders
+          : true,
+      incrementStepSeconds: step,
+      scannerExifMode: scannerMode,
+      defaultNote:
+        typeof parsed.defaultNote === "string" ? parsed.defaultNote : "",
+      autoSyncCatalogOnLaunch:
+        typeof parsed.autoSyncCatalogOnLaunch === "boolean"
+          ? parsed.autoSyncCatalogOnLaunch
+          : true,
+    };
+  } catch {
+    return { ...DEFAULT_APP_PREFERENCES };
+  }
+}
+
+export function saveAppPreferences(prefs: AppPreferences): void {
+  try {
+    localStorage.setItem(APP_PREFERENCES_STORAGE_KEY, JSON.stringify(prefs));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function formatStepShortLabel(
+  stepSeconds: TimeIncrementStepSeconds
+): string {
+  if (stepSeconds < 60) return `+${stepSeconds}s`;
+  return `+${Math.round(stepSeconds / 60)}m`;
+}
+
+export function formatFrameOffsetBadge(
+  frameIndex: number,
+  stepSeconds: TimeIncrementStepSeconds
+): string {
+  const totalSec = frameIndex * stepSeconds;
+  if (stepSeconds < 60 && totalSec % 60 !== 0) {
+    return `+${totalSec}s`;
+  }
+  return `+${Math.round(totalSec / 60)}m`;
+}
 
 export type AppWorkflowState =
   | "EmptyDropzone"
@@ -246,7 +354,10 @@ export function defaultBaseDateTimeString(): string {
   )}T10:00`;
 }
 
-export function createDefaultRollExifConfig(): RollExifConfig {
+export function createDefaultRollExifConfig(
+  defaultNote = ""
+): RollExifConfig {
+  const trimmedNote = defaultNote.trim();
   return {
     make: { enabled: false, value: "" },
     model: { enabled: false, value: "" },
@@ -262,7 +373,10 @@ export function createDefaultRollExifConfig(): RollExifConfig {
       baseDateTime: defaultBaseDateTimeString(),
       autoIncrementPerFrame: true,
     },
-    userComment: { enabled: false, value: "" },
+    userComment: {
+      enabled: trimmedNote.length > 0,
+      value: defaultNote,
+    },
     stripGps: true,
   };
 }
@@ -357,7 +471,8 @@ export function countRollActiveFields(config: RollExifConfig): number {
 export function formatSequentialFramePreview(
   baseDateTime: string,
   frameIndex: number,
-  autoIncrement: boolean
+  autoIncrement: boolean,
+  stepSeconds: number = 60
 ): string {
   if (!baseDateTime.trim()) return "—";
   const normalized = baseDateTime
@@ -366,7 +481,7 @@ export function formatSequentialFramePreview(
     .replace(" ", "T");
   const base = new Date(normalized);
   if (Number.isNaN(base.getTime())) return baseDateTime;
-  const offsetMs = autoIncrement ? frameIndex * 60_000 : 0;
+  const offsetMs = autoIncrement ? frameIndex * stepSeconds * 1000 : 0;
   const dt = new Date(base.getTime() + offsetMs);
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${dt.getFullYear()}:${pad(dt.getMonth() + 1)}:${pad(

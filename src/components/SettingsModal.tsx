@@ -1,0 +1,895 @@
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import {
+  Bookmark,
+  ChevronDown,
+  Database,
+  Download,
+  ExternalLink,
+  FileUp,
+  Folder,
+  FolderOpen,
+  Globe,
+  Info,
+  Monitor,
+  Moon,
+  RefreshCw,
+  SlidersHorizontal,
+  Sun,
+  Trash2,
+  X,
+} from "lucide-react";
+import { useTranslation } from "react-i18next";
+import {
+  getCurrentLocalePreference,
+  type LocalePreference,
+  setLocalePreference,
+  subscribeLocalePreference,
+  SUPPORTED_LANGUAGES,
+} from "../i18n";
+import {
+  type AppMetadata,
+  type AppPreferences,
+  type CatalogSyncResult,
+  type CustomGearCategory,
+  type CustomGearStore,
+  type ExifPreset,
+  formatStepShortLabel,
+  type GearCatalog,
+  type ScannerExifMode,
+  type ThemeMode,
+  type TimeIncrementStepSeconds,
+} from "../types/exif";
+import { FilmCanisterIcon } from "./FilmCanisterIcon";
+
+export type SettingsTabId = "general" | "export" | "catalog" | "about";
+
+interface SettingsModalProps {
+  isOpen: boolean;
+  initialTab?: SettingsTabId;
+  onClose: () => void;
+  preferences: AppPreferences;
+  onUpdatePreferences: (patch: Partial<AppPreferences>) => void;
+  baseOutputDir: string;
+  onChooseBaseOutputDir: () => void;
+  gearCatalog: GearCatalog;
+  customGear: CustomGearStore;
+  isCatalogSyncing: boolean;
+  lastSyncResult: CatalogSyncResult | null;
+  onSyncCatalog: () => void;
+  onImportCustomJsonFile: (file: File) => void;
+  onSaveSampleJson: () => void;
+  onOpenDatabaseFolder: () => void;
+  onDeleteCustomGearItem: (
+    category: CustomGearCategory,
+    make: string,
+    model: string
+  ) => void;
+  presets: ExifPreset[];
+  onDeletePreset: (presetId: string) => void;
+  appMeta: AppMetadata | null;
+  onOpenExternalUrl: (url: string) => void;
+}
+
+const STEP_OPTIONS: TimeIncrementStepSeconds[] = [10, 30, 60, 120, 300];
+const GITHUB_REPO_URL = "https://github.com/fungland/film-perfs";
+
+interface SwitchToggleProps {
+  checked: boolean;
+  onChange: (next: boolean) => void;
+  testId?: string;
+  ariaLabel: string;
+}
+
+const SwitchToggle: React.FC<SwitchToggleProps> = ({
+  checked,
+  onChange,
+  testId,
+  ariaLabel,
+}) => (
+  <button
+    type="button"
+    role="switch"
+    aria-checked={checked}
+    aria-label={ariaLabel}
+    data-testid={testId}
+    onClick={() => onChange(!checked)}
+    className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border transition-colors ${
+      checked
+        ? "bg-amber-500 border-amber-500"
+        : "bg-zinc-200 dark:bg-zinc-800 border-zinc-300 dark:border-zinc-700"
+    }`}
+  >
+    <span
+      className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-sm transition-transform ${
+        checked ? "translate-x-4" : "translate-x-0.5"
+      }`}
+    />
+  </button>
+);
+
+export const SettingsModal: React.FC<SettingsModalProps> = ({
+  isOpen,
+  initialTab = "general",
+  onClose,
+  preferences,
+  onUpdatePreferences,
+  baseOutputDir,
+  onChooseBaseOutputDir,
+  gearCatalog,
+  customGear,
+  isCatalogSyncing,
+  lastSyncResult,
+  onSyncCatalog,
+  onImportCustomJsonFile,
+  onSaveSampleJson,
+  onOpenDatabaseFolder,
+  onDeleteCustomGearItem,
+  presets,
+  onDeletePreset,
+  appMeta,
+  onOpenExternalUrl,
+}) => {
+  const { t } = useTranslation();
+  const [activeTab, setActiveTab] = useState<SettingsTabId>(initialTab);
+  const [localePref, setLocalePref] = useState<LocalePreference>(() =>
+    getCurrentLocalePreference()
+  );
+  const jsonInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    return subscribeLocalePreference(setLocalePref);
+  }, []);
+
+  useEffect(() => {
+    if (isOpen) {
+      setActiveTab(initialTab);
+    }
+  }, [isOpen, initialTab]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, onClose]);
+
+  const catalogStatusLabel = useMemo(() => {
+    if (lastSyncResult && !lastSyncResult.synced) {
+      return t("inspector.catalogOffline");
+    }
+    if (gearCatalog.lastSyncedAt) {
+      const d = new Date(gearCatalog.lastSyncedAt);
+      if (!Number.isNaN(d.getTime())) {
+        const timeStr = d.toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+        return t("inspector.catalogSyncedAt", { time: timeStr });
+      }
+    }
+    return t("inspector.catalogBundled");
+  }, [gearCatalog.lastSyncedAt, lastSyncResult, t]);
+
+  const flatCustomItems = useMemo(() => {
+    const items: Array<{
+      key: string;
+      category: CustomGearCategory;
+      categoryLabel: string;
+      make: string;
+      model: string;
+      detail: string;
+    }> = [];
+
+    for (const cam of customGear.cameras) {
+      items.push({
+        key: `cam-${cam.make}-${cam.model}`,
+        category: "camera",
+        categoryLabel: t("settings.catalog.categoryCamera"),
+        make: cam.make,
+        model: cam.model,
+        detail: `${cam.make} ${cam.model}`,
+      });
+    }
+    for (const lens of customGear.lenses) {
+      const specs = [
+        lens.focalLength != null ? `${lens.focalLength}mm` : "",
+        lens.maxAperture != null ? `f/${lens.maxAperture}` : "",
+      ]
+        .filter(Boolean)
+        .join(" ");
+      items.push({
+        key: `lens-${lens.make}-${lens.model}`,
+        category: "lens",
+        categoryLabel: t("settings.catalog.categoryLens"),
+        make: lens.make,
+        model: lens.model,
+        detail: `${lens.make} ${lens.model}${specs ? ` · ${specs}` : ""}`,
+      });
+    }
+    for (const film of customGear.films) {
+      items.push({
+        key: `film-${film.brand}-${film.name}`,
+        category: "film",
+        categoryLabel: t("settings.catalog.categoryFilm"),
+        make: film.brand,
+        model: film.name,
+        detail: `${film.name} · ISO ${film.iso}`,
+      });
+    }
+    return items;
+  }, [customGear, t]);
+
+  const selectedLanguageLabel = useMemo(() => {
+    if (localePref === "auto") return t("header.langAutoSystem");
+    return (
+      SUPPORTED_LANGUAGES.find((l) => l.code === localePref)?.label ??
+      t("header.langAutoSystem")
+    );
+  }, [localePref, t]);
+
+  if (!isOpen) return null;
+
+  const tabs: Array<{
+    id: SettingsTabId;
+    label: string;
+    icon: React.FC<{ className?: string }>;
+  }> = [
+    {
+      id: "general",
+      label: t("settings.tabs.general"),
+      icon: SlidersHorizontal,
+    },
+    {
+      id: "export",
+      label: t("settings.tabs.export"),
+      icon: FolderOpen,
+    },
+    {
+      id: "catalog",
+      label: t("settings.tabs.catalog"),
+      icon: Database,
+    },
+    {
+      id: "about",
+      label: t("settings.tabs.about"),
+      icon: Info,
+    },
+  ];
+
+  const themeOptions: Array<{
+    mode: ThemeMode;
+    label: string;
+    icon: React.FC<{ className?: string }>;
+  }> = [
+    { mode: "system", label: t("header.themeSystem"), icon: Monitor },
+    { mode: "light", label: t("header.themeLight"), icon: Sun },
+    { mode: "dark", label: t("header.themeDark"), icon: Moon },
+  ];
+
+  const scannerModes: Array<{
+    mode: ScannerExifMode;
+    title: string;
+    desc: string;
+  }> = [
+    {
+      mode: "replace",
+      title: t("settings.export.scannerReplaceLabel"),
+      desc: t("settings.export.scannerReplaceDesc"),
+    },
+    {
+      mode: "keep",
+      title: t("settings.export.scannerKeepLabel"),
+      desc: t("settings.export.scannerKeepDesc"),
+    },
+  ];
+
+  return (
+    <div
+      data-testid="settings-modal"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-sm p-4"
+    >
+      <input
+        ref={jsonInputRef}
+        type="file"
+        accept=".json,application/json"
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) {
+            onImportCustomJsonFile(file);
+            e.target.value = "";
+          }
+        }}
+      />
+
+      <div className="w-full max-w-2xl h-[540px] max-h-[86vh] rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 shadow-2xl overflow-hidden flex flex-col">
+        {/* Top Title Bar */}
+        <div className="shrink-0 h-11 px-4 border-b border-zinc-200/80 dark:border-zinc-800/90 bg-zinc-50/90 dark:bg-zinc-900/70 flex items-center justify-between">
+          <div className="flex items-center gap-2 select-none">
+            <FilmCanisterIcon active size="sm" />
+            <h2 className="text-xs font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+              {t("settings.title")}
+            </h2>
+          </div>
+          <button
+            type="button"
+            data-testid="close-settings-btn"
+            onClick={onClose}
+            aria-label={t("settings.closeAria")}
+            title={t("settings.closeAria")}
+            className="p-1 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-200/60 dark:hover:bg-zinc-800 transition"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Sidebar + Content Pane */}
+        <div className="flex-1 min-h-0 flex">
+          {/* Left Sidebar */}
+          <nav
+            aria-label={t("settings.title")}
+            className="w-44 shrink-0 border-r border-zinc-200/80 dark:border-zinc-800/90 bg-zinc-50/70 dark:bg-zinc-900/45 p-2.5 space-y-1"
+          >
+            {tabs.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  data-testid={`settings-tab-${tab.id}`}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition text-left ${
+                    isActive
+                      ? "bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/35"
+                      : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-200/50 dark:hover:bg-zinc-800/60 border border-transparent"
+                  }`}
+                >
+                  <Icon
+                    className={`w-3.5 h-3.5 shrink-0 ${
+                      isActive
+                        ? "text-amber-600 dark:text-amber-400"
+                        : "text-zinc-400 dark:text-zinc-500"
+                    }`}
+                  />
+                  <span className="truncate">{tab.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Right Scrollable Content Pane */}
+          <div className="flex-1 min-w-0 overflow-y-auto p-5 space-y-5 text-xs">
+            {activeTab === "general" && (
+              <>
+                {/* Appearance Group */}
+                <section className="space-y-3">
+                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+                    {t("settings.general.appearanceTitle")}
+                  </h3>
+
+                  <div className="rounded-xl border border-zinc-200/90 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/45 divide-y divide-zinc-200/80 dark:divide-zinc-800/80">
+                    {/* Theme Segmented Control */}
+                    <div className="p-3.5 flex items-center justify-between gap-4">
+                      <div className="min-w-0">
+                        <div className="font-medium text-zinc-900 dark:text-zinc-100">
+                          {t("settings.general.themeLabel")}
+                        </div>
+                        <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
+                          {t("settings.general.themeDesc")}
+                        </p>
+                      </div>
+
+                      <div
+                        role="radiogroup"
+                        aria-label={t("settings.general.themeLabel")}
+                        className="inline-flex items-center p-0.5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-200/60 dark:bg-zinc-950 shrink-0"
+                      >
+                        {themeOptions.map((opt) => {
+                          const Icon = opt.icon;
+                          const active = preferences.themeMode === opt.mode;
+                          return (
+                            <button
+                              key={opt.mode}
+                              type="button"
+                              role="radio"
+                              aria-checked={active}
+                              data-testid={`theme-option-${opt.mode}`}
+                              onClick={() =>
+                                onUpdatePreferences({ themeMode: opt.mode })
+                              }
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium transition ${
+                                active
+                                  ? "bg-white dark:bg-zinc-800 text-zinc-900 dark:text-amber-300 shadow-sm"
+                                  : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200"
+                              }`}
+                            >
+                              <Icon className="w-3 h-3" />
+                              {opt.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Language Dropdown */}
+                    <div className="p-3.5 flex items-center justify-between gap-4">
+                      <div className="min-w-0">
+                        <div className="font-medium text-zinc-900 dark:text-zinc-100">
+                          {t("settings.general.languageLabel")}
+                        </div>
+                        <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
+                          {t("settings.general.languageDesc")}
+                        </p>
+                      </div>
+
+                      <div className="relative shrink-0 min-w-[176px] flex items-center gap-2 px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100">
+                        <Globe className="w-3.5 h-3.5 text-amber-500 shrink-0 pointer-events-none" />
+                        <span className="flex-1 truncate pointer-events-none font-medium">
+                          {selectedLanguageLabel}
+                        </span>
+                        <ChevronDown className="w-3.5 h-3.5 text-zinc-400 shrink-0 pointer-events-none" />
+                        <select
+                          aria-label={t("settings.general.languageLabel")}
+                          data-testid="language-switcher-select"
+                          value={localePref}
+                          onChange={(e) =>
+                            void setLocalePreference(
+                              e.target.value as LocalePreference
+                            )
+                          }
+                          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                        >
+                          <option value="auto">
+                            {t("header.langAutoSystem")}
+                          </option>
+                          {SUPPORTED_LANGUAGES.map((lang) => (
+                            <option key={lang.code} value={lang.code}>
+                              {lang.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                {/* Behavior Group */}
+                <section className="space-y-3">
+                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+                    {t("settings.general.behaviorTitle")}
+                  </h3>
+
+                  <div className="rounded-xl border border-zinc-200/90 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/45 p-3.5 flex items-center justify-between gap-4">
+                    <div className="min-w-0">
+                      <div className="font-medium text-zinc-900 dark:text-zinc-100">
+                        {t("settings.general.revealAfterExportLabel")}
+                      </div>
+                      <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
+                        {t("settings.general.revealAfterExportDesc")}
+                      </p>
+                    </div>
+                    <SwitchToggle
+                      checked={preferences.revealInFinderAfterExport}
+                      ariaLabel={t("settings.general.revealAfterExportLabel")}
+                      testId="toggle-reveal-after-export"
+                      onChange={(next) =>
+                        onUpdatePreferences({ revealInFinderAfterExport: next })
+                      }
+                    />
+                  </div>
+                </section>
+              </>
+            )}
+
+            {activeTab === "export" && (
+              <>
+                {/* Default Output Directory & Subfolder Toggle */}
+                <section className="space-y-2.5">
+                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+                    {t("settings.export.destinationTitle")}
+                  </h3>
+
+                  <div className="rounded-xl border border-zinc-200/90 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/45 divide-y divide-zinc-200/80 dark:divide-zinc-800/80">
+                    <div className="p-3.5 flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2 min-w-0 flex-1">
+                        <Folder className="w-4 h-4 text-amber-500 shrink-0" />
+                        <span
+                          title={baseOutputDir || undefined}
+                          className={`font-mono text-[11px] truncate ${
+                            baseOutputDir
+                              ? "text-zinc-800 dark:text-zinc-200"
+                              : "text-zinc-400 dark:text-zinc-500 italic"
+                          }`}
+                        >
+                          {baseOutputDir || t("settings.export.notSet")}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={onChooseBaseOutputDir}
+                        className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-800 dark:text-zinc-100 hover:border-amber-500/60 transition shrink-0"
+                      >
+                        {t("settings.export.changeFolder")}
+                      </button>
+                    </div>
+
+                    <div className="p-3.5 flex items-center justify-between gap-4">
+                      <div className="min-w-0">
+                        <div className="font-medium text-zinc-900 dark:text-zinc-100">
+                          {t("settings.export.createSubfolderLabel")}
+                        </div>
+                        <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
+                          {t("settings.export.createSubfolderDesc")}
+                        </p>
+                      </div>
+                      <SwitchToggle
+                        checked={preferences.createRollSubfolders}
+                        ariaLabel={t("settings.export.createSubfolderLabel")}
+                        testId="toggle-create-roll-subfolders"
+                        onChange={(next) =>
+                          onUpdatePreferences({ createRollSubfolders: next })
+                        }
+                      />
+                    </div>
+                  </div>
+                </section>
+
+                {/* Sequence Timestamp Increment */}
+                <section className="space-y-2.5">
+                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+                    {t("settings.export.sequenceTitle")}
+                  </h3>
+
+                  <div className="rounded-xl border border-zinc-200/90 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/45 p-3.5 space-y-2.5">
+                    <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                      {t("settings.export.sequenceDesc")}
+                    </p>
+                    <div className="inline-flex items-center gap-1.5 flex-wrap">
+                      {STEP_OPTIONS.map((step) => {
+                        const active =
+                          preferences.incrementStepSeconds === step;
+                        const label = formatStepShortLabel(step);
+                        return (
+                          <button
+                            key={step}
+                            type="button"
+                            data-testid={`step-option-${step}`}
+                            onClick={() =>
+                              onUpdatePreferences({
+                                incrementStepSeconds: step,
+                              })
+                            }
+                            className={`px-3 py-1.5 rounded-lg text-xs font-mono font-semibold border transition ${
+                              active
+                                ? "bg-amber-500 text-zinc-950 border-amber-500 shadow-sm"
+                                : "bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:border-amber-500/50"
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </section>
+
+                {/* Scanner EXIF Handling */}
+                <section className="space-y-2.5">
+                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+                    {t("settings.export.scannerTitle")}
+                  </h3>
+
+                  <div className="grid grid-cols-1 gap-2">
+                    {scannerModes.map((item) => {
+                      const active = preferences.scannerExifMode === item.mode;
+                      return (
+                        <button
+                          key={item.mode}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          data-testid={`scanner-mode-${item.mode}`}
+                          onClick={() =>
+                            onUpdatePreferences({ scannerExifMode: item.mode })
+                          }
+                          className={`w-full text-left p-3 rounded-xl border transition flex items-start gap-3 ${
+                            active
+                              ? "border-amber-500/70 bg-amber-500/10 dark:bg-amber-500/10"
+                              : "border-zinc-200/90 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/45 hover:border-zinc-300 dark:hover:border-zinc-700"
+                          }`}
+                        >
+                          <span
+                            className={`mt-0.5 w-3.5 h-3.5 rounded-full border flex items-center justify-center shrink-0 ${
+                              active
+                                ? "border-amber-500 bg-amber-500"
+                                : "border-zinc-400 dark:border-zinc-600"
+                            }`}
+                          >
+                            {active && (
+                              <span className="w-1.5 h-1.5 rounded-full bg-zinc-950" />
+                            )}
+                          </span>
+                          <div className="min-w-0">
+                            <div className="font-medium text-zinc-900 dark:text-zinc-100">
+                              {item.title}
+                            </div>
+                            <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
+                              {item.desc}
+                            </p>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+
+                {/* Default Roll Note */}
+                <section className="space-y-2.5">
+                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+                    {t("settings.export.defaultNoteTitle")}
+                  </h3>
+                  <div className="rounded-xl border border-zinc-200/90 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/45 p-3.5 space-y-2">
+                    <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                      {t("settings.export.defaultNoteDesc")}
+                    </p>
+                    <input
+                      type="text"
+                      data-testid="default-roll-note-input"
+                      value={preferences.defaultNote}
+                      placeholder={t("settings.export.defaultNotePlaceholder")}
+                      onChange={(e) =>
+                        onUpdatePreferences({ defaultNote: e.target.value })
+                      }
+                      className="w-full px-3 py-1.5 rounded-lg text-xs bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 outline-none focus:border-amber-500/70"
+                    />
+                  </div>
+                </section>
+              </>
+            )}
+
+            {activeTab === "catalog" && (
+              <>
+                {/* Online Sync */}
+                <section className="space-y-2.5">
+                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+                    {t("settings.catalog.onlineSyncTitle")}
+                  </h3>
+
+                  <div className="rounded-xl border border-zinc-200/90 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/45 divide-y divide-zinc-200/80 dark:divide-zinc-800/80">
+                    <div className="p-3.5 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="font-medium text-zinc-900 dark:text-zinc-100">
+                          {catalogStatusLabel}
+                        </div>
+                        <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
+                          {t("settings.catalog.onlineSyncDesc")}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={isCatalogSyncing}
+                        data-testid="sync-catalog-btn"
+                        onClick={onSyncCatalog}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-zinc-950 shadow-sm transition shrink-0 disabled:opacity-50"
+                      >
+                        <RefreshCw
+                          className={`w-3.5 h-3.5 ${
+                            isCatalogSyncing ? "animate-spin" : ""
+                          }`}
+                        />
+                        {isCatalogSyncing
+                          ? t("inspector.syncing")
+                          : t("settings.catalog.syncNow")}
+                      </button>
+                    </div>
+
+                    <div className="p-3.5 flex items-center justify-between gap-4">
+                      <span className="font-medium text-zinc-900 dark:text-zinc-100">
+                        {t("settings.catalog.autoSyncLabel")}
+                      </span>
+                      <SwitchToggle
+                        checked={preferences.autoSyncCatalogOnLaunch}
+                        ariaLabel={t("settings.catalog.autoSyncLabel")}
+                        testId="toggle-auto-sync-catalog"
+                        onChange={(next) =>
+                          onUpdatePreferences({ autoSyncCatalogOnLaunch: next })
+                        }
+                      />
+                    </div>
+                  </div>
+                </section>
+
+                {/* Custom Gear (custom_gear.json) */}
+                <section className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+                      {t("settings.catalog.customGearTitle")}
+                    </h3>
+                    <span className="text-[11px] font-mono tabular-nums text-zinc-400">
+                      {flatCustomItems.length}
+                    </span>
+                  </div>
+
+                  <div className="rounded-xl border border-zinc-200/90 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/45 p-3.5 space-y-3">
+                    <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                      {t("settings.catalog.customGearDesc")}
+                    </p>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        data-testid="import-custom-json-btn"
+                        onClick={() => jsonInputRef.current?.click()}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 hover:border-amber-500/60 transition"
+                      >
+                        <FileUp className="w-3.5 h-3.5 text-amber-500" />
+                        {t("settings.catalog.importJson")}
+                      </button>
+
+                      <button
+                        type="button"
+                        data-testid="save-sample-json-btn"
+                        onClick={onSaveSampleJson}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 hover:border-amber-500/60 transition"
+                      >
+                        <Download className="w-3.5 h-3.5 text-amber-500" />
+                        {t("settings.catalog.saveSampleJson")}
+                      </button>
+
+                      <button
+                        type="button"
+                        data-testid="open-db-folder-btn"
+                        onClick={onOpenDatabaseFolder}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 hover:border-amber-500/60 transition"
+                      >
+                        <FolderOpen className="w-3.5 h-3.5 text-amber-500" />
+                        {t("settings.catalog.openDbFolder")}
+                      </button>
+                    </div>
+
+                    {flatCustomItems.length === 0 ? (
+                      <div className="rounded-lg border border-dashed border-zinc-200 dark:border-zinc-800 px-3 py-3 text-[11px] text-zinc-400 dark:text-zinc-500">
+                        {t("settings.catalog.emptyCustomGear")}
+                      </div>
+                    ) : (
+                      <ul className="max-h-36 overflow-y-auto rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950/70 divide-y divide-zinc-200/70 dark:divide-zinc-800/70">
+                        {flatCustomItems.map((item) => (
+                          <li
+                            key={item.key}
+                            className="px-3 py-1.5 flex items-center justify-between gap-2"
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-amber-500/15 text-amber-700 dark:text-amber-300 shrink-0">
+                                {item.categoryLabel}
+                              </span>
+                              <span className="truncate text-zinc-800 dark:text-zinc-200">
+                                {item.detail}
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onDeleteCustomGearItem(
+                                  item.category,
+                                  item.make,
+                                  item.model
+                                )
+                              }
+                              aria-label={t("settings.catalog.deleteItemAria", {
+                                name: item.model,
+                              })}
+                              title={t("settings.catalog.deleteItemAria", {
+                                name: item.model,
+                              })}
+                              className="p-1 rounded text-zinc-400 hover:text-rose-500 transition shrink-0"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                </section>
+
+                {/* Saved Presets */}
+                <section className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+                      {t("settings.catalog.savedPresetsTitle")}
+                    </h3>
+                    <span className="text-[11px] font-mono tabular-nums text-zinc-400">
+                      {presets.length}
+                    </span>
+                  </div>
+
+                  {presets.length === 0 ? (
+                    <div className="rounded-xl border border-dashed border-zinc-200 dark:border-zinc-800 px-3.5 py-3 text-[11px] text-zinc-400 dark:text-zinc-500">
+                      {t("settings.catalog.emptyPresets")}
+                    </div>
+                  ) : (
+                    <ul className="max-h-36 overflow-y-auto rounded-xl border border-zinc-200/90 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/45 divide-y divide-zinc-200/70 dark:divide-zinc-800/70">
+                      {presets.map((preset) => (
+                        <li
+                          key={preset.id}
+                          className="px-3.5 py-2 flex items-center justify-between gap-2"
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <Bookmark className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                            <span className="truncate font-medium text-zinc-800 dark:text-zinc-200">
+                              {preset.name}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => onDeletePreset(preset.id)}
+                            aria-label={t("settings.catalog.deleteItemAria", {
+                              name: preset.name,
+                            })}
+                            title={t("settings.catalog.deleteItemAria", {
+                              name: preset.name,
+                            })}
+                            className="p-1 rounded text-zinc-400 hover:text-rose-500 transition shrink-0"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              </>
+            )}
+
+            {activeTab === "about" && (
+              <div className="h-full flex flex-col items-center justify-center text-center py-6 space-y-4">
+                <div className="w-16 h-16 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shadow-sm">
+                  <FilmCanisterIcon active configured size="md" />
+                </div>
+
+                <div className="space-y-1">
+                  <h3 className="text-lg font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+                    Perfs
+                  </h3>
+                  <p className="text-xs font-mono text-amber-600 dark:text-amber-400">
+                    {t("settings.about.versionLabel", {
+                      version: appMeta?.version ?? "1.0.0",
+                      build: appMeta?.buildNumber ?? "1",
+                    })}
+                  </p>
+                </div>
+
+                <p className="max-w-sm text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                  {t("settings.about.tagline")}
+                </p>
+
+                <span className="px-3 py-1 rounded-full text-[11px] font-mono bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-500 dark:text-zinc-400">
+                  {t("settings.about.offlineNote")}
+                </span>
+
+                <button
+                  type="button"
+                  data-testid="about-github-link"
+                  onClick={() => onOpenExternalUrl(GITHUB_REPO_URL)}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 hover:border-amber-500/60 hover:text-amber-600 dark:hover:text-amber-400 transition"
+                >
+                  <span>{t("settings.about.githubLabel")}</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

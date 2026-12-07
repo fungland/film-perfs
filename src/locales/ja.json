@@ -10,7 +10,8 @@
     "langAutoSystem": "自動（システム設定）",
     "themeLight": "ライト",
     "themeDark": "ダーク暗室",
-    "themeSystem": "システム"
+    "themeSystem": "システム",
+    "settingsTooltip": "設定（⌘,）"
   },
   "dropzone": {
     "title": "フィルムロールをドロップ",
@@ -61,8 +62,8 @@
     "filmStockPlaceholder": "フィルム銘柄…",
     "addNote": "+ メモ",
     "rollNotePlaceholder": "ラボ・増減感メモ…",
-    "perFrameToggle": "+1m / コマ",
-    "perFrameTooltip": "ファイル名順で1枚ごとに +1分 自動加算",
+    "perFrameToggle": "{{step}} / コマ",
+    "perFrameTooltip": "ファイル名順で1枚ごとに {{step}} 自動加算",
     "customGroup": "カスタム",
     "customBrandSuffix": "{{brand}} · カスタム",
     "disposableGroup": "レンズ付きフィルム",
@@ -116,6 +117,69 @@
     "noSupportedImages": "対応する画像ファイルが見つかりませんでした。",
     "savedCustomGear": "「{{model}}」をカタログに保存しました",
     "invalidJsonImport": "カスタム機材JSONを読み込めませんでした。",
+    "sampleJsonSaved": "サンプルJSONを保存しました: {{path}}",
+    "databaseFolderOpened": "データベースフォルダをFinderで開きました",
     "dismiss": "閉じる"
+  },
+  "settings": {
+    "title": "設定",
+    "closeAria": "設定を閉じる",
+    "tabs": {
+      "general": "一般",
+      "export": "書き出し",
+      "catalog": "カタログ",
+      "about": "情報"
+    },
+    "general": {
+      "appearanceTitle": "外観と言語",
+      "themeLabel": "テーマ",
+      "themeDesc": "ライト、ダーク暗室、またはmacOSのシステム設定に合わせます。",
+      "languageLabel": "表示言語",
+      "languageDesc": "UI表示言語を切り替えます（書き出されるEXIFタグは標準ASCII英語を維持）。",
+      "behaviorTitle": "動作",
+      "revealAfterExportLabel": "書き出し完了後にFinderで出力先を表示",
+      "revealAfterExportDesc": "一括書き出しが完了した際、自動的に出力先フォルダを開きます。"
+    },
+    "export": {
+      "destinationTitle": "デフォルト出力先フォルダ",
+      "notSet": "未設定（書き出し時に選択）",
+      "changeFolder": "変更…",
+      "createSubfolderLabel": "フィルムロールごとにサブフォルダを作成",
+      "createSubfolderDesc": "ロール名ごとのフォルダに書き出し画像を整理します。",
+      "sequenceTitle": "コマ間の時刻加算ステップ",
+      "sequenceDesc": "ファイル名順で1コマごとに加算するデフォルトの時間間隔です。",
+      "scannerTitle": "スキャナーEXIFの扱い",
+      "scannerReplaceLabel": "スキャナーのメーカー・機種名をフィルムカメラで上書き",
+      "scannerReplaceDesc": "ラボ用スキャナー情報（Noritsu、Frontierなど）を撮影カメラに置き換えます。",
+      "scannerKeepLabel": "元のスキャナータグを保持",
+      "scannerKeepDesc": "元のMake/Modelを維持し、撮影カメラ名は画像の説明タグに記録します。",
+      "defaultNoteTitle": "デフォルトのロールメモ",
+      "defaultNoteDesc": "新規ロール読み込み時に自動入力されるメモ（現像所名など）。",
+      "defaultNotePlaceholder": "例: ポパイカメラで現像・スキャン…"
+    },
+    "catalog": {
+      "onlineSyncTitle": "オンライン機材同期",
+      "onlineSyncDesc": "WikidataとLensfunからフィルムカメラ・レンズ・銘柄を更新します。",
+      "syncNow": "今すぐ同期",
+      "autoSyncLabel": "起動時にバックグラウンドで自動同期",
+      "customGearTitle": "カスタム機材（custom_gear.json）",
+      "customGearDesc": "ローカルに保存したカメラ、レンズ、フィルムを管理します。",
+      "importJson": "JSONを読み込む…",
+      "saveSampleJson": "サンプルJSONを保存…",
+      "openDbFolder": "データベースフォルダを開く",
+      "emptyCustomGear": "カスタム機材はまだありません。インスペクタで入力して「+ 保存」で追加できます。",
+      "categoryCamera": "カメラ",
+      "categoryLens": "レンズ",
+      "categoryFilm": "フィルム",
+      "deleteItemAria": "{{name}} を削除",
+      "savedPresetsTitle": "保存済みプリセット",
+      "emptyPresets": "保存されたプリセットはありません。"
+    },
+    "about": {
+      "tagline": "フィルムスキャンのためのミニマルな暗室コンタクトシート＆一括EXIFワークフロー。",
+      "versionLabel": "バージョン {{version}}（ビルド {{build}}）",
+      "githubLabel": "GitHub リポジトリ（film-perfs）",
+      "offlineNote": "100% オフライン対応 · 非破壊ロール書き出し"
+    }
   }
 }

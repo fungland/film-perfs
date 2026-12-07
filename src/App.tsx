@@ -7,22 +7,28 @@ import { CompletionModal } from "./components/CompletionModal";
 import { EmptyDropzone } from "./components/EmptyDropzone";
 import { FileTable } from "./components/FileTable";
 import { PresetModal } from "./components/PresetModal";
+import { SettingsModal } from "./components/SettingsModal";
 import { TopToolbar } from "./components/TopToolbar";
 import {
   addCustomGearItemCommand,
+  deleteCustomGearItemCommand,
   deletePresetCommand,
   exportRollsCommand,
   getAppMetadataCommand,
+  getCustomGearCommand,
   importPathsIntoRollsCommand,
   listPresetsCommand,
   loadGearCatalogCommand,
   loadInitialOutputDir,
+  openDatabaseFolderCommand,
+  openExternalUrlCommand,
   pickBaseOutputFolder,
   pickLoosePhotos,
   pickRollFolders,
   revealInFinderCommand,
   runningInTauri,
   savePresetCommand,
+  saveSampleCustomGearJsonCommand,
   subscribeBatchProgress,
   subscribeNativeFileDrop,
   syncGearCatalogCommand,
@@ -30,6 +36,7 @@ import {
 import {
   type AddCustomGearInput,
   type AppMetadata,
+  type AppPreferences,
   type AppWorkflowState,
   type BatchProgressEvent,
   type CatalogCamera,
@@ -38,24 +45,30 @@ import {
   type CatalogSyncResult,
   countRollActiveFields,
   createDefaultRollExifConfig,
+  type CustomGearCategory,
+  type CustomGearStore,
   type ExifPreset,
   type FilmRoll,
   type GearCatalog,
   getBundledDefaultCatalog,
   type ImageItem,
   type ImportedRollGroup,
+  loadAppPreferences,
   normalizeCheckboxFreeConfig,
   type RollExifConfig,
   type RollExportInput,
   type RollExportSummary,
-  type ThemeMode,
+  saveAppPreferences,
 } from "./types/exif";
 
 export const App: React.FC = () => {
   const { t } = useTranslation();
   const isNative = runningInTauri();
 
-  const [themeMode, setThemeMode] = useState<ThemeMode>("dark");
+  const [preferences, setPreferences] = useState<AppPreferences>(() =>
+    loadAppPreferences()
+  );
+  const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
   const [appMeta, setAppMeta] = useState<AppMetadata | null>(null);
 
   // Core Film Roll Workspace State
@@ -63,13 +76,18 @@ export const App: React.FC = () => {
   const [activeRollId, setActiveRollId] = useState<string | null>(null);
   const [isDragHovering, setIsDragHovering] = useState<boolean>(false);
 
-  // Presets, Offline-First Gear Catalog & Persisted Output Directory
+  // Presets, Offline-First Gear Catalog, Custom Gear & Persisted Output Directory
   const [presets, setPresets] = useState<ExifPreset[]>([]);
   const [isPresetModalOpen, setIsPresetModalOpen] = useState<boolean>(false);
   const [baseOutputDir, setBaseOutputDir] = useState<string>("");
   const [gearCatalog, setGearCatalog] = useState<GearCatalog>(() =>
     getBundledDefaultCatalog()
   );
+  const [customGear, setCustomGear] = useState<CustomGearStore>({
+    cameras: [],
+    lenses: [],
+    films: [],
+  });
   const [isCatalogSyncing, setIsCatalogSyncing] = useState<boolean>(false);
   const [lastSyncResult, setLastSyncResult] =
     useState<CatalogSyncResult | null>(null);
@@ -85,6 +103,8 @@ export const App: React.FC = () => {
 
   const toastTimerRef = useRef<number | null>(null);
   const objectUrlsRef = useRef<string[]>([]);
+  const defaultNoteRef = useRef<string>(preferences.defaultNote);
+  defaultNoteRef.current = preferences.defaultNote;
 
   const workflowState: AppWorkflowState = exportSummary
     ? "CompletionModal"
@@ -92,19 +112,43 @@ export const App: React.FC = () => {
     ? "RollWorkspace"
     : "EmptyDropzone";
 
+  const handleUpdatePreferences = useCallback(
+    (patch: Partial<AppPreferences>) => {
+      setPreferences((prev) => {
+        const next = { ...prev, ...patch };
+        saveAppPreferences(next);
+        return next;
+      });
+    },
+    []
+  );
+
+  // Global macOS Settings shortcut: Cmd + , (or Ctrl + ,)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === ",") {
+        e.preventDefault();
+        setIsSettingsOpen((open) => !open);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
   // Adaptive dark / light class sync on <html>
   useEffect(() => {
     const root = document.documentElement;
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     const applyTheme = () => {
       const useDark =
-        themeMode === "dark" || (themeMode === "system" && media.matches);
+        preferences.themeMode === "dark" ||
+        (preferences.themeMode === "system" && media.matches);
       root.classList.toggle("dark", useDark);
     };
     applyTheme();
     media.addEventListener("change", applyTheme);
     return () => media.removeEventListener("change", applyTheme);
-  }, [themeMode]);
+  }, [preferences.themeMode]);
 
   const showTimedToast = useCallback((message: string) => {
     setToastNotice(message);
@@ -114,6 +158,15 @@ export const App: React.FC = () => {
     toastTimerRef.current = window.setTimeout(() => {
       setToastNotice(null);
     }, 3400);
+  }, []);
+
+  const refreshCustomGear = useCallback(async () => {
+    try {
+      const store = await getCustomGearCommand();
+      setCustomGear(store);
+    } catch {
+      // Ignore if custom_gear.json doesn't exist yet
+    }
   }, []);
 
   const runBackgroundCatalogSync = useCallback(async () => {
@@ -130,6 +183,8 @@ export const App: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    const initialPrefs = loadAppPreferences();
+
     getAppMetadataCommand()
       .then(setAppMeta)
       .catch((err) => setErrorMessage(String(err)));
@@ -141,21 +196,27 @@ export const App: React.FC = () => {
         if (dir) setBaseOutputDir(dir);
       })
       .catch(() => {});
+    void refreshCustomGear();
 
     loadGearCatalogCommand()
       .then((cached) => {
         setGearCatalog(cached);
-        void runBackgroundCatalogSync();
+        if (initialPrefs.autoSyncCatalogOnLaunch) {
+          void runBackgroundCatalogSync();
+        }
       })
       .catch(() => {
-        void runBackgroundCatalogSync();
+        if (initialPrefs.autoSyncCatalogOnLaunch) {
+          void runBackgroundCatalogSync();
+        }
       });
-  }, [runBackgroundCatalogSync]);
+  }, [refreshCustomGear, runBackgroundCatalogSync]);
 
   const mergeImportedRollGroups = useCallback((groups: ImportedRollGroup[]) => {
     if (groups.length === 0) return;
 
     let firstCreatedId: string | null = null;
+    const defaultNote = defaultNoteRef.current;
 
     setRolls((prev) => {
       const next = [...prev];
@@ -195,7 +256,7 @@ export const App: React.FC = () => {
             isLoose: grp.isLoose,
             looseIndex: currentLooseIdx,
             frames: grp.frames,
-            config: createDefaultRollExifConfig(),
+            config: createDefaultRollExifConfig(defaultNote),
             selectedPresetId: "",
           };
           next.push(newRoll);
@@ -369,7 +430,7 @@ export const App: React.FC = () => {
         r.id === activeRoll.id
           ? {
               ...r,
-              config: createDefaultRollExifConfig(),
+              config: createDefaultRollExifConfig(preferences.defaultNote),
               selectedPresetId: "",
             }
           : r
@@ -467,6 +528,7 @@ export const App: React.FC = () => {
       try {
         const updatedCatalog = await addCustomGearItemCommand(input);
         setGearCatalog(updatedCatalog);
+        await refreshCustomGear();
         showTimedToast(
           t("notifications.savedCustomGear", { model: input.model.trim() })
         );
@@ -474,7 +536,20 @@ export const App: React.FC = () => {
         setErrorMessage(String(err));
       }
     },
-    [showTimedToast, t]
+    [refreshCustomGear, showTimedToast, t]
+  );
+
+  const handleDeleteCustomGearItem = useCallback(
+    async (category: CustomGearCategory, make: string, model: string) => {
+      try {
+        const result = await deleteCustomGearItemCommand(category, make, model);
+        setCustomGear(result.customGear);
+        setGearCatalog(result.catalog);
+      } catch (err) {
+        setErrorMessage(String(err));
+      }
+    },
+    []
   );
 
   const handleImportCustomJsonFile = useCallback(
@@ -526,6 +601,7 @@ export const App: React.FC = () => {
         if (latestCatalog) {
           setGearCatalog(latestCatalog);
         }
+        await refreshCustomGear();
         showTimedToast(
           t("inspector.importedCustomCount", { count: importedCount })
         );
@@ -533,8 +609,31 @@ export const App: React.FC = () => {
         setErrorMessage(t("notifications.invalidJsonImport"));
       }
     },
-    [showTimedToast, t]
+    [refreshCustomGear, showTimedToast, t]
   );
+
+  const handleSaveSampleJson = useCallback(async () => {
+    try {
+      const savedPath = await saveSampleCustomGearJsonCommand();
+      if (savedPath) {
+        const shortName = savedPath.split(/[\\/]/).pop() ?? savedPath;
+        showTimedToast(
+          t("notifications.sampleJsonSaved", { path: shortName })
+        );
+      }
+    } catch (err) {
+      setErrorMessage(String(err));
+    }
+  }, [showTimedToast, t]);
+
+  const handleOpenDatabaseFolder = useCallback(async () => {
+    try {
+      await openDatabaseFolderCommand();
+      showTimedToast(t("notifications.databaseFolderOpened"));
+    } catch (err) {
+      setErrorMessage(String(err));
+    }
+  }, [showTimedToast, t]);
 
   const handleChooseBaseOutputDir = async () => {
     const picked = await pickBaseOutputFolder(baseOutputDir);
@@ -564,10 +663,20 @@ export const App: React.FC = () => {
     setIsBusy(true);
     setErrorMessage(null);
     try {
-      const summary = await exportRollsCommand(targetDir, inputs, (evt) =>
-        setProgress(evt)
+      const summary = await exportRollsCommand(
+        targetDir,
+        inputs,
+        {
+          createRollSubfolders: preferences.createRollSubfolders,
+          incrementStepSeconds: preferences.incrementStepSeconds,
+          scannerExifMode: preferences.scannerExifMode,
+        },
+        (evt) => setProgress(evt)
       );
       setExportSummary(summary);
+      if (preferences.revealInFinderAfterExport) {
+        await revealInFinderCommand(summary.outputDir).catch(() => {});
+      }
     } catch (err) {
       setErrorMessage(String(err));
     } finally {
@@ -602,8 +711,7 @@ export const App: React.FC = () => {
         activeRollId={activeRoll?.id ?? null}
         isBusy={isBusy}
         progress={progress}
-        themeMode={themeMode}
-        onChangeTheme={setThemeMode}
+        onOpenSettings={() => setIsSettingsOpen(true)}
         onSelectRoll={setActiveRollId}
         onRemoveRoll={handleRemoveRollTab}
         onAddRollFolders={handleImportFolders}
@@ -624,6 +732,7 @@ export const App: React.FC = () => {
             <main className="flex-1 min-h-0 flex overflow-hidden">
               <FileTable
                 roll={activeRoll}
+                incrementStepSeconds={preferences.incrementStepSeconds}
                 isDragHovering={isDragHovering}
                 onHtmlDragState={setIsDragHovering}
                 onBrowserFilesDropped={handleBrowserFilesDropped}
@@ -634,15 +743,9 @@ export const App: React.FC = () => {
               <BatchInspector
                 roll={activeRoll}
                 totalRolls={rolls.length}
-                appMeta={appMeta}
+                incrementStepSeconds={preferences.incrementStepSeconds}
                 gearCatalog={gearCatalog}
-                isCatalogSyncing={isCatalogSyncing}
-                lastSyncResult={lastSyncResult}
-                onSyncCatalog={() => void runBackgroundCatalogSync()}
                 onSaveCustomGear={(input) => void handleSaveCustomGear(input)}
-                onImportCustomJsonFile={(f) =>
-                  void handleImportCustomJsonFile(f)
-                }
                 onChangeConfig={updateActiveRollConfig}
                 onResetRollConfig={handleResetActiveRollConfig}
                 onCopyCameraLensToAllRolls={handleCopyCameraLensToAllRolls}
@@ -677,6 +780,34 @@ export const App: React.FC = () => {
         onSave={(name) => void handleSavePreset(name)}
       />
 
+      <SettingsModal
+        isOpen={isSettingsOpen}
+        onClose={() => setIsSettingsOpen(false)}
+        preferences={preferences}
+        onUpdatePreferences={handleUpdatePreferences}
+        baseOutputDir={baseOutputDir}
+        onChooseBaseOutputDir={handleChooseBaseOutputDir}
+        gearCatalog={gearCatalog}
+        customGear={customGear}
+        isCatalogSyncing={isCatalogSyncing}
+        lastSyncResult={lastSyncResult}
+        onSyncCatalog={() => void runBackgroundCatalogSync()}
+        onImportCustomJsonFile={(f) => void handleImportCustomJsonFile(f)}
+        onSaveSampleJson={() => void handleSaveSampleJson()}
+        onOpenDatabaseFolder={() => void handleOpenDatabaseFolder()}
+        onDeleteCustomGearItem={(cat, mk, md) =>
+          void handleDeleteCustomGearItem(cat, mk, md)
+        }
+        presets={presets}
+        onDeletePreset={(id) => void handleDeletePreset(id)}
+        appMeta={appMeta}
+        onOpenExternalUrl={(url) => {
+          openExternalUrlCommand(url).catch((err) =>
+            setErrorMessage(String(err))
+          );
+        }}
+      />
+
       <CompletionModal
         summary={exportSummary}
         onShowInFinder={revealInFinderCommand}
@@ -687,7 +818,7 @@ export const App: React.FC = () => {
       {toastNotice && (
         <div
           data-testid="catalog-saved-toast"
-          className="fixed bottom-14 right-5 z-40 max-w-sm rounded-full border border-emerald-500/40 bg-zinc-900/95 text-zinc-100 backdrop-blur-md shadow-xl px-3.5 py-2 text-xs flex items-center gap-2"
+          className="fixed bottom-14 right-5 z-50 max-w-sm rounded-full border border-emerald-500/40 bg-zinc-900/95 text-zinc-100 backdrop-blur-md shadow-xl px-3.5 py-2 text-xs flex items-center gap-2"
         >
           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
           <span className="truncate">{toastNotice}</span>
@@ -703,7 +834,7 @@ export const App: React.FC = () => {
       )}
 
       {errorMessage && (
-        <div className="fixed bottom-14 right-5 z-40 max-w-md rounded-xl border border-amber-400/50 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md shadow-xl px-3.5 py-2.5 text-xs flex items-start justify-between gap-2.5">
+        <div className="fixed bottom-14 right-5 z-50 max-w-md rounded-xl border border-amber-400/50 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md shadow-xl px-3.5 py-2.5 text-xs flex items-start justify-between gap-2.5">
           <div className="flex items-start gap-2 min-w-0">
             <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
             <p className="text-zinc-700 dark:text-zinc-200 break-words">

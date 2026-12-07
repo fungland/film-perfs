@@ -1,4 +1,4 @@
-use crate::models::{ExifMetadata, ImageItem, RawExifTag, RollExifConfig};
+use crate::models::{ExifMetadata, ExportPreferences, ImageItem, RawExifTag, RollExifConfig};
 use crate::thumbnail::generate_thumbnail_and_dimensions;
 use chrono::{Duration, NaiveDateTime};
 use little_exif::exif_tag::ExifTag;
@@ -229,22 +229,33 @@ pub fn parse_flexible_datetime(raw: &str) -> Result<NaiveDateTime, String> {
     ))
 }
 
+/// Computes the frame timestamp (`T + frame_index * step_seconds` when `auto_increment` is true).
+pub fn compute_frame_sequential_datetime_with_step(
+    base_raw: &str,
+    frame_index: usize,
+    auto_increment: bool,
+    step_seconds: u32,
+) -> Result<String, String> {
+    let base = parse_flexible_datetime(base_raw)?;
+    let clean_step = if step_seconds == 0 { 60 } else { step_seconds as i64 };
+    let offset_seconds = if auto_increment {
+        (frame_index as i64) * clean_step
+    } else {
+        0
+    };
+    let target = base
+        .checked_add_signed(Duration::seconds(offset_seconds))
+        .ok_or_else(|| "Sequential frame timestamp overflowed valid date range".to_string())?;
+    Ok(target.format(EXIF_DATETIME_FMT).to_string())
+}
+
 /// Computes the frame timestamp (`T + frame_index minutes` when `auto_increment` is true).
 pub fn compute_frame_sequential_datetime(
     base_raw: &str,
     frame_index: usize,
     auto_increment: bool,
 ) -> Result<String, String> {
-    let base = parse_flexible_datetime(base_raw)?;
-    let offset_minutes = if auto_increment {
-        frame_index as i64
-    } else {
-        0
-    };
-    let target = base
-        .checked_add_signed(Duration::minutes(offset_minutes))
-        .ok_or_else(|| "Sequential frame timestamp overflowed valid date range".to_string())?;
-    Ok(target.format(EXIF_DATETIME_FMT).to_string())
+    compute_frame_sequential_datetime_with_step(base_raw, frame_index, auto_increment, 60)
 }
 
 pub fn compose_film_description(config: &RollExifConfig) -> Option<String> {
@@ -489,12 +500,36 @@ pub fn export_roll_frame(
     frame_index: usize,
     config: &RollExifConfig,
 ) -> Result<PathBuf, String> {
+    export_roll_frame_with_options(
+        source_path,
+        roll_output_dir,
+        None,
+        frame_index,
+        config,
+        &ExportPreferences::default(),
+    )
+}
+
+/// Copies a single frame into `roll_output_dir` with full export preferences (custom step seconds & scanner EXIF mode).
+pub fn export_roll_frame_with_options(
+    source_path: &Path,
+    roll_output_dir: &Path,
+    dest_file_prefix: Option<&str>,
+    frame_index: usize,
+    config: &RollExifConfig,
+    prefs: &ExportPreferences,
+) -> Result<PathBuf, String> {
     if !source_path.exists() {
         return Err("Source scan file does not exist".to_string());
     }
-    let file_name = source_path
+    let raw_file_name = source_path
         .file_name()
+        .and_then(|n| n.to_str())
         .ok_or_else(|| "Invalid source filename".to_string())?;
+    let target_file_name = match dest_file_prefix {
+        Some(prefix) if !prefix.is_empty() => format!("{prefix}_{raw_file_name}"),
+        _ => raw_file_name.to_string(),
+    };
 
     let parsed_focal = if config.focal_length.enabled {
         match config.focal_length.value {
@@ -514,11 +549,12 @@ pub fn export_roll_frame(
         None
     };
 
-    let parsed_shutter = if config.exposure_time.enabled && !config.exposure_time.value.trim().is_empty() {
-        Some(parse_exposure_time_to_ur64(&config.exposure_time.value)?)
-    } else {
-        None
-    };
+    let parsed_shutter =
+        if config.exposure_time.enabled && !config.exposure_time.value.trim().is_empty() {
+            Some(parse_exposure_time_to_ur64(&config.exposure_time.value)?)
+        } else {
+            None
+        };
 
     let parsed_iso = if config.iso.enabled {
         match config.iso.value {
@@ -534,15 +570,17 @@ pub fn export_roll_frame(
         None
     };
 
-    let resolved_datetime = if config.date_time.enabled && !config.date_time.base_date_time.trim().is_empty() {
-        Some(compute_frame_sequential_datetime(
-            &config.date_time.base_date_time,
-            frame_index,
-            config.date_time.auto_increment_per_frame,
-        )?)
-    } else {
-        None
-    };
+    let resolved_datetime =
+        if config.date_time.enabled && !config.date_time.base_date_time.trim().is_empty() {
+            Some(compute_frame_sequential_datetime_with_step(
+                &config.date_time.base_date_time,
+                frame_index,
+                config.date_time.auto_increment_per_frame,
+                prefs.increment_step_seconds,
+            )?)
+        } else {
+            None
+        };
 
     fs::create_dir_all(roll_output_dir)
         .map_err(|e| format!("Failed to create roll output directory: {e}"))?;
@@ -554,7 +592,7 @@ pub fn export_roll_frame(
         .map(|(a, b)| a == b)
         .unwrap_or(false);
 
-    let dest_path = if same_dir {
+    let dest_path = if same_dir && dest_file_prefix.is_none() {
         let stem = source_path
             .file_stem()
             .and_then(|s| s.to_str())
@@ -565,28 +603,34 @@ pub fn export_roll_frame(
             .unwrap_or("jpg");
         roll_output_dir.join(format!("{stem}_exif.{ext}"))
     } else {
-        roll_output_dir.join(file_name)
+        roll_output_dir.join(&target_file_name)
     };
 
     fs::copy(source_path, &dest_path)
-        .map_err(|e| format!("Failed to copy frame to output subfolder: {e}"))?;
+        .map_err(|e| format!("Failed to copy frame to output folder: {e}"))?;
 
     let mut metadata = load_metadata_resilient(&dest_path).unwrap_or_else(Metadata::new);
+    let keep_scanner_tags = prefs.scanner_exif_mode.trim().eq_ignore_ascii_case("keep");
 
-    // Always stamp Software tag in standard ASCII/English for universal photo catalog compatibility
-    metadata.set_tag(ExifTag::Software("Perfs".to_string()));
+    if !keep_scanner_tags {
+        // Always stamp Software tag in standard ASCII/English when replacing scanner tags
+        metadata.set_tag(ExifTag::Software("Perfs".to_string()));
 
-    if config.make.enabled && !config.make.value.trim().is_empty() {
-        metadata.set_tag(ExifTag::Make(config.make.value.trim().to_string()));
+        if config.make.enabled && !config.make.value.trim().is_empty() {
+            metadata.set_tag(ExifTag::Make(config.make.value.trim().to_string()));
+        }
+        if config.model.enabled && !config.model.value.trim().is_empty() {
+            metadata.set_tag(ExifTag::Model(config.model.value.trim().to_string()));
+        }
     }
-    if config.model.enabled && !config.model.value.trim().is_empty() {
-        metadata.set_tag(ExifTag::Model(config.model.value.trim().to_string()));
-    }
+
     if config.lens_make.enabled && !config.lens_make.value.trim().is_empty() {
         metadata.set_tag(ExifTag::LensMake(config.lens_make.value.trim().to_string()));
     }
     if config.lens_model.enabled && !config.lens_model.value.trim().is_empty() {
-        metadata.set_tag(ExifTag::LensModel(config.lens_model.value.trim().to_string()));
+        metadata.set_tag(ExifTag::LensModel(
+            config.lens_model.value.trim().to_string(),
+        ));
     }
     if let Some(fl) = parsed_focal {
         metadata.set_tag(ExifTag::FocalLength(vec![fl]));
@@ -604,7 +648,36 @@ pub fn export_roll_frame(
         metadata.set_tag(ExifTag::DateTimeOriginal(dt_str.clone()));
         metadata.set_tag(ExifTag::CreateDate(dt_str));
     }
-    if let Some(desc) = compose_film_description(config) {
+
+    let base_desc = compose_film_description(config);
+    let final_desc = if keep_scanner_tags {
+        let cam_label = [
+            if config.make.enabled {
+                config.make.value.trim()
+            } else {
+                ""
+            },
+            if config.model.enabled {
+                config.model.value.trim()
+            } else {
+                ""
+            },
+        ]
+        .into_iter()
+        .filter(|s| !s.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ");
+
+        match (!cam_label.is_empty(), base_desc) {
+            (true, Some(d)) => Some(format!("Camera: {cam_label} · {d}")),
+            (true, None) => Some(format!("Camera: {cam_label}")),
+            (false, d) => d,
+        }
+    } else {
+        base_desc
+    };
+
+    if let Some(desc) = final_desc {
         metadata.set_tag(ExifTag::UserComment(encode_user_comment(&desc)));
         metadata.set_tag(ExifTag::ImageDescription(desc));
     }
@@ -759,5 +832,74 @@ mod tests {
             Some("2026:12:05 14:01:00")
         );
         assert!(!exif1.has_gps);
+    }
+
+    #[test]
+    fn test_export_preferences_custom_step_and_keep_scanner_tags() {
+        let src_dir = tempdir().unwrap();
+        let out_dir = tempdir().unwrap();
+
+        let frame1 = src_dir.path().join("0001.jpg");
+        let frame2 = src_dir.path().join("0002.jpg");
+        create_sample_jpeg(&frame1);
+        create_sample_jpeg(&frame2);
+
+        // Seed Noritsu scanner Make/Model on frame1 & frame2
+        for p in [&frame1, &frame2] {
+            let mut m = Metadata::new();
+            m.set_tag(ExifTag::Make("NORITSU KOKI".to_string()));
+            m.set_tag(ExifTag::Model("QSS-32_33".to_string()));
+            m.write_to_file(p).unwrap();
+        }
+
+        let mut config = RollExifConfig::default();
+        config.make = FieldToggle {
+            enabled: true,
+            value: "Nikon".to_string(),
+        };
+        config.model = FieldToggle {
+            enabled: true,
+            value: "F3".to_string(),
+        };
+        config.film_stock = FieldToggle {
+            enabled: true,
+            value: "Kodak Portra 400".to_string(),
+        };
+        config.date_time = RollDateConfig {
+            enabled: true,
+            base_date_time: "2026-12-07T10:00:00".to_string(),
+            auto_increment_per_frame: true,
+        };
+
+        let prefs = ExportPreferences {
+            create_roll_subfolders: false,
+            increment_step_seconds: 30,
+            scanner_exif_mode: "keep".to_string(),
+        };
+
+        let out1 =
+            export_roll_frame_with_options(&frame1, out_dir.path(), None, 0, &config, &prefs)
+                .unwrap();
+        let out2 =
+            export_roll_frame_with_options(&frame2, out_dir.path(), None, 1, &config, &prefs)
+                .unwrap();
+
+        let e1 = read_exif_metadata(&out1);
+        let e2 = read_exif_metadata(&out2);
+
+        assert_eq!(e1.make.as_deref(), Some("NORITSU KOKI"));
+        assert_eq!(e1.model.as_deref(), Some("QSS-32_33"));
+        assert_eq!(
+            e1.user_comment.as_deref(),
+            Some("Camera: Nikon F3 · Film: Kodak Portra 400")
+        );
+        assert_eq!(
+            e1.date_time_original.as_deref(),
+            Some("2026:12:07 10:00:00")
+        );
+        assert_eq!(
+            e2.date_time_original.as_deref(),
+            Some("2026:12:07 10:00:30")
+        );
     }
 }

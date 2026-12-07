@@ -1,7 +1,7 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
-import { open } from "@tauri-apps/plugin-dialog";
+import { open, save } from "@tauri-apps/plugin-dialog";
 import {
   type AddCustomGearInput,
   type AppMetadata,
@@ -12,7 +12,11 @@ import {
   type CatalogLens,
   type CatalogSyncResult,
   createDefaultRollExifConfig,
+  type CustomGearCategory,
+  type CustomGearMutationResult,
+  type CustomGearStore,
   type ExifPreset,
+  type ExportPreferences,
   extractLensOpticsFromModel,
   type GearCatalog,
   getBundledDefaultCatalog,
@@ -430,6 +434,125 @@ export async function addCustomGearItemCommand(
   });
 }
 
+const SAMPLE_CUSTOM_GEAR: CustomGearStore = {
+  cameras: [
+    {
+      make: "Nikon",
+      model: "S3 Year 2000 Millennium",
+      format: "35mm",
+    },
+  ],
+  lenses: [
+    {
+      group: "Thypoch",
+      make: "Thypoch",
+      model: "Simera 35mm f/1.4",
+      focalLength: 35,
+      maxAperture: 1.4,
+    },
+  ],
+  films: [
+    {
+      group: "Kodak · Custom",
+      brand: "Kodak",
+      name: "Kodak Aerocolor IV 2460",
+      iso: 125,
+      process: "C-41",
+    },
+  ],
+};
+
+export async function getCustomGearCommand(): Promise<CustomGearStore> {
+  if (!isTauri()) {
+    return readBrowserCustomGear();
+  }
+  return invoke<CustomGearStore>("get_custom_gear");
+}
+
+export async function deleteCustomGearItemCommand(
+  category: CustomGearCategory,
+  make: string,
+  model: string
+): Promise<CustomGearMutationResult> {
+  if (!isTauri()) {
+    const store = readBrowserCustomGear();
+    const mk = make.trim().toLowerCase();
+    const md = model.trim().toLowerCase();
+    if (category === "camera") {
+      store.cameras = store.cameras.filter(
+        (c) =>
+          !(
+            c.make.trim().toLowerCase() === mk &&
+            c.model.trim().toLowerCase() === md
+          )
+      );
+    } else if (category === "lens") {
+      store.lenses = store.lenses.filter(
+        (l) =>
+          !(
+            l.make.trim().toLowerCase() === mk &&
+            l.model.trim().toLowerCase() === md
+          )
+      );
+    } else {
+      store.films = store.films.filter(
+        (f) => f.name.trim().toLowerCase() !== md
+      );
+    }
+    localStorage.setItem(BROWSER_CUSTOM_GEAR_KEY, JSON.stringify(store));
+    const catalog = await loadGearCatalogCommand();
+    return { customGear: store, catalog };
+  }
+
+  return invoke<CustomGearMutationResult>("delete_custom_gear_item", {
+    category,
+    make,
+    model,
+  });
+}
+
+export async function saveSampleCustomGearJsonCommand(): Promise<
+  string | null
+> {
+  if (!isTauri()) {
+    const pretty = JSON.stringify(SAMPLE_CUSTOM_GEAR, null, 2) + "\n";
+    const blob = new Blob([pretty], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "sample_custom_gear.json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    return "sample_custom_gear.json";
+  }
+
+  const destPath = await save({
+    defaultPath: "sample_custom_gear.json",
+    title: "Save Sample Custom Gear JSON",
+    filters: [{ name: "JSON", extensions: ["json"] }],
+  });
+  if (!destPath) return null;
+  await invoke("save_sample_custom_gear_json", { destPath });
+  return destPath;
+}
+
+export async function openDatabaseFolderCommand(): Promise<string> {
+  if (!isTauri()) {
+    return "~/Library/Application Support/com.fungland.film-perfs";
+  }
+  return invoke<string>("open_database_folder");
+}
+
+export async function openExternalUrlCommand(url: string): Promise<void> {
+  if (!isTauri()) {
+    window.open(url, "_blank", "noopener,noreferrer");
+    return;
+  }
+  await invoke("open_external_url", { url });
+}
+
 export async function loadInitialOutputDir(): Promise<string> {
   const cachedLocal = localStorage.getItem(LAST_OUTPUT_DIR_KEY) ?? "";
   if (!isTauri()) {
@@ -520,9 +643,11 @@ export async function importPathsIntoRollsCommand(
 export async function exportRollsCommand(
   baseOutputDir: string,
   rolls: RollExportInput[],
+  exportPreferences?: ExportPreferences,
   onBrowserProgress?: (evt: BatchProgressEvent) => void
 ): Promise<RollExportSummary> {
   localStorage.setItem(LAST_OUTPUT_DIR_KEY, baseOutputDir);
+  const createSubfolders = exportPreferences?.createRollSubfolders ?? true;
 
   if (!isTauri()) {
     const totalFrames = rolls.reduce((acc, r) => acc + r.framePaths.length, 0);
@@ -530,7 +655,11 @@ export async function exportRollsCommand(
     const rollSubfolders: string[] = [];
 
     for (const r of rolls) {
-      rollSubfolders.push(`${baseOutputDir.replace(/\/$/, "")}/${r.folderName}`);
+      if (createSubfolders) {
+        rollSubfolders.push(
+          `${baseOutputDir.replace(/\/$/, "")}/${r.folderName}`
+        );
+      }
       for (const fp of r.framePaths) {
         await new Promise((res) => setTimeout(res, 35));
         completed++;
@@ -557,6 +686,7 @@ export async function exportRollsCommand(
   return invoke<RollExportSummary>("export_rolls", {
     baseOutputDir,
     rolls,
+    exportPreferences: exportPreferences ?? null,
   });
 }
 

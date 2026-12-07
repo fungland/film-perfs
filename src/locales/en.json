@@ -10,7 +10,8 @@
     "langAutoSystem": "Auto (System)",
     "themeLight": "Light",
     "themeDark": "Dark",
-    "themeSystem": "System"
+    "themeSystem": "System",
+    "settingsTooltip": "Settings (⌘,)"
   },
   "dropzone": {
     "title": "Drop Film Roll Folders",
@@ -61,8 +62,8 @@
     "filmStockPlaceholder": "Film stock…",
     "addNote": "+ Note",
     "rollNotePlaceholder": "Lab / push-pull note…",
-    "perFrameToggle": "+1m / frame",
-    "perFrameTooltip": "Auto-increment +1 minute per frame by filename order",
+    "perFrameToggle": "{{step}} / frame",
+    "perFrameTooltip": "Auto-increment {{step}} per frame by filename order",
     "customGroup": "Custom",
     "customBrandSuffix": "{{brand}} · Custom",
     "disposableGroup": "Disposable Cameras",
@@ -116,6 +117,69 @@
     "noSupportedImages": "No supported image files found.",
     "savedCustomGear": "Saved “{{model}}” to catalog",
     "invalidJsonImport": "Could not parse custom gear JSON file.",
+    "sampleJsonSaved": "Saved sample JSON to {{path}}",
+    "databaseFolderOpened": "Opened database folder in Finder",
     "dismiss": "Dismiss"
+  },
+  "settings": {
+    "title": "Settings",
+    "closeAria": "Close Settings",
+    "tabs": {
+      "general": "General",
+      "export": "Export",
+      "catalog": "Catalog",
+      "about": "About"
+    },
+    "general": {
+      "appearanceTitle": "Appearance",
+      "themeLabel": "Theme",
+      "themeDesc": "Switch between light, darkroom, or macOS system theme.",
+      "languageLabel": "Language",
+      "languageDesc": "Interface language (written EXIF tags always stay standard ASCII).",
+      "behaviorTitle": "Behavior",
+      "revealAfterExportLabel": "Reveal exported folder in Finder after export",
+      "revealAfterExportDesc": "Automatically open the output directory when batch export finishes."
+    },
+    "export": {
+      "destinationTitle": "Default Output Directory",
+      "notSet": "Not set (prompt on export)",
+      "changeFolder": "Change…",
+      "createSubfolderLabel": "Create subfolder per film roll",
+      "createSubfolderDesc": "Organize exported frames inside dedicated roll folders.",
+      "sequenceTitle": "Sequence Timestamp Increment",
+      "sequenceDesc": "Default time step added between consecutive frames on a roll.",
+      "scannerTitle": "Scanner EXIF Handling",
+      "scannerReplaceLabel": "Replace scanner Make/Model with film camera",
+      "scannerReplaceDesc": "Overwrite lab scanner tags (e.g. Noritsu, Frontier) with your analog camera body.",
+      "scannerKeepLabel": "Keep original scanner tags",
+      "scannerKeepDesc": "Preserve scanner Make/Model in IFD0 and record your film camera in ImageDescription.",
+      "defaultNoteTitle": "Default Roll Note",
+      "defaultNoteDesc": "Optional lab name or note pre-filled for newly imported rolls.",
+      "defaultNotePlaceholder": "e.g. Scanned at Color Six Lab…"
+    },
+    "catalog": {
+      "onlineSyncTitle": "Online Gear Sync",
+      "onlineSyncDesc": "Update analog cameras, lenses, and film stocks from Wikidata & Lensfun.",
+      "syncNow": "Sync Now",
+      "autoSyncLabel": "Auto-sync in background on launch",
+      "customGearTitle": "Custom Gear (custom_gear.json)",
+      "customGearDesc": "Manage locally saved cameras, lenses, and film stocks.",
+      "importJson": "Import JSON…",
+      "saveSampleJson": "Save Sample JSON…",
+      "openDbFolder": "Open Database Folder",
+      "emptyCustomGear": "No custom gear saved yet. Type any unlisted gear in the inspector and click + Save.",
+      "categoryCamera": "Camera",
+      "categoryLens": "Lens",
+      "categoryFilm": "Film",
+      "deleteItemAria": "Delete {{name}}",
+      "savedPresetsTitle": "Saved Presets",
+      "emptyPresets": "No presets saved yet."
+    },
+    "about": {
+      "tagline": "Minimalist darkroom contact sheet & batch EXIF workflow for analog film scans.",
+      "versionLabel": "Version {{version}} (Build {{build}})",
+      "githubLabel": "GitHub Repository (film-perfs)",
+      "offlineNote": "100% offline-ready · Non-destructive roll export"
+    }
   }
 }

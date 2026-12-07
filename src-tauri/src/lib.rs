@@ -24,6 +24,11 @@ pub fn run() {
             commands::load_gear_catalog,
             commands::sync_gear_catalog,
             commands::add_custom_gear_item,
+            commands::get_custom_gear,
+            commands::delete_custom_gear_item,
+            commands::save_sample_custom_gear_json,
+            commands::open_database_folder,
+            commands::open_external_url,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Perfs application");

@@ -575,6 +575,103 @@ pub fn add_custom_gear_to_dir(
     Ok(load_local_or_bundled_catalog(app_data_dir))
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CustomGearMutationResult {
+    pub custom_gear: CustomGearStore,
+    pub catalog: GearCatalog,
+}
+
+pub fn get_custom_gear_from_dir(app_data_dir: &Path) -> CustomGearStore {
+    read_custom_gear_if_exists(app_data_dir)
+}
+
+pub fn delete_custom_gear_from_dir(
+    app_data_dir: &Path,
+    category: &str,
+    make: &str,
+    model: &str,
+) -> Result<CustomGearMutationResult, String> {
+    let mut store = load_or_init_custom_gear(app_data_dir)?;
+    let clean_make = make.trim();
+    let clean_model = model.trim();
+
+    match category.trim().to_ascii_lowercase().as_str() {
+        "camera" => {
+            store.cameras.retain(|c| {
+                !(c.make.trim().eq_ignore_ascii_case(clean_make)
+                    && c.model.trim().eq_ignore_ascii_case(clean_model))
+            });
+        }
+        "lens" => {
+            store.lenses.retain(|l| {
+                !(l.make.trim().eq_ignore_ascii_case(clean_make)
+                    && l.model.trim().eq_ignore_ascii_case(clean_model))
+            });
+        }
+        "film" => {
+            store.films.retain(|f| {
+                !(f.name.trim().eq_ignore_ascii_case(clean_model)
+                    && (clean_make.is_empty()
+                        || f.brand.trim().eq_ignore_ascii_case(clean_make)))
+            });
+        }
+        other => {
+            return Err(format!(
+                "Invalid gear category '{other}'. Expected 'camera', 'lens', or 'film'."
+            ));
+        }
+    }
+
+    let serialized = serde_json::to_string_pretty(&store)
+        .map_err(|e| format!("Failed to serialize custom_gear.json: {e}"))?;
+    fs::write(custom_gear_path(app_data_dir), format!("{serialized}\n"))
+        .map_err(|e| format!("Failed to write custom_gear.json: {e}"))?;
+
+    Ok(CustomGearMutationResult {
+        custom_gear: store,
+        catalog: load_local_or_bundled_catalog(app_data_dir),
+    })
+}
+
+pub fn sample_custom_gear_json() -> String {
+    let sample = CustomGearStore {
+        cameras: vec![CatalogCamera {
+            make: "Nikon".to_string(),
+            model: "S3 Year 2000 Millennium".to_string(),
+            group: None,
+            format: Some("35mm".to_string()),
+            fixed_lens_model: None,
+            fixed_focal_length: None,
+            fixed_aperture: None,
+            fixed_shutter: None,
+            fixed_film: None,
+            fixed_iso: None,
+        }],
+        lenses: vec![CatalogLens {
+            group: "Thypoch".to_string(),
+            make: "Thypoch".to_string(),
+            model: "Simera 35mm f/1.4".to_string(),
+            focal_length: Some(35.0),
+            max_aperture: Some(1.4),
+        }],
+        films: vec![CatalogFilm {
+            group: "Kodak · Custom".to_string(),
+            brand: "Kodak".to_string(),
+            name: "Kodak Aerocolor IV 2460".to_string(),
+            iso: 125,
+            process: "C-41".to_string(),
+        }],
+    };
+    let pretty = serde_json::to_string_pretty(&sample).unwrap_or_else(|_| "{}".to_string());
+    format!("{pretty}\n")
+}
+
+pub fn ensure_database_folder_initialized(app_data_dir: &Path) -> Result<PathBuf, String> {
+    let _ = load_or_init_custom_gear(app_data_dir)?;
+    Ok(app_data_dir.to_path_buf())
+}
+
 fn load_base_and_cached_catalog(app_data_dir: &Path) -> GearCatalog {
     let seed = bundled_catalog();
     let cache_path = catalog_cache_path(app_data_dir);

@@ -1,14 +1,16 @@
 use crate::catalog::{
-    add_custom_gear_to_dir, load_local_or_bundled_catalog, sync_catalog_with_public_apis,
-    CatalogSyncResult, GearCatalog,
+    add_custom_gear_to_dir, delete_custom_gear_from_dir, ensure_database_folder_initialized,
+    get_custom_gear_from_dir, load_local_or_bundled_catalog, sample_custom_gear_json,
+    sync_catalog_with_public_apis, CatalogSyncResult, CustomGearMutationResult, CustomGearStore,
+    GearCatalog,
 };
 use crate::exif_ops::{
-    export_roll_frame, is_supported_image, load_single_image_item, natural_cmp,
+    export_roll_frame_with_options, is_supported_image, load_single_image_item, natural_cmp,
     sanitize_roll_subfolder_name,
 };
 use crate::models::{
-    AppMetadata, AppSettings, BatchFileFailure, BatchProgressEvent, ExifPreset, ImageItem,
-    ImportedRollGroup, RollExifConfig, RollExportInput, RollExportSummary,
+    AppMetadata, AppSettings, BatchFileFailure, BatchProgressEvent, ExifPreset, ExportPreferences,
+    ImageItem, ImportedRollGroup, RollExifConfig, RollExportInput, RollExportSummary,
 };
 use crate::presets::{
     delete_preset_from_dir, load_presets_from_dir, load_settings_from_dir, save_preset_to_dir,
@@ -186,6 +188,7 @@ pub async fn import_paths_into_rolls(
 struct FrameExportJob {
     roll_name: String,
     roll_output_dir: PathBuf,
+    dest_file_prefix: Option<String>,
     frame_index: usize,
     source_path: PathBuf,
     config: RollExifConfig,
@@ -196,6 +199,7 @@ pub async fn export_rolls(
     app: AppHandle,
     base_output_dir: String,
     rolls: Vec<RollExportInput>,
+    export_preferences: Option<ExportPreferences>,
 ) -> Result<RollExportSummary, String> {
     if base_output_dir.trim().is_empty() {
         return Err("Please choose an output destination folder first.".to_string());
@@ -214,11 +218,14 @@ pub async fn export_rolls(
         );
     }
 
+    let prefs = export_preferences.unwrap_or_default();
+
     tauri::async_runtime::spawn_blocking(move || {
         let base_path = PathBuf::from(&base_output_dir);
         let mut jobs: Vec<FrameExportJob> = Vec::new();
         let mut roll_subfolders: Vec<String> = Vec::new();
         let mut used_subfolder_names: HashSet<String> = HashSet::new();
+        let multi_roll_flat = !prefs.create_roll_subfolders && rolls.len() > 1;
 
         for roll in &rolls {
             let base_sub = sanitize_roll_subfolder_name(&roll.folder_name);
@@ -229,10 +236,22 @@ pub async fn export_rolls(
                 suffix += 1;
             }
 
-            let roll_out_dir = base_path.join(&sub_name);
-            roll_subfolders.push(roll_out_dir.to_string_lossy().to_string());
+            let (roll_out_dir, file_prefix) = if prefs.create_roll_subfolders {
+                let dir = base_path.join(&sub_name);
+                roll_subfolders.push(dir.to_string_lossy().to_string());
+                (dir, None)
+            } else {
+                (
+                    base_path.clone(),
+                    if multi_roll_flat {
+                        Some(sub_name)
+                    } else {
+                        None
+                    },
+                )
+            };
 
-            // Ensure frame paths are sorted in natural filename order for sequential T+0m, T+1m...
+            // Ensure frame paths are sorted in natural filename order for sequential frame timestamps
             let mut sorted_paths = roll.frame_paths.clone();
             sorted_paths.sort_by(|a, b| {
                 let na = Path::new(a)
@@ -250,6 +269,7 @@ pub async fn export_rolls(
                 jobs.push(FrameExportJob {
                     roll_name: roll.folder_name.clone(),
                     roll_output_dir: roll_out_dir.clone(),
+                    dest_file_prefix: file_prefix.clone(),
                     frame_index: idx,
                     source_path: PathBuf::from(raw_path),
                     config: roll.config.clone(),
@@ -270,11 +290,13 @@ pub async fn export_rolls(
                     .unwrap_or("frame")
                     .to_string();
 
-                let res = export_roll_frame(
+                let res = export_roll_frame_with_options(
                     &job.source_path,
                     &job.roll_output_dir,
+                    job.dest_file_prefix.as_deref(),
                     job.frame_index,
                     &job.config,
+                    &prefs,
                 )
                 .map(|_| ())
                 .map_err(|reason| BatchFileFailure {
@@ -438,6 +460,77 @@ pub async fn add_custom_gear_item(
         aperture,
         iso,
     )
+}
+
+#[tauri::command]
+pub async fn get_custom_gear(app: AppHandle) -> Result<CustomGearStore, String> {
+    let dir = resolve_app_data_dir(&app)?;
+    Ok(get_custom_gear_from_dir(&dir))
+}
+
+#[tauri::command]
+pub async fn delete_custom_gear_item(
+    app: AppHandle,
+    category: String,
+    make: String,
+    model: String,
+) -> Result<CustomGearMutationResult, String> {
+    let dir = resolve_app_data_dir(&app)?;
+    delete_custom_gear_from_dir(&dir, &category, &make, &model)
+}
+
+#[tauri::command]
+pub async fn save_sample_custom_gear_json(dest_path: String) -> Result<(), String> {
+    let target = PathBuf::from(&dest_path);
+    if let Some(parent) = target.parent() {
+        std::fs::create_dir_all(parent)
+            .map_err(|e| format!("Failed to create destination directory: {e}"))?;
+    }
+    std::fs::write(&target, sample_custom_gear_json())
+        .map_err(|e| format!("Failed to save sample custom gear JSON: {e}"))
+}
+
+#[tauri::command]
+pub async fn open_database_folder(app: AppHandle) -> Result<String, String> {
+    let dir = resolve_app_data_dir(&app)?;
+    let initialized = ensure_database_folder_initialized(&dir)?;
+    let path_str = initialized.to_string_lossy().to_string();
+    reveal_in_finder(path_str.clone())?;
+    Ok(path_str)
+}
+
+#[tauri::command]
+pub fn open_external_url(url: String) -> Result<(), String> {
+    let trimmed = url.trim();
+    if !trimmed.starts_with("https://") && !trimmed.starts_with("http://") {
+        return Err("Only http/https URLs are supported.".to_string());
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        Command::new("open")
+            .arg(trimmed)
+            .spawn()
+            .map_err(|e| format!("Failed to open browser: {e}"))?;
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        Command::new("cmd")
+            .args(["/C", "start", "", trimmed])
+            .spawn()
+            .map_err(|e| format!("Failed to open browser: {e}"))?;
+    }
+
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        Command::new("xdg-open")
+            .arg(trimmed)
+            .spawn()
+            .map_err(|e| format!("Failed to open browser: {e}"))?;
+    }
+
+    Ok(())
 }
 
 #[cfg(test)]

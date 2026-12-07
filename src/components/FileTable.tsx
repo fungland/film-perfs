@@ -13,12 +13,15 @@ import {
 import { useTranslation } from "react-i18next";
 import {
   type FilmRoll,
+  formatFrameOffsetBadge,
   formatSequentialFramePreview,
+  type TimeIncrementStepSeconds,
 } from "../types/exif";
 import { FilmCanisterIcon } from "./FilmCanisterIcon";
 
 interface FileTableProps {
   roll: FilmRoll;
+  incrementStepSeconds: TimeIncrementStepSeconds;
   isDragHovering: boolean;
   onHtmlDragState: (hovering: boolean) => void;
   onBrowserFilesDropped: (files: FileList) => void;
@@ -50,17 +53,18 @@ function resolveFilmDotColor(filmStock: string): string {
   return "bg-amber-500/70";
 }
 
-function extractShortTime(exifDateTime: string): string {
-  // "2026:12:06 10:04:00" -> "10:04"
+function extractShortTime(exifDateTime: string, showSeconds: boolean): string {
+  // "2026:12:06 10:04:30" -> "10:04:30" (when step < 60s) or "10:04"
   const parts = exifDateTime.split(" ");
   if (parts.length >= 2) {
-    return parts[1].slice(0, 5);
+    return parts[1].slice(0, showSeconds ? 8 : 5);
   }
   return exifDateTime;
 }
 
 export const FileTable: React.FC<FileTableProps> = ({
   roll,
+  incrementStepSeconds,
   isDragHovering,
   onHtmlDragState,
   onBrowserFilesDropped,
@@ -223,11 +227,14 @@ export const FileTable: React.FC<FileTableProps> = ({
             ? formatSequentialFramePreview(
                 config.dateTime.baseDateTime,
                 frameIndex,
-                config.dateTime.autoIncrementPerFrame
+                config.dateTime.autoIncrementPerFrame,
+                incrementStepSeconds
               )
             : item.exif.dateTimeOriginal || item.exif.createDate || "—";
           const shortTime =
-            fullTs !== "—" ? extractShortTime(fullTs) : "—";
+            fullTs !== "—"
+              ? extractShortTime(fullTs, incrementStepSeconds < 60)
+              : "—";
 
           const isInfoOpen = openInfoPath === item.path;
           const scannerName = [item.exif.make, item.exif.model]
@@ -305,7 +312,7 @@ export const FileTable: React.FC<FileTableProps> = ({
                   <span>{shortTime}</span>
                   {config.dateTime.autoIncrementPerFrame && (
                     <span className="text-amber-400 font-semibold">
-                      +{frameIndex}m
+                      {formatFrameOffsetBadge(frameIndex, incrementStepSeconds)}
                     </span>
                   )}
                 </div>

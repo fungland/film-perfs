@@ -133,6 +133,35 @@ pub struct ImportedRollGroup {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct ExportPreferences {
+    #[serde(default = "default_true")]
+    pub create_roll_subfolders: bool,
+    #[serde(default = "default_increment_step_seconds")]
+    pub increment_step_seconds: u32,
+    #[serde(default = "default_scanner_exif_mode")]
+    pub scanner_exif_mode: String,
+}
+
+fn default_increment_step_seconds() -> u32 {
+    60
+}
+
+fn default_scanner_exif_mode() -> String {
+    "replace".to_string()
+}
+
+impl Default for ExportPreferences {
+    fn default() -> Self {
+        Self {
+            create_roll_subfolders: true,
+            increment_step_seconds: 60,
+            scanner_exif_mode: "replace".to_string(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct RollExportInput {
     pub roll_id: String,
     pub folder_name: String,

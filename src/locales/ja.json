@@ -67,7 +67,14 @@
     "customGroup": "カスタム",
     "customBrandSuffix": "{{brand}} · カスタム",
     "disposableGroup": "レンズ付きフィルム",
-    "disposableBadge": "レンズ付きフィルム"
+    "disposableBadge": "レンズ付きフィルム",
+    "framesSelected_one": "{{count}} 枚を選択中",
+    "framesSelected_other": "{{count}} 枚を選択中",
+    "resetToRollLens": "ロールのレンズに戻す",
+    "deselectFramesTooltip": "選択解除（Esc）",
+    "mixedPlaceholder": "複数値",
+    "rollWideBadge": "ロール共通",
+    "frameLensSectionBadge": "選択コマ専用"
   },
   "combobox": {
     "saveToCatalog": "保存",

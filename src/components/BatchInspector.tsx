@@ -8,6 +8,8 @@ import {
   Check,
   ChevronDown,
   CopyCheck,
+  Layers,
+  Lock,
   MapPinOff,
   MoreHorizontal,
   RotateCcw,
@@ -25,7 +27,9 @@ import {
   extractLensOpticsFromModel,
   type FilmRoll,
   formatStepShortLabel,
+  type FrameLensOverride,
   type GearCatalog,
+  resolveEffectiveFrameLens,
   type RollExifConfig,
   type TimeIncrementStepSeconds,
 } from "../types/exif";
@@ -39,6 +43,9 @@ interface BatchInspectorProps {
   gearCatalog: GearCatalog;
   onSaveCustomGear: (input: AddCustomGearInput) => void;
   onChangeConfig: (next: RollExifConfig) => void;
+  onPatchSelectedFramesLens: (patch: Partial<FrameLensOverride>) => void;
+  onResetSelectedFramesLens: () => void;
+  onClearFrameSelection: () => void;
   onResetRollConfig: () => void;
   onCopyCameraLensToAllRolls: () => void;
   onExportCurrentRollOnly: () => void;
@@ -152,6 +159,9 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
   gearCatalog,
   onSaveCustomGear,
   onChangeConfig,
+  onPatchSelectedFramesLens,
+  onResetSelectedFramesLens,
+  onClearFrameSelection,
   onResetRollConfig,
   onCopyCameraLensToAllRolls,
   onExportCurrentRollOnly,
@@ -170,6 +180,54 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
 
   const hasNote = config.userComment.value.trim().length > 0;
   const isNoteVisible = noteExpanded || hasNote;
+
+  const selectedFrames = useMemo(() => {
+    if (roll.selectedFrameIds.length === 0) return [];
+    const idSet = new Set(roll.selectedFrameIds);
+    return roll.frames.filter((f) => idSet.has(f.path));
+  }, [roll.frames, roll.selectedFrameIds]);
+
+  const isFrameMode = selectedFrames.length > 0;
+
+  const frameLensConsensus = useMemo(() => {
+    if (!isFrameMode) return null;
+    const effList = selectedFrames.map((f) =>
+      resolveEffectiveFrameLens(config, f.lensOverride)
+    );
+    const summarize = (key: keyof FrameLensOverride) => {
+      const first = effList[0][key];
+      const mixed = effList.some((item) => item[key] !== first);
+      return { value: mixed ? "" : first, mixed };
+    };
+    return {
+      lensMake: summarize("lensMake"),
+      lensModel: summarize("lensModel"),
+      focalLength: summarize("focalLength"),
+      aperture: summarize("aperture"),
+      shutterSpeed: summarize("shutterSpeed"),
+      anyHasOverride: selectedFrames.some((f) => f.lensOverride != null),
+    };
+  }, [isFrameMode, selectedFrames, config]);
+
+  const activeLensMakeValue = isFrameMode
+    ? frameLensConsensus?.lensMake.value ?? ""
+    : config.lensMake.value;
+  const activeLensModelValue = isFrameMode
+    ? frameLensConsensus?.lensModel.value ?? ""
+    : config.lensModel.value;
+  const activeFocalValue = isFrameMode
+    ? frameLensConsensus?.focalLength.value ?? ""
+    : config.focalLength.value != null
+    ? String(config.focalLength.value)
+    : "";
+  const activeApertureValue = isFrameMode
+    ? frameLensConsensus?.aperture.value ?? ""
+    : config.fNumber.value != null
+    ? String(config.fNumber.value)
+    : "";
+  const activeShutterValue = isFrameMode
+    ? frameLensConsensus?.shutterSpeed.value ?? ""
+    : config.exposureTime.value;
 
   useEffect(() => {
     if (!isMenuOpen) return;
@@ -386,7 +444,7 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
   }, [gearCatalog.cameras, config.make.value, t]);
 
   const lensGroups = useMemo<ComboboxGroup<CatalogLens>[]>(() => {
-    const activeLensMakeRaw = config.lensMake.value.trim();
+    const activeLensMakeRaw = activeLensMakeValue.trim();
 
     const buildLensOption = (lens: CatalogLens) => {
       const rawGroup = lens.group || lens.make;
@@ -449,7 +507,7 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
     }
 
     return sortedRemaining;
-  }, [gearCatalog.lenses, config.lensMake.value, lensMakeGroups, t]);
+  }, [gearCatalog.lenses, activeLensMakeValue, lensMakeGroups, t]);
 
   const filmGroups = useMemo<ComboboxGroup<CatalogFilm>[]>(() => {
     const map = new Map<string, ComboboxGroup<CatalogFilm>>();
@@ -559,14 +617,25 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
       lens.focalLength,
       lens.maxAperture
     );
-    const currentLensMake = config.lensMake.value.trim();
+    const currentLensMake = activeLensMakeValue.trim();
     const isCurrentKnownLensMake = lensMakeGroups[0]?.options.some(
       (o) =>
         normalizeBrandToken(o.value) === normalizeBrandToken(currentLensMake)
     );
     const shouldUpdateLensMake =
       !currentLensMake ||
+      Boolean(frameLensConsensus?.lensMake.mixed) ||
       (isCurrentKnownLensMake && !doesLensMatchMake(lens, currentLensMake));
+
+    if (isFrameMode) {
+      onPatchSelectedFramesLens({
+        ...(shouldUpdateLensMake ? { lensMake: lens.make } : {}),
+        lensModel: lens.model,
+        ...(focalLength != null ? { focalLength: String(focalLength) } : {}),
+        ...(maxAperture != null ? { aperture: String(maxAperture) } : {}),
+      });
+      return;
+    }
 
     onChangeConfig({
       ...config,
@@ -587,6 +656,16 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
 
   const handleCustomLensInput = (rawModel: string) => {
     const { focalLength } = extractLensOpticsFromModel(rawModel);
+    if (isFrameMode) {
+      onPatchSelectedFramesLens({
+        lensModel: rawModel,
+        ...(!activeFocalValue.trim() && focalLength != null
+          ? { focalLength: String(focalLength) }
+          : {}),
+      });
+      return;
+    }
+
     onChangeConfig({
       ...config,
       lensModel: {
@@ -634,9 +713,9 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
   }, [gearCatalog.cameras, config.make.value, config.model.value]);
 
   const isLensInCatalog = useMemo(() => {
-    const modelLower = config.lensModel.value.trim().toLowerCase();
+    const modelLower = activeLensModelValue.trim().toLowerCase();
     if (!modelLower) return false;
-    const makeRaw = config.lensMake.value.trim();
+    const makeRaw = activeLensMakeValue.trim();
     const inLenses = gearCatalog.lenses.some(
       (l) =>
         l.model.trim().toLowerCase() === modelLower &&
@@ -652,8 +731,8 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
   }, [
     gearCatalog.lenses,
     gearCatalog.cameras,
-    config.lensMake.value,
-    config.lensModel.value,
+    activeLensMakeValue,
+    activeLensModelValue,
   ]);
 
   const isFilmInCatalog = useMemo(() => {
@@ -670,10 +749,53 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
     [presets, selectedPresetId]
   );
 
+  const mixedText = t("inspector.mixedPlaceholder");
+
   return (
     <aside className="w-[360px] lg:w-[376px] shrink-0 border-l border-zinc-200/80 dark:border-zinc-800/90 bg-white/95 dark:bg-zinc-950/90 flex flex-col min-h-0">
+      {/* Context-Aware Amber Frame Selection Banner (when selectedFrames > 0) */}
+      {isFrameMode && (
+        <div
+          data-testid="frame-selection-banner"
+          className="shrink-0 px-3.5 py-2 border-b border-amber-500/35 bg-amber-500/15 dark:bg-amber-500/15 flex items-center justify-between gap-2"
+        >
+          <div className="flex items-center gap-1.5 min-w-0">
+            <Layers className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+            <span className="text-xs font-semibold text-amber-900 dark:text-amber-200 truncate tabular-nums">
+              {t("inspector.framesSelected", { count: selectedFrames.length })}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              data-testid="reset-frame-lens-btn"
+              disabled={!frameLensConsensus?.anyHasOverride}
+              onClick={onResetSelectedFramesLens}
+              className="px-2 py-1 rounded-md text-[11px] font-semibold bg-amber-500/20 hover:bg-amber-500/30 text-amber-900 dark:text-amber-200 border border-amber-500/40 transition disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              {t("inspector.resetToRollLens")}
+            </button>
+            <button
+              type="button"
+              data-testid="clear-frame-selection-btn"
+              title={t("inspector.deselectFramesTooltip")}
+              aria-label={t("inspector.deselectFramesTooltip")}
+              onClick={onClearFrameSelection}
+              className="p-1 rounded-md text-amber-800 dark:text-amber-300 hover:bg-amber-500/25 transition"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Minimalist Inspector Header: Preset Dropdown + Save + ••• Roll Actions Menu */}
-      <div className="shrink-0 px-3.5 py-2.5 border-b border-zinc-200/80 dark:border-zinc-800/90 flex items-center gap-1.5">
+      <div
+        className={`shrink-0 px-3.5 py-2.5 border-b border-zinc-200/80 dark:border-zinc-800/90 flex items-center gap-1.5 transition-opacity ${
+          isFrameMode ? "opacity-45 pointer-events-none select-none" : ""
+        }`}
+      >
         <div
           data-testid="preset-selector-trigger"
           className="relative flex-1 min-w-0 flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-100/90 dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700 focus-within:border-amber-500/70 transition"
@@ -808,148 +930,230 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
       <div className="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-3">
         {/* Card 1: Gear Card (Camera & Lens) */}
         <div className="rounded-2xl border border-zinc-200/90 dark:border-zinc-800/90 bg-white dark:bg-zinc-900/55 p-3 space-y-2.5">
-          {/* Camera Row */}
-          <div className="flex items-center gap-2">
-            <Camera className="w-4 h-4 text-zinc-400 dark:text-zinc-500 shrink-0" />
-            <GroupedCombobox<string>
-              ariaLabel={t("inspector.makePlaceholder")}
-              placeholder={t("inspector.makePlaceholder")}
-              testId="camera-make-input"
-              containerClassName="w-28 shrink-0"
-              dropdownAlign="left"
-              dropdownWidthPx={192}
-              allowClear
-              showCatalogStatus={false}
-              value={config.make.value}
-              groups={cameraMakeGroups}
-              onInputChange={(v) => setStringField("make", v)}
-              onSelectOption={(opt) => setStringField("make", opt.value)}
-            />
-            <GroupedCombobox<CatalogCamera>
-              ariaLabel={t("inspector.cameraModelPlaceholder")}
-              placeholder={t("inspector.cameraModelPlaceholder")}
-              testId="camera-model-combobox"
-              dropdownAlign="right"
-              dropdownWidthPx={320}
-              dropdownClassName="w-[320px] max-w-[360px]"
-              value={config.model.value}
-              groups={cameraGroups}
-              isInCatalog={isCameraInCatalog}
-              onSaveToCatalog={() => {
-                const model = config.model.value.trim();
-                if (!model) return;
-                onSaveCustomGear({
-                  category: "camera",
-                  make: config.make.value.trim(),
-                  model,
-                });
-              }}
-              onInputChange={(v) => setStringField("model", v)}
-              onSelectOption={(opt) => {
-                if (opt.meta) handleSelectCameraOption(opt.meta);
-              }}
-            />
-          </div>
-
-          {/* Lens Row */}
-          <div className="flex items-center gap-2">
-            <Aperture className="w-4 h-4 text-zinc-400 dark:text-zinc-500 shrink-0" />
-            <GroupedCombobox<string>
-              ariaLabel={t("inspector.lensMakePlaceholder")}
-              placeholder={t("inspector.lensMakePlaceholder")}
-              testId="lens-make-input"
-              containerClassName="w-28 shrink-0"
-              dropdownAlign="left"
-              dropdownWidthPx={192}
-              allowClear
-              showCatalogStatus={false}
-              value={config.lensMake.value}
-              groups={lensMakeGroups}
-              onInputChange={(v) => setStringField("lensMake", v)}
-              onSelectOption={(opt) => setStringField("lensMake", opt.value)}
-            />
-            <GroupedCombobox<CatalogLens>
-              ariaLabel={t("inspector.lensModelPlaceholder")}
-              placeholder={t("inspector.lensModelPlaceholder")}
-              testId="lens-model-combobox"
-              dropdownAlign="right"
-              dropdownWidthPx={320}
-              dropdownClassName="w-[320px] max-w-[360px]"
-              value={config.lensModel.value}
-              groups={lensGroups}
-              isInCatalog={isLensInCatalog}
-              onSaveToCatalog={() => {
-                const model = config.lensModel.value.trim();
-                if (!model) return;
-                onSaveCustomGear({
-                  category: "lens",
-                  make: config.lensMake.value.trim(),
-                  model,
-                  focalLength: config.focalLength.value,
-                  aperture: config.fNumber.value,
-                });
-              }}
-              onInputChange={handleCustomLensInput}
-              onSelectOption={(opt) => {
-                if (opt.meta) handleSelectLensOption(opt.meta);
-              }}
-            />
-          </div>
-
-          {/* Compact Optics Pill Trio: 50 mm · f/ 1.4 · 1/250 s */}
-          <div className="pl-6 grid grid-cols-3 gap-2">
-            <div className="flex items-center rounded-full border border-zinc-200/90 dark:border-zinc-800 bg-zinc-50/90 dark:bg-zinc-900/70 px-2.5 py-1 focus-within:border-amber-500/60">
-              <input
-                type="number"
-                step="0.1"
-                min="0"
-                data-testid="focal-length-input"
-                aria-label="mm"
-                placeholder="50"
-                value={config.focalLength.value ?? ""}
-                onChange={(e) => setNumberField("focalLength", e.target.value)}
-                className="w-full min-w-0 bg-transparent text-xs font-mono tabular-nums text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-600 outline-none"
+          {/* Camera Row (Locked to Roll-wide in Frame Selection Mode) */}
+          <div
+            className={`space-y-1 transition-opacity ${
+              isFrameMode ? "opacity-45 pointer-events-none select-none" : ""
+            }`}
+          >
+            {isFrameMode && (
+              <div className="flex items-center justify-end">
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono text-zinc-500 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-800/80">
+                  <Lock className="w-2.5 h-2.5" />
+                  {t("inspector.rollWideBadge")}
+                </span>
+              </div>
+            )}
+            <div className="flex items-center gap-2">
+              <Camera className="w-4 h-4 text-zinc-400 dark:text-zinc-500 shrink-0" />
+              <GroupedCombobox<string>
+                ariaLabel={t("inspector.makePlaceholder")}
+                placeholder={t("inspector.makePlaceholder")}
+                testId="camera-make-input"
+                containerClassName="w-28 shrink-0"
+                dropdownAlign="left"
+                dropdownWidthPx={192}
+                allowClear
+                showCatalogStatus={false}
+                value={config.make.value}
+                groups={cameraMakeGroups}
+                onInputChange={(v) => setStringField("make", v)}
+                onSelectOption={(opt) => setStringField("make", opt.value)}
               />
-              <span className="text-[10px] font-mono text-zinc-400 dark:text-zinc-500 ml-1 shrink-0">
-                mm
-              </span>
-            </div>
-
-            <div className="flex items-center rounded-full border border-zinc-200/90 dark:border-zinc-800 bg-zinc-50/90 dark:bg-zinc-900/70 px-2.5 py-1 focus-within:border-amber-500/60">
-              <span className="text-[10px] font-mono text-zinc-400 dark:text-zinc-500 mr-1 shrink-0">
-                f/
-              </span>
-              <input
-                type="number"
-                step="0.1"
-                min="0"
-                data-testid="aperture-input"
-                aria-label="f/"
-                placeholder="1.4"
-                value={config.fNumber.value ?? ""}
-                onChange={(e) => setNumberField("fNumber", e.target.value)}
-                className="w-full min-w-0 bg-transparent text-xs font-mono tabular-nums text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-600 outline-none"
+              <GroupedCombobox<CatalogCamera>
+                ariaLabel={t("inspector.cameraModelPlaceholder")}
+                placeholder={t("inspector.cameraModelPlaceholder")}
+                testId="camera-model-combobox"
+                dropdownAlign="right"
+                dropdownWidthPx={320}
+                dropdownClassName="w-[320px] max-w-[360px]"
+                value={config.model.value}
+                groups={cameraGroups}
+                isInCatalog={isCameraInCatalog}
+                onSaveToCatalog={() => {
+                  const model = config.model.value.trim();
+                  if (!model) return;
+                  onSaveCustomGear({
+                    category: "camera",
+                    make: config.make.value.trim(),
+                    model,
+                  });
+                }}
+                onInputChange={(v) => setStringField("model", v)}
+                onSelectOption={(opt) => {
+                  if (opt.meta) handleSelectCameraOption(opt.meta);
+                }}
               />
             </div>
+          </div>
 
-            <div className="flex items-center rounded-full border border-zinc-200/90 dark:border-zinc-800 bg-zinc-50/90 dark:bg-zinc-900/70 px-2.5 py-1 focus-within:border-amber-500/60">
-              <input
-                type="text"
-                aria-label="s"
-                placeholder="1/250"
-                value={config.exposureTime.value}
-                onChange={(e) => setStringField("exposureTime", e.target.value)}
-                className="w-full min-w-0 bg-transparent text-xs font-mono tabular-nums text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-600 outline-none"
+          {/* Lens & Optics Section (Targets Selected Frames when isFrameMode is active) */}
+          <div
+            className={
+              isFrameMode
+                ? "rounded-xl ring-1 ring-amber-500/45 bg-amber-500/[0.05] p-2 -mx-1 space-y-2.5"
+                : "space-y-2.5"
+            }
+          >
+            {isFrameMode && (
+              <div className="flex items-center justify-between px-0.5">
+                <span className="text-[10px] font-mono font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-300">
+                  {t("inspector.frameLensSectionBadge")}
+                </span>
+              </div>
+            )}
+
+            {/* Lens Row */}
+            <div className="flex items-center gap-2">
+              <Aperture
+                className={`w-4 h-4 shrink-0 ${
+                  isFrameMode
+                    ? "text-amber-500"
+                    : "text-zinc-400 dark:text-zinc-500"
+                }`}
               />
-              <span className="text-[10px] font-mono text-zinc-400 dark:text-zinc-500 ml-1 shrink-0">
-                s
-              </span>
+              <GroupedCombobox<string>
+                ariaLabel={t("inspector.lensMakePlaceholder")}
+                placeholder={
+                  frameLensConsensus?.lensMake.mixed
+                    ? mixedText
+                    : t("inspector.lensMakePlaceholder")
+                }
+                testId="lens-make-input"
+                containerClassName="w-28 shrink-0"
+                dropdownAlign="left"
+                dropdownWidthPx={192}
+                allowClear
+                showCatalogStatus={false}
+                value={activeLensMakeValue}
+                groups={lensMakeGroups}
+                onInputChange={(v) =>
+                  isFrameMode
+                    ? onPatchSelectedFramesLens({ lensMake: v })
+                    : setStringField("lensMake", v)
+                }
+                onSelectOption={(opt) =>
+                  isFrameMode
+                    ? onPatchSelectedFramesLens({ lensMake: opt.value })
+                    : setStringField("lensMake", opt.value)
+                }
+              />
+              <GroupedCombobox<CatalogLens>
+                ariaLabel={t("inspector.lensModelPlaceholder")}
+                placeholder={
+                  frameLensConsensus?.lensModel.mixed
+                    ? mixedText
+                    : t("inspector.lensModelPlaceholder")
+                }
+                testId="lens-model-combobox"
+                dropdownAlign="right"
+                dropdownWidthPx={320}
+                dropdownClassName="w-[320px] max-w-[360px]"
+                value={activeLensModelValue}
+                groups={lensGroups}
+                isInCatalog={isLensInCatalog}
+                onSaveToCatalog={() => {
+                  const model = activeLensModelValue.trim();
+                  if (!model) return;
+                  const flNum = parseFloat(activeFocalValue);
+                  const apNum = parseFloat(activeApertureValue);
+                  onSaveCustomGear({
+                    category: "lens",
+                    make: activeLensMakeValue.trim(),
+                    model,
+                    focalLength: Number.isNaN(flNum) ? null : flNum,
+                    aperture: Number.isNaN(apNum) ? null : apNum,
+                  });
+                }}
+                onInputChange={handleCustomLensInput}
+                onSelectOption={(opt) => {
+                  if (opt.meta) handleSelectLensOption(opt.meta);
+                }}
+              />
+            </div>
+
+            {/* Compact Optics Pill Trio: 50 mm · f/ 1.4 · 1/250 s */}
+            <div className="pl-6 grid grid-cols-3 gap-2">
+              <div className="flex items-center rounded-full border border-zinc-200/90 dark:border-zinc-800 bg-zinc-50/90 dark:bg-zinc-900/70 px-2.5 py-1 focus-within:border-amber-500/60">
+                <input
+                  type="number"
+                  step="0.1"
+                  min="0"
+                  data-testid="focal-length-input"
+                  aria-label="mm"
+                  placeholder={
+                    frameLensConsensus?.focalLength.mixed ? mixedText : "50"
+                  }
+                  value={activeFocalValue}
+                  onChange={(e) =>
+                    isFrameMode
+                      ? onPatchSelectedFramesLens({
+                          focalLength: e.target.value,
+                        })
+                      : setNumberField("focalLength", e.target.value)
+                  }
+                  className="w-full min-w-0 bg-transparent text-xs font-mono tabular-nums text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-600 outline-none"
+                />
+                <span className="text-[10px] font-mono text-zinc-400 dark:text-zinc-500 ml-1 shrink-0">
+                  mm
+                </span>
+              </div>
+
+              <div className="flex items-center rounded-full border border-zinc-200/90 dark:border-zinc-800 bg-zinc-50/90 dark:bg-zinc-900/70 px-2.5 py-1 focus-within:border-amber-500/60">
+                <span className="text-[10px] font-mono text-zinc-400 dark:text-zinc-500 mr-1 shrink-0">
+                  f/
+                </span>
+                <input
+                  type="number"
+                  step="0.1"
+                  min="0"
+                  data-testid="aperture-input"
+                  aria-label="f/"
+                  placeholder={
+                    frameLensConsensus?.aperture.mixed ? mixedText : "1.4"
+                  }
+                  value={activeApertureValue}
+                  onChange={(e) =>
+                    isFrameMode
+                      ? onPatchSelectedFramesLens({ aperture: e.target.value })
+                      : setNumberField("fNumber", e.target.value)
+                  }
+                  className="w-full min-w-0 bg-transparent text-xs font-mono tabular-nums text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-600 outline-none"
+                />
+              </div>
+
+              <div className="flex items-center rounded-full border border-zinc-200/90 dark:border-zinc-800 bg-zinc-50/90 dark:bg-zinc-900/70 px-2.5 py-1 focus-within:border-amber-500/60">
+                <input
+                  type="text"
+                  data-testid="shutter-speed-input"
+                  aria-label="s"
+                  placeholder={
+                    frameLensConsensus?.shutterSpeed.mixed ? mixedText : "1/250"
+                  }
+                  value={activeShutterValue}
+                  onChange={(e) =>
+                    isFrameMode
+                      ? onPatchSelectedFramesLens({
+                          shutterSpeed: e.target.value,
+                        })
+                      : setStringField("exposureTime", e.target.value)
+                  }
+                  className="w-full min-w-0 bg-transparent text-xs font-mono tabular-nums text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-600 outline-none"
+                />
+                <span className="text-[10px] font-mono text-zinc-400 dark:text-zinc-500 ml-1 shrink-0">
+                  s
+                </span>
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Card 2: Film Roll Card (Dynamic Brand Color Accent Bar + ISO Pill + +Note Toggle) */}
-        <div className="relative rounded-2xl border border-zinc-200/90 dark:border-zinc-800/90 bg-white dark:bg-zinc-900/55 p-3 pl-4 space-y-2">
+        {/* Card 2: Film Roll Card (Locked to Roll-wide in Frame Selection Mode) */}
+        <div
+          className={`relative rounded-2xl border border-zinc-200/90 dark:border-zinc-800/90 bg-white dark:bg-zinc-900/55 p-3 pl-4 space-y-2 transition-opacity ${
+            isFrameMode ? "opacity-45 pointer-events-none select-none" : ""
+          }`}
+        >
           <div
             aria-hidden="true"
             className={`absolute left-0 top-0 bottom-0 w-1.5 rounded-l-2xl pointer-events-none transition-colors ${filmAccentClass}`}
@@ -1044,8 +1248,12 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
           </div>
         </div>
 
-        {/* Card 3: Sequence Time Card */}
-        <div className="rounded-2xl border border-zinc-200/90 dark:border-zinc-800/90 bg-white dark:bg-zinc-900/55 p-3">
+        {/* Card 3: Sequence Time Card (Locked to Roll-wide in Frame Selection Mode) */}
+        <div
+          className={`rounded-2xl border border-zinc-200/90 dark:border-zinc-800/90 bg-white dark:bg-zinc-900/55 p-3 transition-opacity ${
+            isFrameMode ? "opacity-45 pointer-events-none select-none" : ""
+          }`}
+        >
           <div className="flex items-center gap-2">
             <Calendar className="w-4 h-4 text-zinc-400 dark:text-zinc-500 shrink-0" />
             <input

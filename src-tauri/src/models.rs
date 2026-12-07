@@ -160,6 +160,21 @@ impl Default for ExportPreferences {
     }
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct FrameLensOverride {
+    #[serde(default)]
+    pub lens_make: String,
+    #[serde(default)]
+    pub lens_model: String,
+    #[serde(default)]
+    pub focal_length: String,
+    #[serde(default)]
+    pub aperture: String,
+    #[serde(default)]
+    pub shutter_speed: String,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RollExportInput {
@@ -167,6 +182,8 @@ pub struct RollExportInput {
     pub folder_name: String,
     pub frame_paths: Vec<String>,
     pub config: RollExifConfig,
+    #[serde(default)]
+    pub frame_overrides: std::collections::HashMap<String, FrameLensOverride>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

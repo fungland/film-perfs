@@ -67,7 +67,14 @@
     "customGroup": "Custom",
     "customBrandSuffix": "{{brand}} · Custom",
     "disposableGroup": "Disposable Cameras",
-    "disposableBadge": "Disposable"
+    "disposableBadge": "Disposable",
+    "framesSelected_one": "{{count}} frame selected",
+    "framesSelected_other": "{{count}} frames selected",
+    "resetToRollLens": "Reset to Roll Lens",
+    "deselectFramesTooltip": "Clear selection (Esc)",
+    "mixedPlaceholder": "Mixed",
+    "rollWideBadge": "Roll-wide",
+    "frameLensSectionBadge": "Selected Frames"
   },
   "combobox": {
     "saveToCatalog": "Save",

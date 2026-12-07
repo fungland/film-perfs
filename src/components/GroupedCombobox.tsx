@@ -268,6 +268,7 @@ export function GroupedCombobox<TMeta = unknown>({
     } else if (e.key === "Escape") {
       if (isOpen) {
         e.preventDefault();
+        e.stopPropagation();
         setIsOpen(false);
         setFilterText("");
         setHighlightedIndex(-1);

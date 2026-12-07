@@ -6,7 +6,7 @@ use crate::catalog::{
 };
 use crate::exif_ops::{
     export_roll_frame_with_options, is_supported_image, load_single_image_item, natural_cmp,
-    sanitize_roll_subfolder_name,
+    resolve_effective_frame_config, sanitize_roll_subfolder_name,
 };
 use crate::models::{
     AppMetadata, AppSettings, BatchFileFailure, BatchProgressEvent, ExifPreset, ExportPreferences,
@@ -266,13 +266,17 @@ pub async fn export_rolls(
             });
 
             for (idx, raw_path) in sorted_paths.into_iter().enumerate() {
+                let effective_cfg = resolve_effective_frame_config(
+                    &roll.config,
+                    roll.frame_overrides.get(&raw_path),
+                );
                 jobs.push(FrameExportJob {
                     roll_name: roll.folder_name.clone(),
                     roll_output_dir: roll_out_dir.clone(),
                     dest_file_prefix: file_prefix.clone(),
                     frame_index: idx,
                     source_path: PathBuf::from(raw_path),
-                    config: roll.config.clone(),
+                    config: effective_cfg,
                 });
             }
         }
@@ -579,6 +583,97 @@ mod tests {
         assert_eq!(groups[1].folder_name, "Roll_02_HP5");
         assert_eq!(groups[2].folder_name, "Roll 1 (Loose Files)");
         assert!(groups[2].is_loose);
+    }
+
+    #[test]
+    fn test_batch_frames_10_to_20_lens_override_export() {
+        use crate::exif_ops::read_exif_metadata;
+        use crate::models::{FieldToggle, FrameLensOverride};
+        use std::collections::HashMap;
+
+        let src = tempdir().unwrap();
+        let out = tempdir().unwrap();
+
+        let mut frame_paths = Vec::new();
+        let mut overrides: HashMap<String, FrameLensOverride> = HashMap::new();
+
+        for i in 1..=24usize {
+            let p = src.path().join(format!("{i:04}.jpg"));
+            make_jpg(&p);
+            let p_str = p.to_string_lossy().to_string();
+            if (10..=20).contains(&i) {
+                overrides.insert(
+                    p_str.clone(),
+                    FrameLensOverride {
+                        lens_make: "Olympus".to_string(),
+                        lens_model: "OM Zuiko 28mm f/2.8".to_string(),
+                        focal_length: "28".to_string(),
+                        aperture: "2.8".to_string(),
+                        shutter_speed: "1/500".to_string(),
+                    },
+                );
+            }
+            frame_paths.push(p_str);
+        }
+
+        let mut roll_cfg = RollExifConfig::default();
+        roll_cfg.make = FieldToggle {
+            enabled: true,
+            value: "Olympus".to_string(),
+        };
+        roll_cfg.model = FieldToggle {
+            enabled: true,
+            value: "OM-1n".to_string(),
+        };
+        roll_cfg.lens_make = FieldToggle {
+            enabled: true,
+            value: "Olympus".to_string(),
+        };
+        roll_cfg.lens_model = FieldToggle {
+            enabled: true,
+            value: "OM Zuiko 50mm f/1.4".to_string(),
+        };
+        roll_cfg.focal_length = FieldToggle {
+            enabled: true,
+            value: Some(50.0),
+        };
+        roll_cfg.f_number = FieldToggle {
+            enabled: true,
+            value: Some(1.4),
+        };
+        roll_cfg.exposure_time = FieldToggle {
+            enabled: true,
+            value: "1/250".to_string(),
+        };
+
+        let prefs = ExportPreferences::default();
+        for (idx, raw_path) in frame_paths.iter().enumerate() {
+            let frame_no = idx + 1;
+            let eff_cfg = resolve_effective_frame_config(&roll_cfg, overrides.get(raw_path));
+            let exported = export_roll_frame_with_options(
+                Path::new(raw_path),
+                out.path(),
+                None,
+                idx,
+                &eff_cfg,
+                &prefs,
+            )
+            .unwrap();
+            let exif = read_exif_metadata(&exported);
+            assert_eq!(exif.make.as_deref(), Some("Olympus"));
+            assert_eq!(exif.model.as_deref(), Some("OM-1n"));
+            if (10..=20).contains(&frame_no) {
+                assert_eq!(exif.lens_model.as_deref(), Some("OM Zuiko 28mm f/2.8"));
+                assert_eq!(exif.focal_length, Some(28.0));
+                assert_eq!(exif.f_number, Some(2.8));
+                assert_eq!(exif.exposure_time.as_deref(), Some("1/500"));
+            } else {
+                assert_eq!(exif.lens_model.as_deref(), Some("OM Zuiko 50mm f/1.4"));
+                assert_eq!(exif.focal_length, Some(50.0));
+                assert_eq!(exif.f_number, Some(1.4));
+                assert_eq!(exif.exposure_time.as_deref(), Some("1/250"));
+            }
+        }
     }
 
     impl DiscoveredGroup {

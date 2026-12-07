@@ -1,8 +1,9 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   AlertCircle,
   Aperture,
   Camera,
+  Check,
   Image as ImageIcon,
   ImagePlus,
   Info,
@@ -14,6 +15,7 @@ import { useTranslation } from "react-i18next";
 import {
   type FilmRoll,
   formatFrameOffsetBadge,
+  formatLensOverridePill,
   formatSequentialFramePreview,
   type TimeIncrementStepSeconds,
 } from "../types/exif";
@@ -27,6 +29,11 @@ interface FileTableProps {
   onBrowserFilesDropped: (files: FileList) => void;
   onAddLoosePhotos: () => void;
   onResetSession: () => void;
+  onFrameClick: (
+    framePath: string,
+    modifiers: { metaOrCtrl: boolean; shiftKey: boolean }
+  ) => void;
+  onClearSelection: () => void;
 }
 
 function formatBytes(bytes: number): string {
@@ -70,10 +77,17 @@ export const FileTable: React.FC<FileTableProps> = ({
   onBrowserFilesDropped,
   onAddLoosePhotos,
   onResetSession,
+  onFrameClick,
+  onClearSelection,
 }) => {
   const { t } = useTranslation();
-  const { frames, config } = roll;
+  const { frames, config, selectedFrameIds } = roll;
   const [openInfoPath, setOpenInfoPath] = useState<string | null>(null);
+
+  const selectedSet = useMemo(
+    () => new Set(selectedFrameIds),
+    [selectedFrameIds]
+  );
 
   const cameraSummary = [config.make.value.trim(), config.model.value.trim()]
     .filter(Boolean)
@@ -219,10 +233,20 @@ export const FileTable: React.FC<FileTableProps> = ({
       {/* 35mm Darkroom Contact Sheet Grid */}
       <div
         data-testid="contact-sheet-grid"
+        onClick={(e) => {
+          setOpenInfoPath(null);
+          if (e.target === e.currentTarget) {
+            onClearSelection();
+          }
+        }}
         className="flex-1 min-h-0 overflow-y-auto p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-3.5 content-start"
       >
         {frames.map((item, frameIndex) => {
           const frameNo = String(frameIndex + 1).padStart(2, "0");
+          const isSelected = selectedSet.has(item.path);
+          const overrideBadge = item.lensOverride
+            ? formatLensOverridePill(item.lensOverride, config)
+            : null;
           const fullTs = config.dateTime.baseDateTime.trim()
             ? formatSequentialFramePreview(
                 config.dateTime.baseDateTime,
@@ -244,7 +268,21 @@ export const FileTable: React.FC<FileTableProps> = ({
           return (
             <div
               key={item.path}
-              className="group relative rounded-xl bg-zinc-900 dark:bg-zinc-900/95 border border-zinc-300/70 dark:border-zinc-800/90 hover:border-amber-500/60 dark:hover:border-amber-500/60 p-1.5 shadow-sm transition select-none"
+              data-testid={`contact-frame-${frameIndex + 1}`}
+              aria-selected={isSelected}
+              onClick={(e) => {
+                e.stopPropagation();
+                setOpenInfoPath(null);
+                onFrameClick(item.path, {
+                  metaOrCtrl: e.metaKey || e.ctrlKey,
+                  shiftKey: e.shiftKey,
+                });
+              }}
+              className={`group relative rounded-xl p-1.5 shadow-sm transition select-none cursor-pointer ${
+                isSelected
+                  ? "bg-zinc-900 dark:bg-zinc-900 border border-amber-500 ring-2 ring-amber-500"
+                  : "bg-zinc-900 dark:bg-zinc-900/95 border border-zinc-300/70 dark:border-zinc-800/90 hover:border-amber-500/60 dark:hover:border-amber-500/60"
+              }`}
             >
               {/* Top 35mm Film Rebate Strip */}
               <div className="h-5 px-1 mb-1 flex items-center justify-between gap-1.5">
@@ -304,6 +342,16 @@ export const FileTable: React.FC<FileTableProps> = ({
                   <ImageIcon className="w-5 h-5 text-zinc-600" />
                 )}
 
+                {/* Selection Checkmark Badge */}
+                {isSelected && (
+                  <span
+                    data-testid={`frame-selected-check-${frameIndex + 1}`}
+                    className="absolute top-1.5 left-1.5 z-10 w-4 h-4 rounded-full bg-amber-500 text-zinc-950 flex items-center justify-center shadow-sm"
+                  >
+                    <Check className="w-2.5 h-2.5 stroke-[3]" />
+                  </span>
+                )}
+
                 {/* Minimal Bottom Timestamp Pill */}
                 <div
                   title={fullTs}
@@ -317,13 +365,30 @@ export const FileTable: React.FC<FileTableProps> = ({
                   )}
                 </div>
 
-                {item.exif.hasGps && !config.stripGps && (
-                  <span
-                    title={t("contactSheet.gpsPresent")}
-                    className="absolute bottom-1.5 left-1.5 p-0.5 rounded bg-amber-500/85 text-zinc-950"
-                  >
-                    <MapPin className="w-2.5 h-2.5" />
-                  </span>
+                {/* Bottom-Left Per-Frame Lens Override Pill & GPS Badge */}
+                {(overrideBadge || (item.exif.hasGps && !config.stripGps)) && (
+                  <div className="absolute bottom-1.5 left-1.5 flex items-center gap-1 max-w-[62%]">
+                    {overrideBadge && (
+                      <span
+                        data-testid={`frame-override-badge-${frameIndex + 1}`}
+                        title={overrideBadge.fullTooltip}
+                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-500/95 text-zinc-950 text-[10px] font-mono font-bold shadow-sm truncate"
+                      >
+                        <Aperture className="w-2.5 h-2.5 shrink-0" />
+                        <span className="truncate">
+                          {overrideBadge.shortLabel}
+                        </span>
+                      </span>
+                    )}
+                    {item.exif.hasGps && !config.stripGps && (
+                      <span
+                        title={t("contactSheet.gpsPresent")}
+                        className="p-0.5 rounded bg-amber-500/85 text-zinc-950 shrink-0"
+                      >
+                        <MapPin className="w-2.5 h-2.5" />
+                      </span>
+                    )}
+                  </div>
                 )}
               </div>
 

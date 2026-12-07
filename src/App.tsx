@@ -49,12 +49,14 @@ import {
   type CustomGearStore,
   type ExifPreset,
   type FilmRoll,
+  type FrameLensOverride,
   type GearCatalog,
   getBundledDefaultCatalog,
   type ImageItem,
   type ImportedRollGroup,
   loadAppPreferences,
   normalizeCheckboxFreeConfig,
+  resolveEffectiveFrameLens,
   type RollExifConfig,
   type RollExportInput,
   type RollExportSummary,
@@ -233,7 +235,11 @@ export const App: React.FC = () => {
           const existing = next[existingIdx];
           const frameMap = new Map(existing.frames.map((f) => [f.path, f]));
           for (const frame of grp.frames) {
-            frameMap.set(frame.path, frame);
+            const prior = frameMap.get(frame.path);
+            frameMap.set(frame.path, {
+              ...frame,
+              lensOverride: prior?.lensOverride ?? frame.lensOverride ?? null,
+            });
           }
           next[existingIdx] = {
             ...existing,
@@ -258,6 +264,8 @@ export const App: React.FC = () => {
             frames: grp.frames,
             config: createDefaultRollExifConfig(defaultNote),
             selectedPresetId: "",
+            selectedFrameIds: [],
+            lastSelectedFrameId: null,
           };
           next.push(newRoll);
           if (!firstCreatedId) firstCreatedId = id;
@@ -642,6 +650,193 @@ export const App: React.FC = () => {
     }
   };
 
+  const handleFrameClick = useCallback(
+    (
+      framePath: string,
+      modifiers: { metaOrCtrl: boolean; shiftKey: boolean }
+    ) => {
+      if (!activeRoll) return;
+      const targetRollId = activeRoll.id;
+
+      setRolls((prev) =>
+        prev.map((r) => {
+          if (r.id !== targetRollId) return r;
+
+          const clickedIdx = r.frames.findIndex((f) => f.path === framePath);
+          if (clickedIdx < 0) return r;
+
+          if (modifiers.shiftKey) {
+            const fallbackAnchor =
+              r.lastSelectedFrameId ??
+              r.selectedFrameIds[r.selectedFrameIds.length - 1] ??
+              null;
+            const anchorIdx = fallbackAnchor
+              ? r.frames.findIndex((f) => f.path === fallbackAnchor)
+              : -1;
+            const start =
+              anchorIdx >= 0 ? Math.min(anchorIdx, clickedIdx) : clickedIdx;
+            const end =
+              anchorIdx >= 0 ? Math.max(anchorIdx, clickedIdx) : clickedIdx;
+            const rangeIds = r.frames
+              .slice(start, end + 1)
+              .map((f) => f.path);
+
+            const nextSelected = modifiers.metaOrCtrl
+              ? Array.from(new Set([...r.selectedFrameIds, ...rangeIds]))
+              : rangeIds;
+
+            return {
+              ...r,
+              selectedFrameIds: nextSelected,
+              lastSelectedFrameId:
+                anchorIdx >= 0 ? fallbackAnchor : framePath,
+            };
+          }
+
+          if (modifiers.metaOrCtrl) {
+            const exists = r.selectedFrameIds.includes(framePath);
+            if (exists) {
+              const remaining = r.selectedFrameIds.filter(
+                (id) => id !== framePath
+              );
+              return {
+                ...r,
+                selectedFrameIds: remaining,
+                lastSelectedFrameId:
+                  r.lastSelectedFrameId === framePath
+                    ? remaining[remaining.length - 1] ?? null
+                    : r.lastSelectedFrameId,
+              };
+            }
+            return {
+              ...r,
+              selectedFrameIds: [...r.selectedFrameIds, framePath],
+              lastSelectedFrameId: framePath,
+            };
+          }
+
+          return {
+            ...r,
+            selectedFrameIds: [framePath],
+            lastSelectedFrameId: framePath,
+          };
+        })
+      );
+    },
+    [activeRoll]
+  );
+
+  const handleClearFrameSelection = useCallback(() => {
+    if (!activeRoll) return;
+    const targetRollId = activeRoll.id;
+    setRolls((prev) =>
+      prev.map((r) =>
+        r.id === targetRollId && r.selectedFrameIds.length > 0
+          ? { ...r, selectedFrameIds: [], lastSelectedFrameId: null }
+          : r
+      )
+    );
+  }, [activeRoll]);
+
+  const handlePatchSelectedFramesLens = useCallback(
+    (patch: Partial<FrameLensOverride>) => {
+      if (!activeRoll || activeRoll.selectedFrameIds.length === 0) return;
+      const targetRollId = activeRoll.id;
+      setRolls((prev) =>
+        prev.map((r) => {
+          if (r.id !== targetRollId) return r;
+          const selectedSet = new Set(r.selectedFrameIds);
+          return {
+            ...r,
+            frames: r.frames.map((frame) => {
+              if (!selectedSet.has(frame.path)) return frame;
+              const base = resolveEffectiveFrameLens(
+                r.config,
+                frame.lensOverride
+              );
+              return {
+                ...frame,
+                lensOverride: {
+                  ...base,
+                  ...patch,
+                },
+              };
+            }),
+          };
+        })
+      );
+    },
+    [activeRoll]
+  );
+
+  const handleResetSelectedFramesLens = useCallback(() => {
+    if (!activeRoll || activeRoll.selectedFrameIds.length === 0) return;
+    const targetRollId = activeRoll.id;
+    setRolls((prev) =>
+      prev.map((r) => {
+        if (r.id !== targetRollId) return r;
+        const selectedSet = new Set(r.selectedFrameIds);
+        return {
+          ...r,
+          frames: r.frames.map((frame) =>
+            selectedSet.has(frame.path)
+              ? { ...frame, lensOverride: null }
+              : frame
+          ),
+        };
+      })
+    );
+  }, [activeRoll]);
+
+  // Contact sheet keyboard shortcuts: Cmd/Ctrl + A (select all frames) & Escape (clear selection)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (isSettingsOpen || isPresetModalOpen || Boolean(exportSummary)) {
+        return;
+      }
+      if (!activeRoll) return;
+
+      const activeEl = document.activeElement as HTMLElement | null;
+      const isTextInput =
+        activeEl &&
+        (activeEl.tagName === "INPUT" ||
+          activeEl.tagName === "TEXTAREA" ||
+          activeEl.tagName === "SELECT" ||
+          activeEl.isContentEditable);
+
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "a") {
+        if (isTextInput) return;
+        e.preventDefault();
+        const targetRollId = activeRoll.id;
+        setRolls((prev) =>
+          prev.map((r) => {
+            if (r.id !== targetRollId) return r;
+            const allIds = r.frames.map((f) => f.path);
+            return {
+              ...r,
+              selectedFrameIds: allIds,
+              lastSelectedFrameId: allIds[allIds.length - 1] ?? null,
+            };
+          })
+        );
+      } else if (e.key === "Escape") {
+        if (activeRoll.selectedFrameIds.length > 0) {
+          e.preventDefault();
+          handleClearFrameSelection();
+        }
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [
+    activeRoll,
+    exportSummary,
+    handleClearFrameSelection,
+    isPresetModalOpen,
+    isSettingsOpen,
+  ]);
+
   const runRollsExport = async (targetRolls: FilmRoll[]) => {
     if (targetRolls.length === 0) return;
 
@@ -653,12 +848,21 @@ export const App: React.FC = () => {
       setBaseOutputDir(picked);
     }
 
-    const inputs: RollExportInput[] = targetRolls.map((r) => ({
-      rollId: r.id,
-      folderName: r.folderName,
-      framePaths: r.frames.map((f) => f.path),
-      config: normalizeCheckboxFreeConfig(r.config),
-    }));
+    const inputs: RollExportInput[] = targetRolls.map((r) => {
+      const frameOverrides: Record<string, FrameLensOverride> = {};
+      for (const f of r.frames) {
+        if (f.lensOverride) {
+          frameOverrides[f.path] = f.lensOverride;
+        }
+      }
+      return {
+        rollId: r.id,
+        folderName: r.folderName,
+        framePaths: r.frames.map((f) => f.path),
+        config: normalizeCheckboxFreeConfig(r.config),
+        frameOverrides,
+      };
+    });
 
     setIsBusy(true);
     setErrorMessage(null);
@@ -738,6 +942,8 @@ export const App: React.FC = () => {
                 onBrowserFilesDropped={handleBrowserFilesDropped}
                 onAddLoosePhotos={handleImportLoosePhotos}
                 onResetSession={handleDoneAndResetToEmpty}
+                onFrameClick={handleFrameClick}
+                onClearSelection={handleClearFrameSelection}
               />
 
               <BatchInspector
@@ -747,6 +953,9 @@ export const App: React.FC = () => {
                 gearCatalog={gearCatalog}
                 onSaveCustomGear={(input) => void handleSaveCustomGear(input)}
                 onChangeConfig={updateActiveRollConfig}
+                onPatchSelectedFramesLens={handlePatchSelectedFramesLens}
+                onResetSelectedFramesLens={handleResetSelectedFramesLens}
+                onClearFrameSelection={handleClearFrameSelection}
                 onResetRollConfig={handleResetActiveRollConfig}
                 onCopyCameraLensToAllRolls={handleCopyCameraLensToAllRolls}
                 onExportCurrentRollOnly={() =>

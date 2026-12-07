@@ -67,7 +67,14 @@
     "customGroup": "自訂器材",
     "customBrandSuffix": "{{brand}} · 自訂",
     "disposableGroup": "即棄相機",
-    "disposableBadge": "即棄相機"
+    "disposableBadge": "即棄相機",
+    "framesSelected_one": "已選取 {{count}} 張相片",
+    "framesSelected_other": "已選取 {{count}} 張相片",
+    "resetToRollLens": "還原為整筒鏡頭",
+    "deselectFramesTooltip": "取消選取（Esc）",
+    "mixedPlaceholder": "混合值",
+    "rollWideBadge": "全筒共用",
+    "frameLensSectionBadge": "所選相片專屬"
   },
   "combobox": {
     "saveToCatalog": "儲存",

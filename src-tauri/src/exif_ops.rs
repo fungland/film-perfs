@@ -1,4 +1,7 @@
-use crate::models::{ExifMetadata, ExportPreferences, ImageItem, RawExifTag, RollExifConfig};
+use crate::models::{
+    ExifMetadata, ExportPreferences, FieldToggle, FrameLensOverride, ImageItem, RawExifTag,
+    RollExifConfig,
+};
 use crate::thumbnail::generate_thumbnail_and_dimensions;
 use chrono::{Duration, NaiveDateTime};
 use little_exif::exif_tag::ExifTag;
@@ -493,6 +496,51 @@ pub fn load_single_image_item(path: &Path) -> ImageItem {
     }
 }
 
+/// Resolves the effective per-frame `RollExifConfig` by overlaying `frame_override` (if present)
+/// onto the roll's default `RollExifConfig` (`frame.lensOverride ?? roll.defaultGear`).
+pub fn resolve_effective_frame_config(
+    roll_config: &RollExifConfig,
+    frame_override: Option<&FrameLensOverride>,
+) -> RollExifConfig {
+    let Some(ov) = frame_override else {
+        return roll_config.clone();
+    };
+
+    let mut effective = roll_config.clone();
+
+    let clean_make = ov.lens_make.trim().to_string();
+    effective.lens_make = FieldToggle {
+        enabled: !clean_make.is_empty(),
+        value: clean_make,
+    };
+
+    let clean_model = ov.lens_model.trim().to_string();
+    effective.lens_model = FieldToggle {
+        enabled: !clean_model.is_empty(),
+        value: clean_model,
+    };
+
+    let parsed_focal = ov.focal_length.trim().parse::<f64>().ok();
+    effective.focal_length = FieldToggle {
+        enabled: parsed_focal.is_some(),
+        value: parsed_focal,
+    };
+
+    let parsed_ap = ov.aperture.trim().parse::<f64>().ok();
+    effective.f_number = FieldToggle {
+        enabled: parsed_ap.is_some(),
+        value: parsed_ap,
+    };
+
+    let clean_shutter = ov.shutter_speed.trim().to_string();
+    effective.exposure_time = FieldToggle {
+        enabled: !clean_shutter.is_empty(),
+        value: clean_shutter,
+    };
+
+    effective
+}
+
 /// Copies a single frame into `roll_output_dir` and writes the Roll's EXIF config + sequential frame timestamp.
 pub fn export_roll_frame(
     source_path: &Path,
@@ -900,6 +948,93 @@ mod tests {
         assert_eq!(
             e2.date_time_original.as_deref(),
             Some("2026:12:07 10:00:30")
+        );
+    }
+
+    #[test]
+    fn test_per_frame_lens_override_replaces_only_overridden_frame_optics() {
+        let src_dir = tempdir().unwrap();
+        let out_dir = tempdir().unwrap();
+
+        let frame1 = src_dir.path().join("0001.jpg");
+        let frame2 = src_dir.path().join("0002.jpg");
+        create_sample_jpeg(&frame1);
+        create_sample_jpeg(&frame2);
+
+        let mut roll_cfg = RollExifConfig::default();
+        roll_cfg.make = FieldToggle {
+            enabled: true,
+            value: "Nikon".to_string(),
+        };
+        roll_cfg.model = FieldToggle {
+            enabled: true,
+            value: "F3".to_string(),
+        };
+        roll_cfg.lens_make = FieldToggle {
+            enabled: true,
+            value: "Nikon".to_string(),
+        };
+        roll_cfg.lens_model = FieldToggle {
+            enabled: true,
+            value: "AI-S Nikkor 50mm f/1.4".to_string(),
+        };
+        roll_cfg.focal_length = FieldToggle {
+            enabled: true,
+            value: Some(50.0),
+        };
+        roll_cfg.f_number = FieldToggle {
+            enabled: true,
+            value: Some(1.4),
+        };
+        roll_cfg.exposure_time = FieldToggle {
+            enabled: true,
+            value: "1/250".to_string(),
+        };
+        roll_cfg.film_stock = FieldToggle {
+            enabled: true,
+            value: "Kodak Portra 400".to_string(),
+        };
+
+        let ov28 = FrameLensOverride {
+            lens_make: "Nikon".to_string(),
+            lens_model: "AI-S Nikkor 28mm f/2.8".to_string(),
+            focal_length: "28".to_string(),
+            aperture: "2.8".to_string(),
+            shutter_speed: "1/500".to_string(),
+        };
+
+        let cfg1 = resolve_effective_frame_config(&roll_cfg, None);
+        let cfg2 = resolve_effective_frame_config(&roll_cfg, Some(&ov28));
+
+        let out1 = export_roll_frame(&frame1, out_dir.path(), 0, &cfg1).unwrap();
+        let out2 = export_roll_frame(&frame2, out_dir.path(), 1, &cfg2).unwrap();
+
+        let exif1 = read_exif_metadata(&out1);
+        let exif2 = read_exif_metadata(&out2);
+
+        // Frame 1 inherits roll default 50mm f/1.4
+        assert_eq!(exif1.make.as_deref(), Some("Nikon"));
+        assert_eq!(
+            exif1.lens_model.as_deref(),
+            Some("AI-S Nikkor 50mm f/1.4")
+        );
+        assert_eq!(exif1.focal_length, Some(50.0));
+        assert_eq!(exif1.f_number, Some(1.4));
+        assert_eq!(exif1.exposure_time.as_deref(), Some("1/250"));
+
+        // Frame 2 uses 28mm f/2.8 override while keeping roll camera & film stock
+        assert_eq!(exif2.make.as_deref(), Some("Nikon"));
+        assert_eq!(exif2.model.as_deref(), Some("F3"));
+        assert_eq!(
+            exif2.lens_model.as_deref(),
+            Some("AI-S Nikkor 28mm f/2.8")
+        );
+        assert_eq!(exif2.focal_length, Some(28.0));
+        assert_eq!(exif2.f_number, Some(2.8));
+        assert_eq!(exif2.exposure_time.as_deref(), Some("1/500"));
+        assert_eq!(
+            exif2.user_comment.as_deref(),
+            Some("Film: Kodak Portra 400")
         );
     }
 }

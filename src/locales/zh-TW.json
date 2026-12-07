@@ -67,7 +67,14 @@
     "customGroup": "自訂器材",
     "customBrandSuffix": "{{brand}} · 自訂",
     "disposableGroup": "一次性相機",
-    "disposableBadge": "一次性相機"
+    "disposableBadge": "一次性相機",
+    "framesSelected_one": "已選取 {{count}} 張照片",
+    "framesSelected_other": "已選取 {{count}} 張照片",
+    "resetToRollLens": "還原為整捲鏡頭",
+    "deselectFramesTooltip": "取消選取（Esc）",
+    "mixedPlaceholder": "混合值",
+    "rollWideBadge": "全捲共用",
+    "frameLensSectionBadge": "所選照片專屬"
   },
   "combobox": {
     "saveToCatalog": "儲存",

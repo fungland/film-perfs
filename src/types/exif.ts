@@ -24,6 +24,14 @@ export interface ExifMetadata {
   rawTags: RawExifTag[];
 }
 
+export interface FrameLensOverride {
+  lensMake: string;
+  lensModel: string;
+  focalLength: string;
+  aperture: string;
+  shutterSpeed: string;
+}
+
 export interface ImageItem {
   path: string;
   fileName: string;
@@ -32,6 +40,7 @@ export interface ImageItem {
   thumbnail: string | null;
   exif: ExifMetadata;
   error: string | null;
+  lensOverride?: FrameLensOverride | null;
 }
 
 export interface FieldToggle<T> {
@@ -76,6 +85,8 @@ export interface FilmRoll {
   frames: ImageItem[];
   config: RollExifConfig;
   selectedPresetId: string;
+  selectedFrameIds: string[];
+  lastSelectedFrameId: string | null;
 }
 
 export interface RollExportInput {
@@ -83,6 +94,7 @@ export interface RollExportInput {
   folderName: string;
   framePaths: string[];
   config: RollExifConfig;
+  frameOverrides?: Record<string, FrameLensOverride>;
 }
 
 export interface BatchFileFailure {
@@ -505,4 +517,81 @@ export function formatFilmDescriptionPreview(
   if (filmPart) return filmPart;
   if (notePart) return notePart;
   return null;
+}
+
+export function getRollDefaultLensValues(
+  config: RollExifConfig
+): FrameLensOverride {
+  return {
+    lensMake: config.lensMake.value,
+    lensModel: config.lensModel.value,
+    focalLength:
+      config.focalLength.value != null ? String(config.focalLength.value) : "",
+    aperture: config.fNumber.value != null ? String(config.fNumber.value) : "",
+    shutterSpeed: config.exposureTime.value,
+  };
+}
+
+export function resolveEffectiveFrameLens(
+  config: RollExifConfig,
+  override?: FrameLensOverride | null
+): FrameLensOverride {
+  if (override) {
+    return { ...override };
+  }
+  return getRollDefaultLensValues(config);
+}
+
+export function formatLensOverridePill(
+  override: FrameLensOverride,
+  rollConfig: RollExifConfig
+): { shortLabel: string; fullTooltip: string } {
+  const namePart = [override.lensMake.trim(), override.lensModel.trim()]
+    .filter(Boolean)
+    .join(" ");
+  const opticsPart = [
+    override.focalLength.trim() ? `${override.focalLength.trim()}mm` : "",
+    override.aperture.trim() ? `f/${override.aperture.trim()}` : "",
+    override.shutterSpeed.trim() ? `${override.shutterSpeed.trim()}s` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const fullTooltip =
+    [namePart, opticsPart].filter(Boolean).join(" · ") || "Custom Lens Override";
+
+  const fl = override.focalLength.trim();
+  const ap = override.aperture.trim();
+  const sh = override.shutterSpeed.trim();
+  const md = override.lensModel.trim();
+
+  const rollFl =
+    rollConfig.focalLength.value != null
+      ? String(rollConfig.focalLength.value)
+      : "";
+  const rollAp =
+    rollConfig.fNumber.value != null ? String(rollConfig.fNumber.value) : "";
+  const rollSh = rollConfig.exposureTime.value.trim();
+
+  let shortLabel = "";
+  if (fl && fl !== rollFl) {
+    shortLabel = `${fl}mm`;
+  } else if (fl && md && md !== rollConfig.lensModel.value.trim()) {
+    shortLabel = `${fl}mm`;
+  } else if (ap && ap !== rollAp) {
+    shortLabel = fl ? `${fl}mm f/${ap}` : `f/${ap}`;
+  } else if (sh && sh !== rollSh) {
+    shortLabel = `${sh}s`;
+  } else if (fl) {
+    shortLabel = `${fl}mm`;
+  } else if (md) {
+    shortLabel = md.length > 14 ? `${md.slice(0, 13)}…` : md;
+  } else if (ap) {
+    shortLabel = `f/${ap}`;
+  } else if (sh) {
+    shortLabel = `${sh}s`;
+  } else {
+    shortLabel = "Override";
+  }
+
+  return { shortLabel, fullTooltip };
 }

@@ -24,7 +24,7 @@ import {
 
 const BROWSER_PRESETS_KEY = "perfs_film_presets_v1";
 const LAST_OUTPUT_DIR_KEY = "perfs_last_output_dir_v1";
-const BROWSER_CATALOG_CACHE_KEY = "perfs_gear_catalog_cache_v1";
+const BROWSER_CATALOG_CACHE_KEY = "perfs_gear_catalog_cache_v2";
 const BROWSER_CUSTOM_GEAR_KEY = "perfs_custom_gear_v1";
 
 interface BrowserCustomGearStore {
@@ -256,17 +256,63 @@ export async function getAppMetadataCommand(): Promise<AppMetadata> {
   return invoke<AppMetadata>("get_app_metadata");
 }
 
+function mergeBrowserSeedAndCache(
+  seed: GearCatalog,
+  cached: GearCatalog
+): GearCatalog {
+  const cameras = [...seed.cameras];
+  for (const cam of cached.cameras ?? []) {
+    const exists = cameras.some(
+      (c) =>
+        c.make.trim().toLowerCase() === cam.make.trim().toLowerCase() &&
+        c.model.trim().toLowerCase() === cam.model.trim().toLowerCase()
+    );
+    if (!exists) cameras.push(cam);
+  }
+
+  const lenses = [...seed.lenses];
+  for (const lens of cached.lenses ?? []) {
+    const exists = lenses.some(
+      (l) =>
+        l.make.trim().toLowerCase() === lens.make.trim().toLowerCase() &&
+        l.model.trim().toLowerCase() === lens.model.trim().toLowerCase()
+    );
+    if (!exists) lenses.push(lens);
+  }
+
+  const films = [...seed.films];
+  for (const film of cached.films ?? []) {
+    const exists = films.some(
+      (f) => f.name.trim().toLowerCase() === film.name.trim().toLowerCase()
+    );
+    if (!exists) films.push(film);
+  }
+
+  return {
+    version: seed.version,
+    lastSyncedAt: cached.lastSyncedAt ?? seed.lastSyncedAt,
+    cameras,
+    lenses,
+    films,
+  };
+}
+
 export async function loadGearCatalogCommand(): Promise<GearCatalog> {
   if (!isTauri()) {
+    const seed = getBundledDefaultCatalog();
     const cached = localStorage.getItem(BROWSER_CATALOG_CACHE_KEY);
     if (cached) {
       try {
-        return overlayBrowserCustomGear(JSON.parse(cached) as GearCatalog);
+        const merged = mergeBrowserSeedAndCache(
+          seed,
+          JSON.parse(cached) as GearCatalog
+        );
+        return overlayBrowserCustomGear(merged);
       } catch {
         // Fall through to bundled default
       }
     }
-    return overlayBrowserCustomGear(getBundledDefaultCatalog());
+    return overlayBrowserCustomGear(seed);
   }
   try {
     return await invoke<GearCatalog>("load_gear_catalog");

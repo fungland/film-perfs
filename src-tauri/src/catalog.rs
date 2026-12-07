@@ -30,8 +30,22 @@ const LENSFUN_DB_FILES: &[(&str, &str)] = &[
 pub struct CatalogCamera {
     pub make: String,
     pub model: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub format: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fixed_lens_model: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fixed_focal_length: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fixed_aperture: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fixed_shutter: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fixed_film: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fixed_iso: Option<u32>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -286,6 +300,10 @@ fn canonicalize_make(raw_make: &str) -> String {
         "Konica".to_string()
     } else if lower.contains("bronica") || lower.contains("zenza") {
         "Bronica".to_string()
+    } else if lower.contains("lomograph") {
+        "Lomography".to_string()
+    } else if lower.contains("agfa") {
+        "AgfaPhoto".to_string()
     } else {
         raw_make.trim().to_string()
     }
@@ -338,7 +356,7 @@ pub fn merge_catalogs(base: GearCatalog, incoming: GearCatalog) -> (GearCatalog,
     }
 
     let merged = GearCatalog {
-        version: 1,
+        version: 2,
         last_synced_at: incoming.last_synced_at.or(base.last_synced_at),
         cameras,
         lenses,
@@ -354,8 +372,29 @@ fn apply_custom_gear_overlay(mut catalog: GearCatalog, custom: CustomGearStore) 
             c.make.trim().eq_ignore_ascii_case(cam.make.trim())
                 && c.model.trim().eq_ignore_ascii_case(cam.model.trim())
         }) {
+            if cam.group.is_some() {
+                existing.group = cam.group;
+            }
             if cam.format.is_some() {
                 existing.format = cam.format;
+            }
+            if cam.fixed_lens_model.is_some() {
+                existing.fixed_lens_model = cam.fixed_lens_model;
+            }
+            if cam.fixed_focal_length.is_some() {
+                existing.fixed_focal_length = cam.fixed_focal_length;
+            }
+            if cam.fixed_aperture.is_some() {
+                existing.fixed_aperture = cam.fixed_aperture;
+            }
+            if cam.fixed_shutter.is_some() {
+                existing.fixed_shutter = cam.fixed_shutter;
+            }
+            if cam.fixed_film.is_some() {
+                existing.fixed_film = cam.fixed_film;
+            }
+            if cam.fixed_iso.is_some() {
+                existing.fixed_iso = cam.fixed_iso;
             }
         } else {
             catalog.cameras.push(cam);
@@ -463,7 +502,14 @@ pub fn add_custom_gear_to_dir(
                 store.cameras.push(CatalogCamera {
                     make: clean_make,
                     model: clean_model.to_string(),
+                    group: None,
                     format: Some("Custom".to_string()),
+                    fixed_lens_model: None,
+                    fixed_focal_length: None,
+                    fixed_aperture: None,
+                    fixed_shutter: None,
+                    fixed_film: None,
+                    fixed_iso: None,
                 });
             }
         }
@@ -575,26 +621,92 @@ struct SparqlValue {
     value: String,
 }
 
-async fn fetch_wikidata_film_cameras(client: &Client) -> Result<Vec<CatalogCamera>, String> {
-    // Query instances/subclasses of film camera (wd:Q313600) while strictly excluding
-    // digital camera (wd:Q62927), DSLR (wd:Q196251), mirrorless digital (wd:Q1377011), and camera phones.
-    let sparql = r#"
-SELECT DISTINCT ?makeLabel ?itemLabel WHERE {
-  ?item wdt:P31/wdt:P279* wd:Q313600 ;
+pub const WIKIDATA_CAMERA_SPARQL_QUERY: &str = r#"
+SELECT DISTINCT ?makeLabel ?itemLabel ?isDisposable WHERE {
+  VALUES ?camClass { wd:Q313600 wd:Q1228945 }
+  ?item wdt:P31/wdt:P279* ?camClass ;
         wdt:P176 ?make .
+  BIND(EXISTS { ?item wdt:P31/wdt:P279* wd:Q1228945 } AS ?isDisposable)
   FILTER NOT EXISTS { ?item wdt:P31/wdt:P279* wd:Q62927 }
   FILTER NOT EXISTS { ?item wdt:P31/wdt:P279* wd:Q196251 }
   FILTER NOT EXISTS { ?item wdt:P31/wdt:P279* wd:Q1377011 }
   FILTER NOT EXISTS { ?item wdt:P31/wdt:P279* wd:Q20888659 }
   SERVICE wikibase:label { bd:serviceParam wikibase:language "en". }
 }
-LIMIT 350
+LIMIT 400
 "#;
 
+fn parse_wikidata_camera_bindings(
+    bindings: Vec<HashMap<String, SparqlValue>>,
+) -> Vec<CatalogCamera> {
+    let mut out: Vec<CatalogCamera> = Vec::new();
+    let mut seen_idx: HashMap<(String, String), usize> = HashMap::new();
+
+    for row in bindings {
+        let Some(raw_make) = row.get("makeLabel").map(|v| v.value.as_str()) else {
+            continue;
+        };
+        let Some(raw_model) = row.get("itemLabel").map(|v| v.value.as_str()) else {
+            continue;
+        };
+        let is_disposable = row
+            .get("isDisposable")
+            .map(|v| v.value.eq_ignore_ascii_case("true") || v.value == "1")
+            .unwrap_or(false);
+
+        let make = canonicalize_make(raw_make);
+        let model = strip_redundant_make_prefix(&make, raw_model);
+        if !is_strictly_film_camera(&make, &model) {
+            continue;
+        }
+
+        let key = (normalize_key(&make), normalize_key(&model));
+        if key.0.is_empty() || key.1.is_empty() {
+            continue;
+        }
+
+        if let Some(&idx) = seen_idx.get(&key) {
+            if is_disposable && out[idx].format.is_none() {
+                out[idx].group = Some("Disposable Cameras".to_string());
+                out[idx].format = Some("Disposable".to_string());
+            }
+            continue;
+        }
+
+        seen_idx.insert(key, out.len());
+        out.push(CatalogCamera {
+            make,
+            model,
+            group: if is_disposable {
+                Some("Disposable Cameras".to_string())
+            } else {
+                None
+            },
+            format: if is_disposable {
+                Some("Disposable".to_string())
+            } else {
+                None
+            },
+            fixed_lens_model: None,
+            fixed_focal_length: None,
+            fixed_aperture: None,
+            fixed_shutter: None,
+            fixed_film: None,
+            fixed_iso: None,
+        });
+    }
+
+    out
+}
+
+async fn fetch_wikidata_film_cameras(client: &Client) -> Result<Vec<CatalogCamera>, String> {
+    // Query instances/subclasses of both standard film cameras (wd:Q313600) and disposable
+    // cameras (wd:Q1228945), while strictly excluding digital camera (wd:Q62927), DSLR
+    // (wd:Q196251), mirrorless digital (wd:Q1377011), and camera phones (wd:Q20888659).
     let resp = client
         .get(WIKIDATA_SPARQL_URL)
         .header("Accept", "application/sparql-results+json")
-        .query(&[("format", "json"), ("query", sparql)])
+        .query(&[("format", "json"), ("query", WIKIDATA_CAMERA_SPARQL_QUERY)])
         .send()
         .await
         .map_err(|e| format!("Wikidata camera request failed: {e}"))?;
@@ -608,26 +720,7 @@ LIMIT 350
         .await
         .map_err(|e| format!("Failed to parse Wikidata camera JSON: {e}"))?;
 
-    let mut out = Vec::new();
-    for row in parsed.results.bindings {
-        let Some(raw_make) = row.get("makeLabel").map(|v| v.value.as_str()) else {
-            continue;
-        };
-        let Some(raw_model) = row.get("itemLabel").map(|v| v.value.as_str()) else {
-            continue;
-        };
-        let make = canonicalize_make(raw_make);
-        let model = strip_redundant_make_prefix(&make, raw_model);
-        if is_strictly_film_camera(&make, &model) {
-            out.push(CatalogCamera {
-                make,
-                model,
-                format: None,
-            });
-        }
-    }
-
-    Ok(out)
+    Ok(parse_wikidata_camera_bindings(parsed.results.bindings))
 }
 
 fn infer_iso_from_film_name(name: &str) -> Option<u32> {
@@ -1007,19 +1100,40 @@ mod tests {
                 CatalogCamera {
                     make: "leica".to_string(),
                     model: "M6".to_string(),
+                    group: None,
                     format: None,
+                    fixed_lens_model: None,
+                    fixed_focal_length: None,
+                    fixed_aperture: None,
+                    fixed_shutter: None,
+                    fixed_film: None,
+                    fixed_iso: None,
                 },
                 // Brand new film camera
                 CatalogCamera {
                     make: "Nikon".to_string(),
                     model: "Nikkormat FTN".to_string(),
+                    group: None,
                     format: Some("35mm".to_string()),
+                    fixed_lens_model: None,
+                    fixed_focal_length: None,
+                    fixed_aperture: None,
+                    fixed_shutter: None,
+                    fixed_film: None,
+                    fixed_iso: None,
                 },
                 // Digital camera should be filtered out
                 CatalogCamera {
                     make: "Canon".to_string(),
                     model: "EOS R5".to_string(),
+                    group: None,
                     format: None,
+                    fixed_lens_model: None,
+                    fixed_focal_length: None,
+                    fixed_aperture: None,
+                    fixed_shutter: None,
+                    fixed_film: None,
+                    fixed_iso: None,
                 },
             ],
             lenses: Vec::new(),
@@ -1125,5 +1239,88 @@ mod tests {
             .films
             .iter()
             .any(|f| f.brand == "Custom" && f.name == "Bulk Vision3 250D" && f.iso == 250));
+    }
+
+    #[test]
+    fn test_disposable_cameras_in_seed_and_sparql_dedup() {
+        assert!(WIKIDATA_CAMERA_SPARQL_QUERY.contains("wd:Q313600"));
+        assert!(WIKIDATA_CAMERA_SPARQL_QUERY.contains("wd:Q1228945"));
+
+        let seed = bundled_catalog();
+        let quicksnap = seed
+            .cameras
+            .iter()
+            .find(|c| c.make == "Fujifilm" && c.model == "QuickSnap Flash 400")
+            .expect("QuickSnap Flash 400 must exist in bundled seed");
+        assert_eq!(quicksnap.group.as_deref(), Some("Disposable Cameras"));
+        assert_eq!(quicksnap.format.as_deref(), Some("Disposable"));
+        assert_eq!(quicksnap.fixed_lens_model.as_deref(), Some("32mm f/10 Fixed"));
+        assert_eq!(quicksnap.fixed_focal_length, Some(32.0));
+        assert_eq!(quicksnap.fixed_aperture, Some(10.0));
+        assert_eq!(quicksnap.fixed_shutter.as_deref(), Some("1/140"));
+        assert_eq!(
+            quicksnap.fixed_film.as_deref(),
+            Some("Fujifilm Superia X-TRA 400")
+        );
+        assert_eq!(quicksnap.fixed_iso, Some(400));
+
+        let funsaver = seed
+            .cameras
+            .iter()
+            .find(|c| c.make == "Kodak" && c.model == "FunSaver")
+            .expect("Kodak FunSaver must exist in bundled seed");
+        assert_eq!(funsaver.fixed_focal_length, Some(30.0));
+        assert_eq!(funsaver.fixed_aperture, Some(10.0));
+        assert_eq!(funsaver.fixed_shutter.as_deref(), Some("1/100"));
+        assert_eq!(funsaver.fixed_film.as_deref(), Some("Kodak Gold 800"));
+        assert_eq!(funsaver.fixed_iso, Some(800));
+
+        // Simulate Wikidata bindings where an item appears twice (once without disposable flag, once with)
+        let mut row1 = HashMap::new();
+        row1.insert(
+            "makeLabel".to_string(),
+            SparqlValue {
+                value: "Eastman Kodak".to_string(),
+            },
+        );
+        row1.insert(
+            "itemLabel".to_string(),
+            SparqlValue {
+                value: "Kodak Water & Sport".to_string(),
+            },
+        );
+        row1.insert(
+            "isDisposable".to_string(),
+            SparqlValue {
+                value: "false".to_string(),
+            },
+        );
+
+        let mut row2 = HashMap::new();
+        row2.insert(
+            "makeLabel".to_string(),
+            SparqlValue {
+                value: "Kodak".to_string(),
+            },
+        );
+        row2.insert(
+            "itemLabel".to_string(),
+            SparqlValue {
+                value: "Water & Sport".to_string(),
+            },
+        );
+        row2.insert(
+            "isDisposable".to_string(),
+            SparqlValue {
+                value: "true".to_string(),
+            },
+        );
+
+        let parsed = parse_wikidata_camera_bindings(vec![row1, row2]);
+        assert_eq!(parsed.len(), 1);
+        assert_eq!(parsed[0].make, "Kodak");
+        assert_eq!(parsed[0].model, "Water & Sport");
+        assert_eq!(parsed[0].group.as_deref(), Some("Disposable Cameras"));
+        assert_eq!(parsed[0].format.as_deref(), Some("Disposable"));
     }
 }

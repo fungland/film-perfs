@@ -64,7 +64,9 @@
     "perFrameToggle": "+1m / frame",
     "perFrameTooltip": "Auto-increment +1 minute per frame by filename order",
     "customGroup": "Custom",
-    "customBrandSuffix": "{{brand}} · Custom"
+    "customBrandSuffix": "{{brand}} · Custom",
+    "disposableGroup": "Disposable Cameras",
+    "disposableBadge": "Disposable"
   },
   "combobox": {
     "saveToCatalog": "Save",
@@ -75,7 +77,9 @@
     "keepCustomText": "Use",
     "customFallback": "Custom",
     "pressEnter": "↵",
-    "toggleSuggestions": "Toggle {{label}}"
+    "toggleSuggestions": "Toggle {{label}}",
+    "pinnedBrandBadge": "Pinned",
+    "clearValue": "Clear {{label}}"
   },
   "exportBar": {
     "chooseFolder": "Choose Export Folder…",

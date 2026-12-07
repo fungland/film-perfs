@@ -64,7 +64,9 @@
     "perFrameToggle": "+1m / コマ",
     "perFrameTooltip": "ファイル名順で1枚ごとに +1分 自動加算",
     "customGroup": "カスタム",
-    "customBrandSuffix": "{{brand}} · カスタム"
+    "customBrandSuffix": "{{brand}} · カスタム",
+    "disposableGroup": "レンズ付きフィルム",
+    "disposableBadge": "レンズ付きフィルム"
   },
   "combobox": {
     "saveToCatalog": "保存",
@@ -75,7 +77,9 @@
     "keepCustomText": "使用",
     "customFallback": "カスタム",
     "pressEnter": "↵",
-    "toggleSuggestions": "{{label}} を開閉"
+    "toggleSuggestions": "{{label}} を開閉",
+    "pinnedBrandBadge": "優先",
+    "clearValue": "{{label}}をクリア"
   },
   "exportBar": {
     "chooseFolder": "出力先を選択…",

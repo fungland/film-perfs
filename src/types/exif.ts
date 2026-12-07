@@ -128,7 +128,14 @@ export interface AppMetadata {
 export interface CatalogCamera {
   make: string;
   model: string;
+  group?: string | null;
   format?: string | null;
+  fixedLensModel?: string | null;
+  fixedFocalLength?: number | null;
+  fixedAperture?: number | null;
+  fixedShutter?: string | null;
+  fixedFilm?: string | null;
+  fixedIso?: number | null;
 }
 
 export interface CatalogLens {

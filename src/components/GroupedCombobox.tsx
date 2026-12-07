@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronDown, Plus } from "lucide-react";
+import { Check, ChevronDown, Pin, Plus, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 export interface ComboboxOption<TMeta = unknown> {
@@ -13,6 +13,7 @@ export interface ComboboxOption<TMeta = unknown> {
 
 export interface ComboboxGroup<TMeta = unknown> {
   label: string;
+  pinned?: boolean;
   options: ComboboxOption<TMeta>[];
 }
 
@@ -22,6 +23,10 @@ interface GroupedComboboxProps<TMeta = unknown> {
   value: string;
   groups: ComboboxGroup<TMeta>[];
   testId?: string;
+  containerClassName?: string;
+  dropdownClassName?: string;
+  allowClear?: boolean;
+  showCatalogStatus?: boolean;
   isInCatalog?: boolean;
   onSaveToCatalog?: () => void;
   onInputChange: (rawValue: string) => void;
@@ -34,6 +39,10 @@ export function GroupedCombobox<TMeta = unknown>({
   value,
   groups,
   testId,
+  containerClassName = "flex-1 min-w-0",
+  dropdownClassName = "left-0 right-0",
+  allowClear = false,
+  showCatalogStatus = true,
   isInCatalog = false,
   onSaveToCatalog,
   onInputChange,
@@ -49,8 +58,13 @@ export function GroupedCombobox<TMeta = unknown>({
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const hasValue = value.trim().length > 0;
-  const showSaveButton = Boolean(hasValue && !isInCatalog && onSaveToCatalog);
-  const showInCatalogCheck = Boolean(hasValue && isInCatalog);
+  const showSaveButton = Boolean(
+    showCatalogStatus && hasValue && !isInCatalog && onSaveToCatalog
+  );
+  const showInCatalogCheck = Boolean(
+    showCatalogStatus && hasValue && isInCatalog
+  );
+  const showClearButton = Boolean(allowClear && hasValue);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -60,6 +74,7 @@ export function GroupedCombobox<TMeta = unknown>({
         !containerRef.current.contains(e.target as Node)
       ) {
         setIsOpen(false);
+        setFilterText("");
         setHighlightedIndex(-1);
       }
     };
@@ -82,7 +97,11 @@ export function GroupedCombobox<TMeta = unknown>({
         return tokens.every((tok) => haystack.includes(tok));
       });
       if (matched.length > 0) {
-        out.push({ label: grp.label, options: matched });
+        out.push({
+          label: grp.label,
+          pinned: grp.pinned,
+          options: matched,
+        });
       }
     }
     return out;
@@ -148,9 +167,17 @@ export function GroupedCombobox<TMeta = unknown>({
         if (highlightedIndex >= 0 && flatOptions[highlightedIndex]) {
           commitOption(flatOptions[highlightedIndex]);
         } else {
-          setIsOpen(false);
-          setFilterText("");
-          setHighlightedIndex(-1);
+          const exactIdx = flatOptions.findIndex(
+            (o) =>
+              o.value.trim().toLowerCase() === value.trim().toLowerCase()
+          );
+          if (exactIdx >= 0) {
+            commitOption(flatOptions[exactIdx]);
+          } else {
+            setIsOpen(false);
+            setFilterText("");
+            setHighlightedIndex(-1);
+          }
         }
       }
     } else if (e.key === "Escape") {
@@ -163,10 +190,16 @@ export function GroupedCombobox<TMeta = unknown>({
     }
   };
 
+  const paddingRightClass = showSaveButton
+    ? "pr-16"
+    : showClearButton || showInCatalogCheck
+    ? "pr-11"
+    : "pr-7";
+
   let runningFlatIdx = -1;
 
   return (
-    <div ref={containerRef} className="relative flex-1 min-w-0">
+    <div ref={containerRef} className={`relative ${containerClassName}`}>
       <div className="relative flex items-center">
         <input
           ref={inputRef}
@@ -188,12 +221,10 @@ export function GroupedCombobox<TMeta = unknown>({
             onInputChange(next);
             setFilterText(next);
             setIsOpen(true);
-            setHighlightedIndex(0);
+            setHighlightedIndex(-1);
           }}
           onKeyDown={handleKeyDown}
-          className={`w-full pl-2.5 ${
-            showSaveButton ? "pr-16" : "pr-11"
-          } py-1.5 rounded-lg text-xs border outline-none transition ${
+          className={`w-full pl-2.5 ${paddingRightClass} py-1.5 rounded-lg text-xs border outline-none transition ${
             hasValue
               ? "bg-white dark:bg-zinc-900 border-amber-500/60 dark:border-amber-500/50 text-zinc-900 dark:text-zinc-100"
               : "bg-zinc-50/90 dark:bg-zinc-900/60 border-zinc-200/90 dark:border-zinc-800 text-zinc-800 dark:text-zinc-200 placeholder-zinc-400 dark:placeholder-zinc-500 focus:border-amber-500/60"
@@ -230,6 +261,26 @@ export function GroupedCombobox<TMeta = unknown>({
             </span>
           )}
 
+          {showClearButton && (
+            <button
+              type="button"
+              tabIndex={-1}
+              data-testid={testId ? `${testId}-clear-btn` : undefined}
+              aria-label={t("combobox.clearValue", { label: ariaLabel })}
+              title={t("combobox.clearValue", { label: ariaLabel })}
+              onMouseDown={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onInputChange("");
+                setFilterText("");
+                setHighlightedIndex(-1);
+              }}
+              className="p-0.5 rounded text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 transition"
+            >
+              <X className="w-3 h-3" />
+            </button>
+          )}
+
           <button
             type="button"
             tabIndex={-1}
@@ -258,7 +309,7 @@ export function GroupedCombobox<TMeta = unknown>({
       {isOpen && (
         <div
           role="listbox"
-          className="absolute left-0 right-0 z-40 mt-1 max-h-60 overflow-y-auto rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-2xl py-1"
+          className={`absolute ${dropdownClassName} z-40 mt-1 max-h-60 overflow-y-auto rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-2xl py-1`}
         >
           {showSaveButton && (
             <button
@@ -301,11 +352,30 @@ export function GroupedCombobox<TMeta = unknown>({
               </span>
             </button>
           ) : (
-            filteredGroups.map((grp) => (
-              <div key={grp.label}>
-                <div className="sticky top-0 z-10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider bg-zinc-100/95 dark:bg-zinc-800/95 backdrop-blur text-zinc-500 dark:text-zinc-400 border-y border-zinc-200/60 dark:border-zinc-700/60 first:border-t-0">
-                  {grp.label}
-                </div>
+            filteredGroups.map((grp, grpIdx) => (
+              <div key={`${grp.label || "flat"}-${grpIdx}`}>
+                {grp.label && (
+                  <div
+                    data-pinned={grp.pinned ? "true" : undefined}
+                    className={`sticky top-0 z-10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider backdrop-blur border-y first:border-t-0 flex items-center justify-between gap-1.5 ${
+                      grp.pinned
+                        ? "bg-amber-50/95 dark:bg-amber-950/85 text-amber-800 dark:text-amber-300 border-amber-200/80 dark:border-amber-800/70"
+                        : "bg-zinc-100/95 dark:bg-zinc-800/95 text-zinc-500 dark:text-zinc-400 border-zinc-200/60 dark:border-zinc-700/60"
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-1 truncate">
+                      {grp.pinned && (
+                        <Pin className="w-2.5 h-2.5 text-amber-500 shrink-0" />
+                      )}
+                      <span className="truncate">{grp.label}</span>
+                    </span>
+                    {grp.pinned && (
+                      <span className="px-1.5 py-0.5 rounded text-[9px] font-mono uppercase tracking-normal bg-amber-500/15 text-amber-700 dark:text-amber-300 shrink-0">
+                        {t("combobox.pinnedBrandBadge")}
+                      </span>
+                    )}
+                  </div>
+                )}
                 {grp.options.map((opt) => {
                   runningFlatIdx += 1;
                   const idx = runningFlatIdx;

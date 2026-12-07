@@ -53,6 +53,53 @@ interface BatchInspectorProps {
   onDeletePreset: (presetId: string) => void;
 }
 
+function normalizeBrandToken(raw: string): string {
+  return raw
+    .trim()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
+function doesCameraMatchMake(cam: CatalogCamera, rawQuery: string): boolean {
+  const q = normalizeBrandToken(rawQuery);
+  if (!q) return false;
+  const makeNorm = normalizeBrandToken(cam.make);
+  if (makeNorm === q) return true;
+  if (q.length >= 3 && makeNorm.startsWith(q)) return true;
+  return false;
+}
+
+function doesLensMatchMake(lens: CatalogLens, rawQuery: string): boolean {
+  const q = normalizeBrandToken(rawQuery);
+  if (!q) return false;
+  const makeNorm = normalizeBrandToken(lens.make);
+  const groupNorm = normalizeBrandToken(lens.group || "");
+  const modelNorm = normalizeBrandToken(lens.model);
+
+  if (makeNorm === q || groupNorm === q) return true;
+  if (q === "super-takumar" || q === "takumar") {
+    return modelNorm.includes("takumar");
+  }
+  if (q === "helios") {
+    return makeNorm === "helios" || modelNorm.includes("helios");
+  }
+  if (q === "zeiss" || q === "carl zeiss") {
+    return makeNorm.includes("zeiss");
+  }
+  if (q.length >= 3) {
+    if (makeNorm.startsWith(q) || groupNorm.startsWith(q)) return true;
+    if (modelNorm.startsWith(`${q} `) || modelNorm.startsWith(`${q}-`)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function compareGroupLabelsAlpha(a: string, b: string): number {
+  return a.localeCompare(b, undefined, { sensitivity: "base" });
+}
+
 /**
  * Resolves the vertical Film Brand accent color bar for the Film Roll card:
  * - Kodak: warm amber/gold
@@ -163,6 +210,9 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
   }, [gearCatalog.lastSyncedAt, lastSyncResult, t]);
 
   const localizeGroupLabel = (rawGroup: string): string => {
+    if (rawGroup === "Disposable Cameras" || rawGroup === "Disposable") {
+      return t("inspector.disposableGroup");
+    }
     if (rawGroup === "Custom" || rawGroup === "Custom · Custom") {
       return t("inspector.customGroup");
     }
@@ -173,63 +223,258 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
     return rawGroup;
   };
 
-  const cameraGroups = useMemo<ComboboxGroup<CatalogCamera>[]>(() => {
-    const map = new Map<string, ComboboxGroup<CatalogCamera>>();
+  const cameraMakeGroups = useMemo<ComboboxGroup<string>[]>(() => {
+    const counts = new Map<string, { display: string; count: number }>();
     for (const cam of gearCatalog.cameras) {
-      const label = localizeGroupLabel(cam.make);
-      let grp = map.get(label);
+      const clean = cam.make.trim();
+      if (!clean) continue;
+      const key = normalizeBrandToken(clean);
+      const existing = counts.get(key);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        counts.set(key, { display: clean, count: 1 });
+      }
+    }
+
+    const sorted = Array.from(counts.values()).sort((a, b) => {
+      if (a.display === "Custom") return 1;
+      if (b.display === "Custom") return -1;
+      return compareGroupLabelsAlpha(a.display, b.display);
+    });
+
+    return [
+      {
+        label: "",
+        options: sorted.map(({ display, count }) => ({
+          id: `cam-make-${display}`,
+          label: localizeGroupLabel(display),
+          value: display,
+          badge: String(count),
+          searchKeywords: `${display} ${normalizeBrandToken(display)}`,
+          meta: display,
+        })),
+      },
+    ];
+  }, [gearCatalog.cameras, t]);
+
+  const lensMakeGroups = useMemo<ComboboxGroup<string>[]>(() => {
+    const entries = new Map<
+      string,
+      { display: string; count: number; mounts: Set<string> }
+    >();
+
+    const upsertEntry = (brand: string, mount?: string) => {
+      const clean = brand.trim();
+      if (!clean) return;
+      const key = normalizeBrandToken(clean);
+      let entry = entries.get(key);
+      if (!entry) {
+        entry = { display: clean, count: 0, mounts: new Set<string>() };
+        entries.set(key, entry);
+      }
+      entry.count += 1;
+      if (mount?.trim()) entry.mounts.add(mount.trim());
+    };
+
+    let takumarCount = 0;
+    let heliosCount = 0;
+
+    for (const lens of gearCatalog.lenses) {
+      upsertEntry(lens.make, lens.group);
+      const modelNorm = normalizeBrandToken(lens.model);
+      const makeNorm = normalizeBrandToken(lens.make);
+      if (modelNorm.includes("takumar") && makeNorm !== "super-takumar") {
+        takumarCount += 1;
+      }
+      if (modelNorm.includes("helios") && makeNorm !== "helios") {
+        heliosCount += 1;
+      }
+    }
+
+    if (takumarCount > 0 && !entries.has("super-takumar")) {
+      entries.set("super-takumar", {
+        display: "Super-Takumar",
+        count: takumarCount,
+        mounts: new Set(["M42 Screw Mount", "Asahi Pentax"]),
+      });
+    }
+    if (heliosCount > 0 && !entries.has("helios")) {
+      entries.set("helios", {
+        display: "Helios",
+        count: heliosCount,
+        mounts: new Set(["M42 Screw Mount", "KMZ"]),
+      });
+    }
+
+    const sorted = Array.from(entries.values()).sort((a, b) => {
+      if (a.display === "Custom") return 1;
+      if (b.display === "Custom") return -1;
+      return compareGroupLabelsAlpha(a.display, b.display);
+    });
+
+    return [
+      {
+        label: "",
+        options: sorted.map(({ display, count, mounts }) => ({
+          id: `lens-make-${display}`,
+          label: localizeGroupLabel(display),
+          value: display,
+          badge: String(count),
+          searchKeywords: `${display} ${normalizeBrandToken(
+            display
+          )} ${Array.from(mounts).join(" ")}`,
+          meta: display,
+        })),
+      },
+    ];
+  }, [gearCatalog.lenses, t]);
+
+  const cameraGroups = useMemo<ComboboxGroup<CatalogCamera>[]>(() => {
+    const activeMakeRaw = config.make.value.trim();
+    const buildCameraOption = (cam: CatalogCamera, showMakePrefix: boolean) => {
+      const rawGroup = cam.group || cam.make;
+      const isDisposableGroup =
+        rawGroup === "Disposable Cameras" || cam.format === "Disposable";
+      const optionLabel = showMakePrefix
+        ? `${cam.make} ${cam.model}`
+        : cam.model;
+      const badge =
+        cam.format === "Disposable"
+          ? t("inspector.disposableBadge")
+          : cam.format === "Custom"
+          ? t("inspector.customGroup")
+          : cam.format ?? undefined;
+      const isUtsurundesu =
+        cam.model.includes("Simple Ace") || cam.model.includes("寫ルンです");
+      const disposableKeywords = isDisposableGroup
+        ? `disposable single use single-use 即棄相機 一次性相機 レンズ付きフィルム ${
+            isUtsurundesu ? "写ルンです 寫ルンです utsurundesu " : ""
+          }${cam.fixedFilm ?? ""} ${cam.fixedLensModel ?? ""}`
+        : "";
+
+      return {
+        id: `cam-${rawGroup}-${cam.make}-${cam.model}`,
+        label: optionLabel,
+        value: cam.model,
+        badge,
+        searchKeywords: `${cam.make} ${normalizeBrandToken(cam.make)} ${
+          cam.model
+        } ${disposableKeywords}`,
+        meta: cam,
+      };
+    };
+
+    const pinnedOptions: ComboboxGroup<CatalogCamera>["options"] = [];
+    let pinnedTitle = activeMakeRaw;
+    const remainingMap = new Map<string, ComboboxGroup<CatalogCamera>>();
+
+    for (const cam of gearCatalog.cameras) {
+      if (activeMakeRaw && doesCameraMatchMake(cam, activeMakeRaw)) {
+        if (
+          normalizeBrandToken(cam.make) === normalizeBrandToken(activeMakeRaw)
+        ) {
+          pinnedTitle = cam.make;
+        }
+        pinnedOptions.push(buildCameraOption(cam, false));
+        continue;
+      }
+
+      const rawGroup = cam.group || cam.make;
+      const isDisposableGroup =
+        rawGroup === "Disposable Cameras" || cam.format === "Disposable";
+      const label = localizeGroupLabel(rawGroup);
+      let grp = remainingMap.get(label);
       if (!grp) {
         grp = { label, options: [] };
-        map.set(label, grp);
+        remainingMap.set(label, grp);
       }
-      grp.options.push({
-        id: `cam-${cam.make}-${cam.model}`,
-        label: cam.model,
-        value: cam.model,
-        badge:
-          cam.format === "Custom"
-            ? t("inspector.customGroup")
-            : cam.format ?? undefined,
-        searchKeywords: `${cam.make} ${cam.model}`,
-        meta: cam,
-      });
+      grp.options.push(buildCameraOption(cam, isDisposableGroup));
     }
-    const groups = Array.from(map.values());
-    const activeMake = config.make.value.trim().toLowerCase();
-    if (activeMake) {
-      groups.sort((a, b) => {
-        const aMatch = a.label.toLowerCase() === activeMake ? -1 : 0;
-        const bMatch = b.label.toLowerCase() === activeMake ? -1 : 0;
-        return aMatch - bMatch;
-      });
+
+    const sortedRemaining = Array.from(remainingMap.values()).sort((a, b) =>
+      compareGroupLabelsAlpha(a.label, b.label)
+    );
+
+    if (pinnedOptions.length > 0) {
+      return [
+        {
+          label: localizeGroupLabel(pinnedTitle),
+          pinned: true,
+          options: pinnedOptions,
+        },
+        ...sortedRemaining,
+      ];
     }
-    return groups;
+
+    return sortedRemaining;
   }, [gearCatalog.cameras, config.make.value, t]);
 
   const lensGroups = useMemo<ComboboxGroup<CatalogLens>[]>(() => {
-    const map = new Map<string, ComboboxGroup<CatalogLens>>();
-    for (const lens of gearCatalog.lenses) {
+    const activeLensMakeRaw = config.lensMake.value.trim();
+
+    const buildLensOption = (lens: CatalogLens) => {
       const rawGroup = lens.group || lens.make;
-      const groupName = localizeGroupLabel(rawGroup);
-      let grp = map.get(groupName);
-      if (!grp) {
-        grp = { label: groupName, options: [] };
-        map.set(groupName, grp);
-      }
       const badgeParts: string[] = [];
       if (lens.focalLength != null) badgeParts.push(`${lens.focalLength}mm`);
       if (lens.maxAperture != null) badgeParts.push(`f/${lens.maxAperture}`);
-      grp.options.push({
+      return {
         id: `lens-${rawGroup}-${lens.make}-${lens.model}`,
         label: lens.model,
         value: lens.model,
         badge: badgeParts.join(" ") || localizeGroupLabel(lens.make),
-        searchKeywords: `${lens.make} ${rawGroup} ${lens.model}`,
+        searchKeywords: `${lens.make} ${normalizeBrandToken(
+          lens.make
+        )} ${rawGroup} ${lens.model}`,
         meta: lens,
-      });
+      };
+    };
+
+    const pinnedOptions: ComboboxGroup<CatalogLens>["options"] = [];
+    let pinnedTitle = activeLensMakeRaw;
+    const knownMakeMatch = lensMakeGroups[0]?.options.find(
+      (o) =>
+        normalizeBrandToken(o.value) === normalizeBrandToken(activeLensMakeRaw)
+    );
+    if (knownMakeMatch) {
+      pinnedTitle = knownMakeMatch.value;
     }
-    return Array.from(map.values());
-  }, [gearCatalog.lenses, t]);
+
+    const remainingMap = new Map<string, ComboboxGroup<CatalogLens>>();
+
+    for (const lens of gearCatalog.lenses) {
+      if (activeLensMakeRaw && doesLensMatchMake(lens, activeLensMakeRaw)) {
+        pinnedOptions.push(buildLensOption(lens));
+        continue;
+      }
+
+      const rawGroup = lens.group || lens.make;
+      const groupName = localizeGroupLabel(rawGroup);
+      let grp = remainingMap.get(groupName);
+      if (!grp) {
+        grp = { label: groupName, options: [] };
+        remainingMap.set(groupName, grp);
+      }
+      grp.options.push(buildLensOption(lens));
+    }
+
+    const sortedRemaining = Array.from(remainingMap.values()).sort((a, b) =>
+      compareGroupLabelsAlpha(a.label, b.label)
+    );
+
+    if (pinnedOptions.length > 0) {
+      return [
+        {
+          label: localizeGroupLabel(pinnedTitle),
+          pinned: true,
+          options: pinnedOptions,
+        },
+        ...sortedRemaining,
+      ];
+    }
+
+    return sortedRemaining;
+  }, [gearCatalog.lenses, config.lensMake.value, lensMakeGroups, t]);
 
   const filmGroups = useMemo<ComboboxGroup<CatalogFilm>[]>(() => {
     const map = new Map<string, ComboboxGroup<CatalogFilm>>();
@@ -288,13 +533,48 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
   };
 
   const handleSelectCameraOption = (cam: CatalogCamera) => {
-    const shouldFillMake = !config.make.value.trim();
+    const currentMake = config.make.value.trim();
+    const isCurrentKnownCatalogMake = cameraMakeGroups[0]?.options.some(
+      (o) => normalizeBrandToken(o.value) === normalizeBrandToken(currentMake)
+    );
+    const shouldUpdateMake =
+      !currentMake ||
+      Boolean(cam.fixedLensModel) ||
+      (isCurrentKnownCatalogMake && !doesCameraMatchMake(cam, currentMake));
+
+    const nextMake =
+      shouldUpdateMake && cam.make.trim()
+        ? { enabled: true, value: cam.make }
+        : config.make;
+
     onChangeConfig({
       ...config,
-      make: shouldFillMake
-        ? { enabled: true, value: cam.make }
-        : config.make,
+      make: nextMake,
       model: { enabled: true, value: cam.model },
+      lensMake: cam.fixedLensModel
+        ? { enabled: true, value: cam.make }
+        : config.lensMake,
+      lensModel: cam.fixedLensModel
+        ? { enabled: true, value: cam.fixedLensModel }
+        : config.lensModel,
+      focalLength:
+        cam.fixedFocalLength != null
+          ? { enabled: true, value: cam.fixedFocalLength }
+          : config.focalLength,
+      fNumber:
+        cam.fixedAperture != null
+          ? { enabled: true, value: cam.fixedAperture }
+          : config.fNumber,
+      exposureTime: cam.fixedShutter
+        ? { enabled: true, value: cam.fixedShutter }
+        : config.exposureTime,
+      filmStock: cam.fixedFilm
+        ? { enabled: true, value: cam.fixedFilm }
+        : config.filmStock,
+      iso:
+        cam.fixedIso != null
+          ? { enabled: true, value: cam.fixedIso }
+          : config.iso,
     });
   };
 
@@ -304,9 +584,20 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
       lens.focalLength,
       lens.maxAperture
     );
+    const currentLensMake = config.lensMake.value.trim();
+    const isCurrentKnownLensMake = lensMakeGroups[0]?.options.some(
+      (o) =>
+        normalizeBrandToken(o.value) === normalizeBrandToken(currentLensMake)
+    );
+    const shouldUpdateLensMake =
+      !currentLensMake ||
+      (isCurrentKnownLensMake && !doesLensMatchMake(lens, currentLensMake));
+
     onChangeConfig({
       ...config,
-      lensMake: { enabled: true, value: lens.make },
+      lensMake: shouldUpdateLensMake
+        ? { enabled: true, value: lens.make }
+        : config.lensMake,
       lensModel: { enabled: true, value: lens.model },
       focalLength:
         focalLength != null
@@ -359,24 +650,36 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
   const isCameraInCatalog = useMemo(() => {
     const modelLower = config.model.value.trim().toLowerCase();
     if (!modelLower) return false;
-    const makeLower = config.make.value.trim().toLowerCase();
+    const makeNorm = normalizeBrandToken(config.make.value);
     return gearCatalog.cameras.some(
       (c) =>
         c.model.trim().toLowerCase() === modelLower &&
-        (!makeLower || c.make.trim().toLowerCase() === makeLower)
+        (!makeNorm || normalizeBrandToken(c.make) === makeNorm)
     );
   }, [gearCatalog.cameras, config.make.value, config.model.value]);
 
   const isLensInCatalog = useMemo(() => {
     const modelLower = config.lensModel.value.trim().toLowerCase();
     if (!modelLower) return false;
-    const makeLower = config.lensMake.value.trim().toLowerCase();
-    return gearCatalog.lenses.some(
+    const makeRaw = config.lensMake.value.trim();
+    const inLenses = gearCatalog.lenses.some(
       (l) =>
         l.model.trim().toLowerCase() === modelLower &&
-        (!makeLower || l.make.trim().toLowerCase() === makeLower)
+        (!makeRaw || doesLensMatchMake(l, makeRaw))
     );
-  }, [gearCatalog.lenses, config.lensMake.value, config.lensModel.value]);
+    if (inLenses) return true;
+    const makeLower = makeRaw.toLowerCase();
+    return gearCatalog.cameras.some(
+      (c) =>
+        c.fixedLensModel?.trim().toLowerCase() === modelLower &&
+        (!makeLower || c.make.trim().toLowerCase() === makeLower)
+    );
+  }, [
+    gearCatalog.lenses,
+    gearCatalog.cameras,
+    config.lensMake.value,
+    config.lensModel.value,
+  ]);
 
   const isFilmInCatalog = useMemo(() => {
     const filmLower = config.filmStock.value.trim().toLowerCase();
@@ -575,18 +878,18 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
           {/* Camera Row */}
           <div className="flex items-center gap-2">
             <Camera className="w-4 h-4 text-zinc-400 dark:text-zinc-500 shrink-0" />
-            <input
-              type="text"
-              data-testid="camera-make-input"
-              aria-label={t("inspector.makePlaceholder")}
-              value={config.make.value}
+            <GroupedCombobox<string>
+              ariaLabel={t("inspector.makePlaceholder")}
               placeholder={t("inspector.makePlaceholder")}
-              onChange={(e) => setStringField("make", e.target.value)}
-              className={`w-24 shrink-0 px-2.5 py-1.5 rounded-lg text-xs border outline-none transition ${
-                config.make.value.trim()
-                  ? "bg-white dark:bg-zinc-900 border-amber-500/60 dark:border-amber-500/50 text-zinc-900 dark:text-zinc-100"
-                  : "bg-zinc-50/90 dark:bg-zinc-900/60 border-zinc-200/90 dark:border-zinc-800 text-zinc-800 dark:text-zinc-200 placeholder-zinc-400 dark:placeholder-zinc-500 focus:border-amber-500/60"
-              }`}
+              testId="camera-make-input"
+              containerClassName="w-28 shrink-0"
+              dropdownClassName="left-0 w-48"
+              allowClear
+              showCatalogStatus={false}
+              value={config.make.value}
+              groups={cameraMakeGroups}
+              onInputChange={(v) => setStringField("make", v)}
+              onSelectOption={(opt) => setStringField("make", opt.value)}
             />
             <GroupedCombobox<CatalogCamera>
               ariaLabel={t("inspector.cameraModelPlaceholder")}
@@ -614,18 +917,18 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
           {/* Lens Row */}
           <div className="flex items-center gap-2">
             <Aperture className="w-4 h-4 text-zinc-400 dark:text-zinc-500 shrink-0" />
-            <input
-              type="text"
-              data-testid="lens-make-input"
-              aria-label={t("inspector.lensMakePlaceholder")}
-              value={config.lensMake.value}
+            <GroupedCombobox<string>
+              ariaLabel={t("inspector.lensMakePlaceholder")}
               placeholder={t("inspector.lensMakePlaceholder")}
-              onChange={(e) => setStringField("lensMake", e.target.value)}
-              className={`w-24 shrink-0 px-2.5 py-1.5 rounded-lg text-xs border outline-none transition ${
-                config.lensMake.value.trim()
-                  ? "bg-white dark:bg-zinc-900 border-amber-500/60 dark:border-amber-500/50 text-zinc-900 dark:text-zinc-100"
-                  : "bg-zinc-50/90 dark:bg-zinc-900/60 border-zinc-200/90 dark:border-zinc-800 text-zinc-800 dark:text-zinc-200 placeholder-zinc-400 dark:placeholder-zinc-500 focus:border-amber-500/60"
-              }`}
+              testId="lens-make-input"
+              containerClassName="w-28 shrink-0"
+              dropdownClassName="left-0 w-48"
+              allowClear
+              showCatalogStatus={false}
+              value={config.lensMake.value}
+              groups={lensMakeGroups}
+              onInputChange={(v) => setStringField("lensMake", v)}
+              onSelectOption={(opt) => setStringField("lensMake", opt.value)}
             />
             <GroupedCombobox<CatalogLens>
               ariaLabel={t("inspector.lensModelPlaceholder")}

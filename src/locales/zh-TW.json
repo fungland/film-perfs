@@ -64,7 +64,9 @@
     "perFrameToggle": "+1m / 張",
     "perFrameTooltip": "依檔名排序每張照片自動遞增 +1 分鐘",
     "customGroup": "自訂器材",
-    "customBrandSuffix": "{{brand}} · 自訂"
+    "customBrandSuffix": "{{brand}} · 自訂",
+    "disposableGroup": "一次性相機",
+    "disposableBadge": "一次性相機"
   },
   "combobox": {
     "saveToCatalog": "儲存",
@@ -75,7 +77,9 @@
     "keepCustomText": "使用",
     "customFallback": "自訂",
     "pressEnter": "↵",
-    "toggleSuggestions": "展開 {{label}}"
+    "toggleSuggestions": "展開 {{label}}",
+    "pinnedBrandBadge": "置頂",
+    "clearValue": "清除{{label}}"
   },
   "exportBar": {
     "chooseFolder": "選擇輸出資料夾…",

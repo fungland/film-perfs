@@ -1,4 +1,12 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { createPortal } from "react-dom";
 import { Check, ChevronDown, Pin, Plus, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -25,12 +33,22 @@ interface GroupedComboboxProps<TMeta = unknown> {
   testId?: string;
   containerClassName?: string;
   dropdownClassName?: string;
+  dropdownAlign?: "left" | "right";
+  dropdownWidthPx?: number;
   allowClear?: boolean;
   showCatalogStatus?: boolean;
   isInCatalog?: boolean;
   onSaveToCatalog?: () => void;
   onInputChange: (rawValue: string) => void;
   onSelectOption: (option: ComboboxOption<TMeta>) => void;
+}
+
+interface FloatingListboxStyle {
+  top?: number;
+  bottom?: number;
+  left: number;
+  width: number;
+  maxHeight: number;
 }
 
 export function GroupedCombobox<TMeta = unknown>({
@@ -40,7 +58,9 @@ export function GroupedCombobox<TMeta = unknown>({
   groups,
   testId,
   containerClassName = "flex-1 min-w-0",
-  dropdownClassName = "left-0 right-0",
+  dropdownClassName = "",
+  dropdownAlign = "left",
+  dropdownWidthPx,
   allowClear = false,
   showCatalogStatus = true,
   isInCatalog = false,
@@ -52,8 +72,11 @@ export function GroupedCombobox<TMeta = unknown>({
   const [isOpen, setIsOpen] = useState(false);
   const [filterText, setFilterText] = useState("");
   const [highlightedIndex, setHighlightedIndex] = useState<number>(-1);
+  const [floatingStyle, setFloatingStyle] =
+    useState<FloatingListboxStyle | null>(null);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const listboxRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
@@ -66,13 +89,75 @@ export function GroupedCombobox<TMeta = unknown>({
   );
   const showClearButton = Boolean(allowClear && hasValue);
 
+  const updateFloatingPosition = useCallback(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const margin = 12;
+
+    const targetWidth = Math.min(
+      Math.max(dropdownWidthPx ?? rect.width, rect.width),
+      Math.min(360, vw - margin * 2)
+    );
+
+    let left =
+      dropdownAlign === "right" ? rect.right - targetWidth : rect.left;
+    if (left + targetWidth > vw - margin) {
+      left = vw - targetWidth - margin;
+    }
+    if (left < margin) {
+      left = margin;
+    }
+
+    const spaceBelow = vh - rect.bottom - margin - 4;
+    const spaceAbove = rect.top - margin - 4;
+    const preferredMaxH = 256; // max-h-64
+
+    if (spaceBelow < 180 && spaceAbove > spaceBelow) {
+      setFloatingStyle({
+        bottom: vh - rect.top + 4,
+        left,
+        width: targetWidth,
+        maxHeight: Math.max(140, Math.min(preferredMaxH, spaceAbove)),
+      });
+    } else {
+      setFloatingStyle({
+        top: rect.bottom + 4,
+        left,
+        width: targetWidth,
+        maxHeight: Math.max(140, Math.min(preferredMaxH, spaceBelow)),
+      });
+    }
+  }, [dropdownAlign, dropdownWidthPx]);
+
+  useLayoutEffect(() => {
+    if (!isOpen) return;
+    updateFloatingPosition();
+
+    const handleScrollOrResize = (e: Event) => {
+      if (listboxRef.current && e.target === listboxRef.current) {
+        return;
+      }
+      updateFloatingPosition();
+    };
+
+    window.addEventListener("resize", handleScrollOrResize);
+    window.addEventListener("scroll", handleScrollOrResize, true);
+    return () => {
+      window.removeEventListener("resize", handleScrollOrResize);
+      window.removeEventListener("scroll", handleScrollOrResize, true);
+    };
+  }, [isOpen, updateFloatingPosition]);
+
   useEffect(() => {
     if (!isOpen) return;
     const handlePointerDown = (e: MouseEvent) => {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(e.target as Node)
-      ) {
+      const target = e.target as Node;
+      const insideTrigger = containerRef.current?.contains(target) ?? false;
+      const insideListbox = listboxRef.current?.contains(target) ?? false;
+      if (!insideTrigger && !insideListbox) {
         setIsOpen(false);
         setFilterText("");
         setHighlightedIndex(-1);
@@ -199,7 +284,10 @@ export function GroupedCombobox<TMeta = unknown>({
   let runningFlatIdx = -1;
 
   return (
-    <div ref={containerRef} className={`relative ${containerClassName}`}>
+    <div
+      ref={containerRef}
+      className={`relative ${isOpen ? "z-50" : ""} ${containerClassName}`}
+    >
       <div className="relative flex items-center">
         <input
           ref={inputRef}
@@ -306,11 +394,22 @@ export function GroupedCombobox<TMeta = unknown>({
         </div>
       </div>
 
-      {isOpen && (
-        <div
-          role="listbox"
-          className={`absolute ${dropdownClassName} z-40 mt-1 max-h-60 overflow-y-auto rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-2xl py-1`}
-        >
+      {isOpen &&
+        floatingStyle &&
+        createPortal(
+          <div
+            ref={listboxRef}
+            role="listbox"
+            data-testid={testId ? `${testId}-listbox` : undefined}
+            style={{
+              top: floatingStyle.top,
+              bottom: floatingStyle.bottom,
+              left: floatingStyle.left,
+              width: floatingStyle.width,
+              maxHeight: floatingStyle.maxHeight,
+            }}
+            className={`fixed z-50 max-h-64 overflow-y-auto rounded-xl border border-zinc-200 dark:border-zinc-700/90 ring-1 ring-black/5 dark:ring-white/10 bg-white dark:bg-zinc-900 shadow-2xl py-1 ${dropdownClassName}`}
+          >
           {showSaveButton && (
             <button
               type="button"
@@ -408,7 +507,7 @@ export function GroupedCombobox<TMeta = unknown>({
                     >
                       <span className="truncate">{opt.label}</span>
                       {opt.badge && (
-                        <span className="px-1.5 py-0.5 rounded text-[10px] font-mono tabular-nums bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 shrink-0">
+                        <span className="shrink-0 px-1.5 py-0.5 rounded text-[11px] leading-tight font-mono tabular-nums bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400">
                           {opt.badge}
                         </span>
                       )}
@@ -416,10 +515,11 @@ export function GroupedCombobox<TMeta = unknown>({
                   );
                 })}
               </div>
-            ))
-          )}
-        </div>
-      )}
+              ))
+            )}
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

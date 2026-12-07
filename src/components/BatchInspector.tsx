@@ -6,6 +6,7 @@ import {
   Calendar,
   Camera,
   Check,
+  ChevronDown,
   CopyCheck,
   FileUp,
   MapPinOff,
@@ -690,9 +691,13 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
   }, [gearCatalog.films, config.filmStock.value]);
 
   const filmAccentClass = resolveFilmAccentBarClass(config.filmStock.value);
+  const selectedPreset = useMemo(
+    () => presets.find((p) => p.id === selectedPresetId) ?? null,
+    [presets, selectedPresetId]
+  );
 
   return (
-    <aside className="w-[336px] lg:w-[356px] shrink-0 border-l border-zinc-200/80 dark:border-zinc-800/90 bg-white/95 dark:bg-zinc-950/90 flex flex-col min-h-0">
+    <aside className="w-[360px] lg:w-[376px] shrink-0 border-l border-zinc-200/80 dark:border-zinc-800/90 bg-white/95 dark:bg-zinc-950/90 flex flex-col min-h-0">
       <input
         ref={jsonFileInputRef}
         type="file"
@@ -709,14 +714,27 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
 
       {/* Minimalist Inspector Header: Preset Dropdown + Save + ••• Menu */}
       <div className="shrink-0 px-3.5 py-2.5 border-b border-zinc-200/80 dark:border-zinc-800/90 flex items-center gap-1.5">
-        <div className="relative flex-1 min-w-0 flex items-center">
-          <Bookmark className="w-3.5 h-3.5 text-amber-500 absolute left-2.5 pointer-events-none" />
+        <div
+          data-testid="preset-selector-trigger"
+          className="relative flex-1 min-w-0 flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-100/90 dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700 focus-within:border-amber-500/70 transition"
+        >
+          <Bookmark className="w-3.5 h-3.5 text-amber-500 shrink-0 pointer-events-none" />
+          <span
+            className={`flex-1 min-w-0 truncate pointer-events-none ${
+              selectedPreset
+                ? "text-zinc-900 dark:text-zinc-100"
+                : "text-zinc-600 dark:text-zinc-300"
+            }`}
+          >
+            {selectedPreset ? selectedPreset.name : t("inspector.presetPlaceholder")}
+          </span>
+          <ChevronDown className="w-3.5 h-3.5 text-zinc-400 dark:text-zinc-500 shrink-0 pointer-events-none" />
           <select
             aria-label={t("inspector.presetPlaceholder")}
             data-testid="preset-select"
             value={selectedPresetId}
             onChange={(e) => onSelectPreset(e.target.value)}
-            className="w-full pl-7 pr-2.5 py-1.5 rounded-lg text-xs font-medium bg-zinc-100/90 dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 text-zinc-800 dark:text-zinc-100 outline-none focus:border-amber-500/70 truncate"
+            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
           >
             <option value="">{t("inspector.presetPlaceholder")}</option>
             {presets.map((p) => (
@@ -883,7 +901,8 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
               placeholder={t("inspector.makePlaceholder")}
               testId="camera-make-input"
               containerClassName="w-28 shrink-0"
-              dropdownClassName="left-0 w-48"
+              dropdownAlign="left"
+              dropdownWidthPx={192}
               allowClear
               showCatalogStatus={false}
               value={config.make.value}
@@ -895,6 +914,9 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
               ariaLabel={t("inspector.cameraModelPlaceholder")}
               placeholder={t("inspector.cameraModelPlaceholder")}
               testId="camera-model-combobox"
+              dropdownAlign="right"
+              dropdownWidthPx={320}
+              dropdownClassName="w-[320px] max-w-[360px]"
               value={config.model.value}
               groups={cameraGroups}
               isInCatalog={isCameraInCatalog}
@@ -922,7 +944,8 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
               placeholder={t("inspector.lensMakePlaceholder")}
               testId="lens-make-input"
               containerClassName="w-28 shrink-0"
-              dropdownClassName="left-0 w-48"
+              dropdownAlign="left"
+              dropdownWidthPx={192}
               allowClear
               showCatalogStatus={false}
               value={config.lensMake.value}
@@ -934,6 +957,9 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
               ariaLabel={t("inspector.lensModelPlaceholder")}
               placeholder={t("inspector.lensModelPlaceholder")}
               testId="lens-model-combobox"
+              dropdownAlign="right"
+              dropdownWidthPx={320}
+              dropdownClassName="w-[320px] max-w-[360px]"
               value={config.lensModel.value}
               groups={lensGroups}
               isInCatalog={isLensInCatalog}
@@ -1008,10 +1034,10 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
         </div>
 
         {/* Card 2: Film Roll Card (Dynamic Brand Color Accent Bar + ISO Pill + +Note Toggle) */}
-        <div className="relative rounded-2xl border border-zinc-200/90 dark:border-zinc-800/90 bg-white dark:bg-zinc-900/55 p-3 pl-4 space-y-2 overflow-hidden">
+        <div className="relative rounded-2xl border border-zinc-200/90 dark:border-zinc-800/90 bg-white dark:bg-zinc-900/55 p-3 pl-4 space-y-2">
           <div
             aria-hidden="true"
-            className={`absolute left-0 top-0 bottom-0 w-1.5 transition-colors ${filmAccentClass}`}
+            className={`absolute left-0 top-0 bottom-0 w-1.5 rounded-l-2xl pointer-events-none transition-colors ${filmAccentClass}`}
           />
 
           <div className="flex items-center gap-2">
@@ -1023,6 +1049,9 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
               ariaLabel={t("inspector.filmStockPlaceholder")}
               placeholder={t("inspector.filmStockPlaceholder")}
               testId="film-stock-combobox"
+              dropdownAlign="left"
+              dropdownWidthPx={320}
+              dropdownClassName="w-[320px] max-w-[360px]"
               value={config.filmStock.value}
               groups={filmGroups}
               isInCatalog={isFilmInCatalog}

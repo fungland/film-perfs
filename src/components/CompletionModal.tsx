@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { RollExportSummary } from "../types/exif";
-import { FilmCanisterIcon } from "./FilmCanisterIcon";
+import { PerfsLogo } from "./PerfsLogo";
 
 interface CompletionModalProps {
   summary: RollExportSummary | null;
@@ -43,7 +43,7 @@ export const CompletionModal: React.FC<CompletionModalProps> = ({
         <div className="px-5 py-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between bg-emerald-50/70 dark:bg-emerald-950/30">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center">
-              <FilmCanisterIcon active configured size="md" />
+              <PerfsLogo size="sm" className="rounded-[5px] shadow-sm" />
             </div>
             <div>
               <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">

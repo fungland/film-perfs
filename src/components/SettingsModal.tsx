@@ -43,7 +43,7 @@ import {
   type ThemeMode,
   type TimeIncrementStepSeconds,
 } from "../types/exif";
-import { FilmCanisterIcon } from "./FilmCanisterIcon";
+import { PerfsLogo } from "./PerfsLogo";
 
 export type SettingsTabId = "general" | "export" | "catalog" | "about";
 
@@ -332,7 +332,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         {/* Top Title Bar */}
         <div className="shrink-0 h-11 px-4 border-b border-zinc-200/80 dark:border-zinc-800/90 bg-zinc-50/90 dark:bg-zinc-900/70 flex items-center justify-between">
           <div className="flex items-center gap-2 select-none">
-            <FilmCanisterIcon active size="sm" />
+            <PerfsLogo size="sm" className="w-[18px] h-[18px] shadow-sm" />
             <h2 className="text-xs font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
               {t("settings.title")}
             </h2>
@@ -870,9 +870,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
             {activeTab === "about" && (
               <div className="h-full flex flex-col items-center justify-center text-center py-4 space-y-4">
-                <div className="w-16 h-16 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shadow-sm">
-                  <FilmCanisterIcon active configured size="md" />
-                </div>
+                <PerfsLogo
+                  size="md"
+                  className="rounded-[11px] shadow-lg shadow-amber-950/35"
+                />
 
                 <div className="space-y-1">
                   <h3 className="text-lg font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">

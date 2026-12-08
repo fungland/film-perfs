@@ -8,6 +8,7 @@ import {
   Check,
   ChevronDown,
   CopyCheck,
+  Film,
   Layers,
   Lock,
   MapPinOff,
@@ -33,7 +34,6 @@ import {
   type RollExifConfig,
   type TimeIncrementStepSeconds,
 } from "../types/exif";
-import { FilmCanisterIcon } from "./FilmCanisterIcon";
 import { type ComboboxGroup, GroupedCombobox } from "./GroupedCombobox";
 
 interface BatchInspectorProps {
@@ -1160,9 +1160,12 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
           />
 
           <div className="flex items-center gap-2">
-            <FilmCanisterIcon
-              active={Boolean(config.filmStock.value.trim())}
-              size="sm"
+            <Film
+              className={`w-4 h-4 shrink-0 ${
+                config.filmStock.value.trim()
+                  ? "text-amber-500"
+                  : "text-zinc-400 dark:text-zinc-500"
+              }`}
             />
             <GroupedCombobox<CatalogFilm>
               ariaLabel={t("inspector.filmStockPlaceholder")}

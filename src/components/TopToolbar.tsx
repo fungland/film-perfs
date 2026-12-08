@@ -1,5 +1,5 @@
 import React from "react";
-import { ArrowUpCircle, Loader2, Plus, Settings, X } from "lucide-react";
+import { ArrowUpCircle, Film, Loader2, Plus, Settings, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
   type AppUpdateState,
@@ -7,7 +7,7 @@ import {
   type FilmRoll,
   isRollConfigured,
 } from "../types/exif";
-import { FilmCanisterIcon } from "./FilmCanisterIcon";
+import { PerfsLogo } from "./PerfsLogo";
 
 interface TopToolbarProps {
   rolls: FilmRoll[];
@@ -41,7 +41,7 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
       {/* Left: Minimalist Perfs Emblem + Inline Film Canister Tabs */}
       <div className="flex items-center gap-2.5 min-w-0 flex-1">
         <div className="flex items-center gap-2 shrink-0 select-none">
-          <FilmCanisterIcon active size="sm" />
+          <PerfsLogo size="sm" className="shadow-sm" />
           <span className="text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
             Perfs
           </span>
@@ -79,10 +79,14 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
                         : "bg-zinc-100/80 dark:bg-zinc-900/70 border-zinc-200/80 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 hover:bg-zinc-200/60 dark:hover:bg-zinc-800/70"
                     }`}
                   >
-                    <FilmCanisterIcon
-                      active={isActive}
-                      configured={configured}
-                      size="sm"
+                    <Film
+                      className={`w-3.5 h-3.5 shrink-0 ${
+                        configured
+                          ? "text-emerald-500 dark:text-emerald-400"
+                          : isActive
+                          ? "text-amber-400"
+                          : "text-zinc-400 dark:text-zinc-500"
+                      }`}
                     />
                     <span
                       title={roll.folderPath ?? displayName}

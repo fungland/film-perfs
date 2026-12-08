@@ -4,6 +4,7 @@ import {
   Aperture,
   Camera,
   Check,
+  Film,
   Image as ImageIcon,
   ImagePlus,
   Info,
@@ -19,7 +20,6 @@ import {
   formatSequentialFramePreview,
   type TimeIncrementStepSeconds,
 } from "../types/exif";
-import { FilmCanisterIcon } from "./FilmCanisterIcon";
 
 interface FileTableProps {
   roll: FilmRoll;
@@ -196,7 +196,7 @@ export const FileTable: React.FC<FileTableProps> = ({
                 )}`}
               />
             ) : (
-              <FilmCanisterIcon size="sm" />
+              <Film className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
             )}
             <span className="truncate max-w-[200px]">
               {filmSummary || t("contactSheet.filmUnset")}

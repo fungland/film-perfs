@@ -16,6 +16,7 @@ import {
   type CustomGearCategory,
   type CustomGearMutationResult,
   type CustomGearStore,
+  type DiagnosticInfo,
   type ExifPreset,
   type ExportPreferences,
   extractLensOpticsFromModel,
@@ -25,6 +26,7 @@ import {
   type ImportedRollGroup,
   type RollExportInput,
   type RollExportSummary,
+  sanitizeDiagnosticText,
 } from "../types/exif";
 
 const BROWSER_PRESETS_KEY = "perfs_film_presets_v1";
@@ -559,6 +561,53 @@ export async function openExternalUrlCommand(url: string): Promise<void> {
     return;
   }
   await invoke("open_external_url", { url });
+}
+
+export async function getDiagnosticInfoCommand(
+  recentError?: string | null
+): Promise<DiagnosticInfo> {
+  if (!isTauri()) {
+    const bundled = getBundledDefaultCatalog();
+    const custom = readBrowserCustomGear();
+    const merged = await loadGearCatalogCommand();
+    const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
+    const isMac = /Mac/i.test(ua);
+    const sanitized = recentError ? sanitizeDiagnosticText(recentError) : "";
+    return {
+      appVersion:
+        typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "1.0.0",
+      buildNumber:
+        typeof __APP_BUILD_NUMBER__ !== "undefined" ? __APP_BUILD_NUMBER__ : "1",
+      osPlatform: isMac ? "macos" : "web",
+      osVersion: "browser",
+      cpuArch: "unknown",
+      catalogStats: {
+        bundledCameras: bundled.cameras.length,
+        bundledLenses: bundled.lenses.length,
+        bundledFilms: bundled.films.length,
+        syncedCameras: Math.max(
+          0,
+          merged.cameras.length - bundled.cameras.length - custom.cameras.length
+        ),
+        syncedLenses: Math.max(
+          0,
+          merged.lenses.length - bundled.lenses.length - custom.lenses.length
+        ),
+        syncedFilms: Math.max(
+          0,
+          merged.films.length - bundled.films.length - custom.films.length
+        ),
+        customCameras: custom.cameras.length,
+        customLenses: custom.lenses.length,
+        customFilms: custom.films.length,
+      },
+      sanitizedError: sanitized || null,
+    };
+  }
+
+  return invoke<DiagnosticInfo>("get_diagnostic_info", {
+    recentError: recentError ?? null,
+  });
 }
 
 export async function loadInitialOutputDir(): Promise<string> {

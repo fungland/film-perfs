@@ -128,6 +128,7 @@
     "invalidJsonImport": "Could not parse custom gear JSON file.",
     "sampleJsonSaved": "Saved sample JSON to {{path}}",
     "databaseFolderOpened": "Opened database folder in Finder",
+    "reportAction": "Report",
     "dismiss": "Dismiss"
   },
   "settings": {
@@ -195,7 +196,29 @@
       "downloadingUpdate": "Downloading update (v{{version}})…",
       "readyToRestart": "Ready to restart — Click to Update (v{{version}})",
       "upToDate": "Up to date",
-      "updateCheckFailed": "Could not reach update server"
+      "updateCheckFailed": "Could not reach update server",
+      "reportIssueLabel": "Report an Issue"
     }
+  },
+  "reportModal": {
+    "title": "Report an Issue",
+    "closeAria": "Close Report Modal",
+    "typeLabel": "Category",
+    "typeBug": "Bug Report",
+    "typeMissingGear": "Missing Camera or Film",
+    "typeSuggestion": "Suggestion",
+    "summaryLabel": "Summary",
+    "summaryPlaceholderBug": "Briefly describe what went wrong…",
+    "summaryPlaceholderGear": "e.g. Add Pentax 17 or Kodak Gold 200 (120)…",
+    "summaryPlaceholderSuggestion": "Briefly describe your feature idea…",
+    "descriptionLabel": "Details",
+    "descriptionPlaceholderBug": "Steps to reproduce, scan format (JPEG/TIFF), or expected behavior…",
+    "descriptionPlaceholderGear": "Brand, model name, lens specs (focal length / aperture), or film ISO & process…",
+    "descriptionPlaceholderSuggestion": "How would this improve your film scan workflow?",
+    "diagnosticsToggle": "System Diagnostics",
+    "privacyBadge": "No file paths included",
+    "copyReport": "Copy Report",
+    "copied": "Copied!",
+    "continueOnGithub": "Continue on GitHub"
   }
 }

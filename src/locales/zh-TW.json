@@ -128,6 +128,7 @@
     "invalidJsonImport": "無法讀取自訂器材 JSON 檔案。",
     "sampleJsonSaved": "已儲存範例 JSON 至 {{path}}",
     "databaseFolderOpened": "已在 Finder 中開啟資料庫資料夾",
+    "reportAction": "回報",
     "dismiss": "關閉"
   },
   "settings": {
@@ -195,7 +196,29 @@
       "downloadingUpdate": "正在下載更新（v{{version}}）…",
       "readyToRestart": "已準備就緒 — 重啟以更新（v{{version}}）",
       "upToDate": "目前已是最新版本",
-      "updateCheckFailed": "暫時無法連線至更新伺服器"
+      "updateCheckFailed": "暫時無法連線至更新伺服器",
+      "reportIssueLabel": "回報問題"
     }
+  },
+  "reportModal": {
+    "title": "回報問題",
+    "closeAria": "關閉回報視窗",
+    "typeLabel": "回報類別",
+    "typeBug": "錯誤回報",
+    "typeMissingGear": "缺少器材或底片",
+    "typeSuggestion": "功能建議",
+    "summaryLabel": "問題摘要",
+    "summaryPlaceholderBug": "簡述遇到的問題或錯誤情況…",
+    "summaryPlaceholderGear": "例如：新增 Pentax 17 或某款底片型號…",
+    "summaryPlaceholderSuggestion": "簡述您希望加入的功能或改進…",
+    "descriptionLabel": "詳細說明",
+    "descriptionPlaceholderBug": "重現步驟、沖洗掃描檔案格式（JPEG/TIFF）或預期結果…",
+    "descriptionPlaceholderGear": "廠牌、型號名稱、鏡頭規格（焦距／光圈）或底片 ISO 與沖洗工藝…",
+    "descriptionPlaceholderSuggestion": "這項功能可以如何改善您的底片掃描整理流程？",
+    "diagnosticsToggle": "系統診斷資訊",
+    "privacyBadge": "已過濾本機路徑",
+    "copyReport": "複製報告",
+    "copied": "已複製！",
+    "continueOnGithub": "前往 GitHub 提交"
   }
 }

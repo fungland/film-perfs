@@ -1,16 +1,17 @@
 use crate::catalog::{
-    add_custom_gear_to_dir, delete_custom_gear_from_dir, ensure_database_folder_initialized,
-    get_custom_gear_from_dir, load_local_or_bundled_catalog, sample_custom_gear_json,
-    sync_catalog_with_public_apis, CatalogSyncResult, CustomGearMutationResult, CustomGearStore,
-    GearCatalog,
+    add_custom_gear_to_dir, bundled_catalog, delete_custom_gear_from_dir,
+    ensure_database_folder_initialized, get_custom_gear_from_dir, load_local_or_bundled_catalog,
+    sample_custom_gear_json, sync_catalog_with_public_apis, CatalogSyncResult,
+    CustomGearMutationResult, CustomGearStore, GearCatalog,
 };
 use crate::exif_ops::{
     export_roll_frame_with_options, is_supported_image, load_single_image_item, natural_cmp,
     resolve_effective_frame_config, sanitize_roll_subfolder_name,
 };
 use crate::models::{
-    AppMetadata, AppSettings, BatchFileFailure, BatchProgressEvent, ExifPreset, ExportPreferences,
-    ImageItem, ImportedRollGroup, RollExifConfig, RollExportInput, RollExportSummary,
+    AppMetadata, AppSettings, BatchFileFailure, BatchProgressEvent, DiagnosticCatalogStats,
+    DiagnosticInfo, ExifPreset, ExportPreferences, ImageItem, ImportedRollGroup, RollExifConfig,
+    RollExportInput, RollExportSummary,
 };
 use crate::presets::{
     delete_preset_from_dir, load_presets_from_dir, load_settings_from_dir, save_preset_to_dir,
@@ -537,6 +538,146 @@ pub fn open_external_url(url: String) -> Result<(), String> {
     Ok(())
 }
 
+fn starts_with_local_path(s: &str) -> bool {
+    let prefixes = [
+        "/Users/",
+        "/home/",
+        "/Volumes/",
+        "/private/",
+        "/var/",
+        "/tmp/",
+        "/opt/",
+        "/Applications/",
+        "~/",
+        "file://",
+    ];
+    if prefixes
+        .iter()
+        .any(|p| s.len() >= p.len() && s[..p.len()].eq_ignore_ascii_case(p))
+    {
+        return true;
+    }
+    let bytes = s.as_bytes();
+    if bytes.len() >= 3
+        && bytes[0].is_ascii_alphabetic()
+        && bytes[1] == b':'
+        && (bytes[2] == b'\\' || bytes[2] == b'/')
+    {
+        return true;
+    }
+    false
+}
+
+/// Strips local file paths (macOS `/Users/...`, `/Volumes/...`, Linux `/home/...`,
+/// Windows `C:\...`, `~/...`, and `file://...`) from diagnostic strings so user privacy is protected.
+pub fn sanitize_diagnostic_message(raw: &str) -> String {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return String::new();
+    }
+
+    let mut out = String::with_capacity(trimmed.len());
+    let mut rest = trimmed;
+
+    while !rest.is_empty() {
+        let first_ch = rest.chars().next().unwrap();
+
+        // Handle quoted paths containing spaces: "/Users/alice/My Roll/0001.jpg" or '/Volumes/Lab Scans/1.tif'
+        if first_ch == '"' || first_ch == '\'' || first_ch == '`' {
+            let after_quote = &rest[first_ch.len_utf8()..];
+            if starts_with_local_path(after_quote) {
+                if let Some(end_q) = after_quote.find(first_ch) {
+                    out.push(first_ch);
+                    out.push_str("<redacted-path>");
+                    out.push(first_ch);
+                    rest = &after_quote[end_q + first_ch.len_utf8()..];
+                    continue;
+                }
+            }
+        }
+
+        // Handle unquoted local paths up to whitespace or delimiter
+        if starts_with_local_path(rest) {
+            let mut end_byte = rest.len();
+            for (idx, ch) in rest.char_indices() {
+                // Allow `:` at index 1 for Windows drive (`C:\`) or after `file` (`file://`), otherwise stop on delimiters
+                if ch.is_whitespace()
+                    || matches!(ch, '"' | '\'' | '`' | ')' | ']' | '>' | ';' | ',')
+                    || (ch == ':' && idx > 5)
+                {
+                    end_byte = idx;
+                    break;
+                }
+            }
+            // Keep trailing period outside the redacted token if sentence-ending
+            while end_byte > 0 && rest[..end_byte].ends_with('.') {
+                end_byte -= 1;
+            }
+            out.push_str("<redacted-path>");
+            rest = &rest[end_byte..];
+            continue;
+        }
+
+        out.push(first_ch);
+        rest = &rest[first_ch.len_utf8()..];
+    }
+
+    out
+}
+
+#[tauri::command]
+pub async fn get_diagnostic_info(
+    app: AppHandle,
+    recent_error: Option<String>,
+) -> Result<DiagnosticInfo, String> {
+    let bundled = bundled_catalog();
+    let (merged, custom) = match resolve_app_data_dir(&app) {
+        Ok(dir) => (
+            load_local_or_bundled_catalog(&dir),
+            get_custom_gear_from_dir(&dir),
+        ),
+        Err(_) => (bundled.clone(), CustomGearStore::default()),
+    };
+
+    let synced_cameras = merged
+        .cameras
+        .len()
+        .saturating_sub(bundled.cameras.len() + custom.cameras.len());
+    let synced_lenses = merged
+        .lenses
+        .len()
+        .saturating_sub(bundled.lenses.len() + custom.lenses.len());
+    let synced_films = merged
+        .films
+        .len()
+        .saturating_sub(bundled.films.len() + custom.films.len());
+
+    let sanitized_error = recent_error
+        .as_deref()
+        .map(sanitize_diagnostic_message)
+        .filter(|s| !s.is_empty());
+
+    Ok(DiagnosticInfo {
+        app_version: app.package_info().version.to_string(),
+        build_number: env!("PERFS_BUILD_NUMBER").to_string(),
+        os_platform: tauri_plugin_os::platform().to_string(),
+        os_version: tauri_plugin_os::version().to_string(),
+        cpu_arch: tauri_plugin_os::arch().to_string(),
+        catalog_stats: DiagnosticCatalogStats {
+            bundled_cameras: bundled.cameras.len(),
+            bundled_lenses: bundled.lenses.len(),
+            bundled_films: bundled.films.len(),
+            synced_cameras,
+            synced_lenses,
+            synced_films,
+            custom_cameras: custom.cameras.len(),
+            custom_lenses: custom.lenses.len(),
+            custom_films: custom.films.len(),
+        },
+        sanitized_error,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -553,6 +694,27 @@ mod tests {
         let meta = get_app_metadata();
         assert!(!meta.version.is_empty());
         assert!(!meta.build_number.is_empty());
+    }
+
+    #[test]
+    fn test_sanitize_diagnostic_message_strips_all_local_paths() {
+        let err1 = "Failed to write EXIF to /Users/fungland/Pictures/LabScans/0001.jpg: Permission denied.";
+        assert_eq!(
+            sanitize_diagnostic_message(err1),
+            "Failed to write EXIF to <redacted-path>: Permission denied."
+        );
+
+        let err2 = "Directory does not exist: \"/Volumes/Film Vault/Private Client/Roll 02\"";
+        assert_eq!(
+            sanitize_diagnostic_message(err2),
+            "Directory does not exist: \"<redacted-path>\""
+        );
+
+        let err3 = r"Read failed on C:\Users\Alice\Photos\scan.tif and ~/Desktop/test.jpg";
+        assert_eq!(
+            sanitize_diagnostic_message(err3),
+            "Read failed on <redacted-path> and <redacted-path>"
+        );
     }
 
     #[test]

@@ -51,6 +51,7 @@ pub fn run() {
             commands::save_sample_custom_gear_json,
             commands::open_database_folder,
             commands::open_external_url,
+            commands::get_diagnostic_info,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Perfs application");

@@ -7,6 +7,7 @@ import { CompletionModal } from "./components/CompletionModal";
 import { EmptyDropzone } from "./components/EmptyDropzone";
 import { FileTable } from "./components/FileTable";
 import { PresetModal } from "./components/PresetModal";
+import { ReportIssueModal } from "./components/ReportIssueModal";
 import { SettingsModal } from "./components/SettingsModal";
 import { TopToolbar } from "./components/TopToolbar";
 import {
@@ -85,6 +86,10 @@ export const App: React.FC = () => {
     loadAppPreferences()
   );
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
+  const [isReportModalOpen, setIsReportModalOpen] = useState<boolean>(false);
+  const [reportInitialError, setReportInitialError] = useState<string | null>(
+    null
+  );
   const [appMeta, setAppMeta] = useState<AppMetadata | null>(null);
   const [updateState, setUpdateState] = useState<AppUpdateState>(
     INITIAL_APP_UPDATE_STATE
@@ -190,18 +195,26 @@ export const App: React.FC = () => {
     }
   }, []);
 
-  const runBackgroundCatalogSync = useCallback(async () => {
-    setIsCatalogSyncing(true);
-    try {
-      const result = await syncGearCatalogCommand();
-      setGearCatalog(result.catalog);
-      setLastSyncResult(result);
-    } catch {
-      // Fail silently offline
-    } finally {
-      setIsCatalogSyncing(false);
-    }
-  }, []);
+  const runBackgroundCatalogSync = useCallback(
+    async (manual = false) => {
+      setIsCatalogSyncing(true);
+      try {
+        const result = await syncGearCatalogCommand();
+        setGearCatalog(result.catalog);
+        setLastSyncResult(result);
+        if (manual && !result.synced) {
+          setErrorMessage(result.statusMessage);
+        }
+      } catch (err) {
+        if (manual) {
+          setErrorMessage(String(err));
+        }
+      } finally {
+        setIsCatalogSyncing(false);
+      }
+    },
+    []
+  );
 
   const runUpdateCheck = useCallback(async (silent: boolean) => {
     await checkAndDownloadAppUpdate({
@@ -905,7 +918,12 @@ export const App: React.FC = () => {
   // Contact sheet keyboard shortcuts: Cmd/Ctrl + A (select all frames) & Escape (clear selection)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (isSettingsOpen || isPresetModalOpen || Boolean(exportSummary)) {
+      if (
+        isSettingsOpen ||
+        isPresetModalOpen ||
+        isReportModalOpen ||
+        Boolean(exportSummary)
+      ) {
         return;
       }
       if (!activeRoll) return;
@@ -948,6 +966,7 @@ export const App: React.FC = () => {
     exportSummary,
     handleClearFrameSelection,
     isPresetModalOpen,
+    isReportModalOpen,
     isSettingsOpen,
   ]);
 
@@ -1116,7 +1135,7 @@ export const App: React.FC = () => {
         customGear={customGear}
         isCatalogSyncing={isCatalogSyncing}
         lastSyncResult={lastSyncResult}
-        onSyncCatalog={() => void runBackgroundCatalogSync()}
+        onSyncCatalog={() => void runBackgroundCatalogSync(true)}
         onImportCustomJsonFile={(f) => void handleImportCustomJsonFile(f)}
         onSaveSampleJson={() => void handleSaveSampleJson()}
         onOpenDatabaseFolder={() => void handleOpenDatabaseFolder()}
@@ -1129,6 +1148,22 @@ export const App: React.FC = () => {
         updateState={updateState}
         onCheckForUpdates={() => void runUpdateCheck(false)}
         onRestartToUpdate={() => void handleRestartToUpdate()}
+        onOpenReportIssue={() => {
+          setReportInitialError(errorMessage);
+          setIsReportModalOpen(true);
+        }}
+        onOpenExternalUrl={(url) => {
+          openExternalUrlCommand(url).catch((err) =>
+            setErrorMessage(String(err))
+          );
+        }}
+      />
+
+      <ReportIssueModal
+        isOpen={isReportModalOpen}
+        initialError={reportInitialError}
+        themeMode={preferences.themeMode}
+        onClose={() => setIsReportModalOpen(false)}
         onOpenExternalUrl={(url) => {
           openExternalUrlCommand(url).catch((err) =>
             setErrorMessage(String(err))
@@ -1162,21 +1197,37 @@ export const App: React.FC = () => {
       )}
 
       {errorMessage && (
-        <div className="fixed bottom-14 right-5 z-50 max-w-md rounded-xl border border-amber-400/50 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md shadow-xl px-3.5 py-2.5 text-xs flex items-start justify-between gap-2.5">
+        <div
+          data-testid="error-toast"
+          className="fixed bottom-14 right-5 z-50 max-w-md rounded-xl border border-amber-400/50 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md shadow-xl px-3.5 py-2.5 text-xs flex items-start justify-between gap-2.5"
+        >
           <div className="flex items-start gap-2 min-w-0">
             <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
             <p className="text-zinc-700 dark:text-zinc-200 break-words">
               {errorMessage}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => setErrorMessage(null)}
-            aria-label={t("notifications.dismiss")}
-            className="p-0.5 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              data-testid="error-toast-report-btn"
+              onClick={() => {
+                setReportInitialError(errorMessage);
+                setIsReportModalOpen(true);
+              }}
+              className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-800 dark:text-amber-300 border border-amber-500/35 transition"
+            >
+              {t("notifications.reportAction")}
+            </button>
+            <button
+              type="button"
+              onClick={() => setErrorMessage(null)}
+              aria-label={t("notifications.dismiss")}
+              className="p-0.5 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
       )}
     </div>

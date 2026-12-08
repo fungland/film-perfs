@@ -128,6 +128,7 @@
     "invalidJsonImport": "カスタム機材JSONを読み込めませんでした。",
     "sampleJsonSaved": "サンプルJSONを保存しました: {{path}}",
     "databaseFolderOpened": "データベースフォルダをFinderで開きました",
+    "reportAction": "報告",
     "dismiss": "閉じる"
   },
   "settings": {
@@ -195,7 +196,29 @@
       "downloadingUpdate": "アップデートをダウンロード中（v{{version}}）…",
       "readyToRestart": "準備完了 — 再起動して更新（v{{version}}）",
       "upToDate": "最新バージョンです",
-      "updateCheckFailed": "更新サーバーに接続できませんでした"
+      "updateCheckFailed": "更新サーバーに接続できませんでした",
+      "reportIssueLabel": "問題を報告"
     }
+  },
+  "reportModal": {
+    "title": "問題を報告",
+    "closeAria": "報告ウィンドウを閉じる",
+    "typeLabel": "カテゴリ",
+    "typeBug": "不具合の報告",
+    "typeMissingGear": "未登録のカメラ・フィルム",
+    "typeSuggestion": "機能の提案",
+    "summaryLabel": "概要",
+    "summaryPlaceholderBug": "発生した問題の概要を入力…",
+    "summaryPlaceholderGear": "例: Pentax 17 やフィルム銘柄の追加リクエスト…",
+    "summaryPlaceholderSuggestion": "追加してほしい機能や改善案の概要…",
+    "descriptionLabel": "詳細",
+    "descriptionPlaceholderBug": "再現手順、スキャン形式（JPEG/TIFF）、期待される動作など…",
+    "descriptionPlaceholderGear": "メーカー、モデル名、レンズ仕様（焦点距離・開放F値）、またはISO感度…",
+    "descriptionPlaceholderSuggestion": "フィルムスキャンの整理ワークフローがどのように改善されますか？",
+    "diagnosticsToggle": "システム診断情報",
+    "privacyBadge": "ローカルパス除外済み",
+    "copyReport": "レポートをコピー",
+    "copied": "コピーしました！",
+    "continueOnGithub": "GitHub で送信"
   }
 }

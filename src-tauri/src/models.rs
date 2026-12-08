@@ -237,3 +237,29 @@ pub struct AppMetadata {
     pub version: String,
     pub build_number: String,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DiagnosticCatalogStats {
+    pub bundled_cameras: usize,
+    pub bundled_lenses: usize,
+    pub bundled_films: usize,
+    pub synced_cameras: usize,
+    pub synced_lenses: usize,
+    pub synced_films: usize,
+    pub custom_cameras: usize,
+    pub custom_lenses: usize,
+    pub custom_films: usize,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DiagnosticInfo {
+    pub app_version: String,
+    pub build_number: String,
+    pub os_platform: String,
+    pub os_version: String,
+    pub cpu_arch: String,
+    pub catalog_stats: DiagnosticCatalogStats,
+    pub sanitized_error: Option<String>,
+}

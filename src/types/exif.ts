@@ -137,6 +137,30 @@ export interface AppMetadata {
   buildNumber: string;
 }
 
+export interface DiagnosticCatalogStats {
+  bundledCameras: number;
+  bundledLenses: number;
+  bundledFilms: number;
+  syncedCameras: number;
+  syncedLenses: number;
+  syncedFilms: number;
+  customCameras: number;
+  customLenses: number;
+  customFilms: number;
+}
+
+export interface DiagnosticInfo {
+  appVersion: string;
+  buildNumber: string;
+  osPlatform: string;
+  osVersion: string;
+  cpuArch: string;
+  catalogStats: DiagnosticCatalogStats;
+  sanitizedError: string | null;
+}
+
+export type ReportIssueCategory = "bug" | "missing_gear" | "suggestion";
+
 export interface CatalogCamera {
   make: string;
   model: string;
@@ -615,4 +639,23 @@ export function formatLensOverridePill(
   }
 
   return { shortLabel, fullTooltip };
+}
+
+/**
+ * Strips local filesystem paths (`/Users/...`, `/Volumes/...`, `/home/...`, `~/...`,
+ * `file://...`, `C:\...`) so error logs and diagnostics never expose personal paths.
+ */
+export function sanitizeDiagnosticText(raw: string): string {
+  if (!raw || !raw.trim()) return "";
+  return raw
+    .trim()
+    .replace(
+      /(["'`])(?:\/Users\/|\/home\/|\/Volumes\/|\/private\/|\/var\/|\/tmp\/|\/opt\/|\/Applications\/|~\/|file:\/\/|[A-Za-z]:[\\/])[^"'`]*\1/gi,
+      "$1<redacted-path>$1"
+    )
+    .replace(
+      /(?:\/Users\/|\/home\/|\/Volumes\/|\/private\/|\/var\/|\/tmp\/|\/opt\/|\/Applications\/|~\/|file:\/\/|[A-Za-z]:[\\/])[^\s"'`);,\]]+/gi,
+      "<redacted-path>"
+    )
+    .replace(/<redacted-path>\.(?=\s|$)/g, "<redacted-path>.");
 }

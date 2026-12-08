@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowUpCircle,
   Bookmark,
+  Bug,
   CheckCircle2,
   ChevronDown,
   Database,
@@ -74,6 +75,7 @@ interface SettingsModalProps {
   updateState: AppUpdateState;
   onCheckForUpdates: () => void;
   onRestartToUpdate: () => void;
+  onOpenReportIssue: () => void;
   onOpenExternalUrl: (url: string) => void;
 }
 
@@ -137,6 +139,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   updateState,
   onCheckForUpdates,
   onRestartToUpdate,
+  onOpenReportIssue,
   onOpenExternalUrl,
 }) => {
   const { t } = useTranslation();
@@ -1006,15 +1009,27 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  data-testid="about-github-link"
-                  onClick={() => onOpenExternalUrl(GITHUB_REPO_URL)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 hover:border-amber-500/60 hover:text-amber-600 dark:hover:text-amber-400 transition"
-                >
-                  <span>{t("settings.about.githubLabel")}</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </button>
+                <div className="flex flex-wrap items-center justify-center gap-2.5">
+                  <button
+                    type="button"
+                    data-testid="about-github-link"
+                    onClick={() => onOpenExternalUrl(GITHUB_REPO_URL)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 hover:border-amber-500/60 hover:text-amber-600 dark:hover:text-amber-400 transition"
+                  >
+                    <span>{t("settings.about.githubLabel")}</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid="about-report-issue-btn"
+                    onClick={onOpenReportIssue}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 hover:border-amber-500/60 hover:text-amber-600 dark:hover:text-amber-400 transition"
+                  >
+                    <Bug className="w-3.5 h-3.5 text-amber-500" />
+                    <span>{t("settings.about.reportIssueLabel")}</span>
+                  </button>
+                </div>
               </div>
             )}
           </div>

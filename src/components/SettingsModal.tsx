@@ -242,6 +242,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     );
   }, [localePref, t]);
 
+  const resolvedVersion =
+    appMeta?.version ??
+    (typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "1.0.0");
+  const resolvedBuild =
+    appMeta?.buildNumber ??
+    (typeof __APP_BUILD_NUMBER__ !== "undefined" ? __APP_BUILD_NUMBER__ : "1");
+  const isBeta = resolvedVersion.toLowerCase().includes("beta");
+
   if (!isOpen) return null;
 
   const tabs: Array<{
@@ -870,12 +878,22 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <h3 className="text-lg font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
                     Perfs
                   </h3>
-                  <p className="text-xs font-mono text-amber-600 dark:text-amber-400">
-                    {t("settings.about.versionLabel", {
-                      version: appMeta?.version ?? "1.0.0",
-                      build: appMeta?.buildNumber ?? "1",
-                    })}
-                  </p>
+                  <div className="inline-flex items-center justify-center gap-2">
+                    <p className="text-xs font-mono text-amber-600 dark:text-amber-400">
+                      {t("settings.about.versionLabel", {
+                        version: resolvedVersion,
+                        build: resolvedBuild,
+                      })}
+                    </p>
+                    {isBeta && (
+                      <span
+                        data-testid="about-beta-badge"
+                        className="bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 text-[10px] font-semibold tracking-wider uppercase px-2 py-0.5 rounded-full leading-none select-none"
+                      >
+                        BETA
+                      </span>
+                    )}
+                  </div>
                 </div>
 
                 <p className="max-w-sm text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">

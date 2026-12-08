@@ -1,3 +1,4 @@
+import { getVersion } from "@tauri-apps/api/app";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
@@ -257,7 +258,14 @@ export async function getAppMetadataCommand(): Promise<AppMetadata> {
         typeof __APP_BUILD_NUMBER__ !== "undefined" ? __APP_BUILD_NUMBER__ : "1",
     };
   }
-  return invoke<AppMetadata>("get_app_metadata");
+  const [meta, runtimeVersion] = await Promise.all([
+    invoke<AppMetadata>("get_app_metadata"),
+    getVersion().catch(() => null),
+  ]);
+  return {
+    version: runtimeVersion || meta.version,
+    buildNumber: meta.buildNumber,
+  };
 }
 
 function mergeBrowserSeedAndCache(

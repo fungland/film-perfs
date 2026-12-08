@@ -22,6 +22,7 @@ import {
   loadInitialOutputDir,
   openDatabaseFolderCommand,
   openExternalUrlCommand,
+  persistOutputDir,
   pickBaseOutputFolder,
   pickLoosePhotos,
   pickRollFolders,
@@ -34,9 +35,15 @@ import {
   syncGearCatalogCommand,
 } from "./services/tauriBridge";
 import {
+  checkAndDownloadAppUpdate,
+  INITIAL_APP_UPDATE_STATE,
+  relaunchInstalledUpdate,
+} from "./services/updaterService";
+import {
   type AddCustomGearInput,
   type AppMetadata,
   type AppPreferences,
+  type AppUpdateState,
   type AppWorkflowState,
   type BatchProgressEvent,
   type CatalogCamera,
@@ -63,6 +70,13 @@ import {
   saveAppPreferences,
 } from "./types/exif";
 
+const RELAUNCH_SESSION_STORAGE_KEY = "perfs_pending_relaunch_session_v1";
+
+interface PersistedRelaunchSession {
+  rolls: FilmRoll[];
+  activeRollId: string | null;
+}
+
 export const App: React.FC = () => {
   const { t } = useTranslation();
   const isNative = runningInTauri();
@@ -72,6 +86,11 @@ export const App: React.FC = () => {
   );
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
   const [appMeta, setAppMeta] = useState<AppMetadata | null>(null);
+  const [updateState, setUpdateState] = useState<AppUpdateState>(
+    INITIAL_APP_UPDATE_STATE
+  );
+  const updateStateRef = useRef<AppUpdateState>(INITIAL_APP_UPDATE_STATE);
+  updateStateRef.current = updateState;
 
   // Core Film Roll Workspace State
   const [rolls, setRolls] = useState<FilmRoll[]>([]);
@@ -184,8 +203,103 @@ export const App: React.FC = () => {
     }
   }, []);
 
+  const runUpdateCheck = useCallback(async (silent: boolean) => {
+    await checkAndDownloadAppUpdate({
+      silent,
+      currentState: updateStateRef.current,
+      onStateChange: setUpdateState,
+    });
+  }, []);
+
+  // Chrome-style silent background update check 3 seconds after launch
+  useEffect(() => {
+    if (!preferences.autoCheckUpdates) return;
+    const timer = window.setTimeout(() => {
+      void runUpdateCheck(true);
+    }, 3000);
+    return () => window.clearTimeout(timer);
+  }, [preferences.autoCheckUpdates, runUpdateCheck]);
+
+  const handleRestartToUpdate = useCallback(async () => {
+    try {
+      saveAppPreferences(preferences);
+      if (baseOutputDir.trim()) {
+        await persistOutputDir(baseOutputDir.trim()).catch(() => {});
+      }
+      if (rolls.length > 0) {
+        const snapshot: PersistedRelaunchSession = {
+          activeRollId,
+          rolls: rolls.map((r) => ({
+            ...r,
+            frames: r.frames.map((f) => ({
+              ...f,
+              thumbnail: isNative ? null : f.thumbnail,
+            })),
+          })),
+        };
+        try {
+          localStorage.setItem(
+            RELAUNCH_SESSION_STORAGE_KEY,
+            JSON.stringify(snapshot)
+          );
+        } catch {
+          // Ignore storage quota limits
+        }
+      }
+    } finally {
+      await relaunchInstalledUpdate();
+    }
+  }, [activeRollId, baseOutputDir, isNative, preferences, rolls]);
+
   useEffect(() => {
     const initialPrefs = loadAppPreferences();
+
+    // Restore unsaved film roll workspace if relaunched from an in-app update
+    try {
+      const savedSessionRaw = localStorage.getItem(
+        RELAUNCH_SESSION_STORAGE_KEY
+      );
+      if (savedSessionRaw) {
+        localStorage.removeItem(RELAUNCH_SESSION_STORAGE_KEY);
+        const restored = JSON.parse(
+          savedSessionRaw
+        ) as PersistedRelaunchSession;
+        if (Array.isArray(restored.rolls) && restored.rolls.length > 0) {
+          setRolls(restored.rolls);
+          setActiveRollId(restored.activeRollId ?? restored.rolls[0].id);
+
+          // Re-hydrate thumbnails asynchronously in native Tauri mode
+          if (runningInTauri()) {
+            const allFramePaths = restored.rolls.flatMap((r) =>
+              r.frames.map((f) => f.path)
+            );
+            if (allFramePaths.length > 0) {
+              importPathsIntoRollsCommand(allFramePaths)
+                .then((hydratedGroups) => {
+                  const thumbByPath = new Map<string, string | null>();
+                  for (const g of hydratedGroups) {
+                    for (const f of g.frames) {
+                      thumbByPath.set(f.path, f.thumbnail);
+                    }
+                  }
+                  setRolls((curr) =>
+                    curr.map((r) => ({
+                      ...r,
+                      frames: r.frames.map((f) => ({
+                        ...f,
+                        thumbnail: thumbByPath.get(f.path) ?? f.thumbnail,
+                      })),
+                    }))
+                  );
+                })
+                .catch(() => {});
+            }
+          }
+        }
+      }
+    } catch {
+      localStorage.removeItem(RELAUNCH_SESSION_STORAGE_KEY);
+    }
 
     getAppMetadataCommand()
       .then(setAppMeta)
@@ -915,6 +1029,8 @@ export const App: React.FC = () => {
         activeRollId={activeRoll?.id ?? null}
         isBusy={isBusy}
         progress={progress}
+        updateState={updateState}
+        onRestartToUpdate={() => void handleRestartToUpdate()}
         onOpenSettings={() => setIsSettingsOpen(true)}
         onSelectRoll={setActiveRollId}
         onRemoveRoll={handleRemoveRollTab}
@@ -1010,6 +1126,9 @@ export const App: React.FC = () => {
         presets={presets}
         onDeletePreset={(id) => void handleDeletePreset(id)}
         appMeta={appMeta}
+        updateState={updateState}
+        onCheckForUpdates={() => void runUpdateCheck(false)}
+        onRestartToUpdate={() => void handleRestartToUpdate()}
         onOpenExternalUrl={(url) => {
           openExternalUrlCommand(url).catch((err) =>
             setErrorMessage(String(err))

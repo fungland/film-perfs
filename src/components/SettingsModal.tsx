@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
+  ArrowUpCircle,
   Bookmark,
+  CheckCircle2,
   ChevronDown,
   Database,
   Download,
@@ -10,6 +12,7 @@ import {
   FolderOpen,
   Globe,
   Info,
+  Loader2,
   Monitor,
   Moon,
   RefreshCw,
@@ -29,6 +32,7 @@ import {
 import {
   type AppMetadata,
   type AppPreferences,
+  type AppUpdateState,
   type CatalogSyncResult,
   type CustomGearCategory,
   type CustomGearStore,
@@ -67,6 +71,9 @@ interface SettingsModalProps {
   presets: ExifPreset[];
   onDeletePreset: (presetId: string) => void;
   appMeta: AppMetadata | null;
+  updateState: AppUpdateState;
+  onCheckForUpdates: () => void;
+  onRestartToUpdate: () => void;
   onOpenExternalUrl: (url: string) => void;
 }
 
@@ -127,6 +134,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   presets,
   onDeletePreset,
   appMeta,
+  updateState,
+  onCheckForUpdates,
+  onRestartToUpdate,
   onOpenExternalUrl,
 }) => {
   const { t } = useTranslation();
@@ -851,7 +861,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             )}
 
             {activeTab === "about" && (
-              <div className="h-full flex flex-col items-center justify-center text-center py-6 space-y-4">
+              <div className="h-full flex flex-col items-center justify-center text-center py-4 space-y-4">
                 <div className="w-16 h-16 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shadow-sm">
                   <FilmCanisterIcon active configured size="md" />
                 </div>
@@ -872,9 +882,110 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   {t("settings.about.tagline")}
                 </p>
 
-                <span className="px-3 py-1 rounded-full text-[11px] font-mono bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-500 dark:text-zinc-400">
-                  {t("settings.about.offlineNote")}
-                </span>
+                {/* Auto-Update Status, Manual Check & Background Toggle */}
+                <div className="w-full max-w-md rounded-xl border border-zinc-200/90 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/45 divide-y divide-zinc-200/80 dark:divide-zinc-800/80 text-left">
+                  <div className="p-3 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      {updateState.phase === "upToDate" && (
+                        <span
+                          data-testid="updater-up-to-date-status"
+                          className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                          {t("settings.about.upToDate")}
+                        </span>
+                      )}
+                      {updateState.phase === "downloading" && (
+                        <span
+                          data-testid="updater-downloading-status"
+                          className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-600 dark:text-amber-400"
+                        >
+                          <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                          {t("settings.about.downloadingUpdate", {
+                            version: updateState.availableVersion ?? "",
+                          })}
+                          {updateState.totalBytes &&
+                            updateState.totalBytes > 0 && (
+                              <span className="font-mono text-[11px] opacity-80">
+                                {Math.min(
+                                  100,
+                                  Math.round(
+                                    (updateState.downloadedBytes /
+                                      updateState.totalBytes) *
+                                      100
+                                  )
+                                )}
+                                %
+                              </span>
+                            )}
+                        </span>
+                      )}
+                      {updateState.phase === "error" && (
+                        <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                          {t("settings.about.updateCheckFailed")}
+                        </span>
+                      )}
+                      {(updateState.phase === "idle" ||
+                        updateState.phase === "checking" ||
+                        updateState.phase === "ready") && (
+                        <span className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400">
+                          {t("settings.about.offlineNote")}
+                        </span>
+                      )}
+                    </div>
+
+                    {updateState.phase === "ready" &&
+                    updateState.availableVersion ? (
+                      <button
+                        type="button"
+                        data-testid="about-restart-update-btn"
+                        onClick={onRestartToUpdate}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-zinc-950 shadow-sm transition shrink-0"
+                      >
+                        <ArrowUpCircle className="w-3.5 h-3.5" />
+                        {t("settings.about.readyToRestart", {
+                          version: updateState.availableVersion,
+                        })}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        data-testid="check-for-updates-btn"
+                        disabled={
+                          updateState.phase === "checking" ||
+                          updateState.phase === "downloading"
+                        }
+                        onClick={onCheckForUpdates}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 hover:border-amber-500/60 transition shrink-0 disabled:opacity-50"
+                      >
+                        <RefreshCw
+                          className={`w-3.5 h-3.5 text-amber-500 ${
+                            updateState.phase === "checking"
+                              ? "animate-spin"
+                              : ""
+                          }`}
+                        />
+                        {updateState.phase === "checking"
+                          ? t("settings.about.checkingUpdates")
+                          : t("settings.about.checkForUpdates")}
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="p-3 flex items-center justify-between gap-3">
+                    <span className="text-xs font-medium text-zinc-800 dark:text-zinc-200">
+                      {t("settings.about.autoUpdateLabel")}
+                    </span>
+                    <SwitchToggle
+                      checked={preferences.autoCheckUpdates}
+                      ariaLabel={t("settings.about.autoUpdateLabel")}
+                      testId="toggle-auto-check-updates"
+                      onChange={(next) =>
+                        onUpdatePreferences({ autoCheckUpdates: next })
+                      }
+                    />
+                  </div>
+                </div>
 
                 <button
                   type="button"

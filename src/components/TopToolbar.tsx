@@ -1,7 +1,8 @@
 import React from "react";
-import { Loader2, Plus, Settings, X } from "lucide-react";
+import { ArrowUpCircle, Loader2, Plus, Settings, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
+  type AppUpdateState,
   type BatchProgressEvent,
   type FilmRoll,
   isRollConfigured,
@@ -13,6 +14,8 @@ interface TopToolbarProps {
   activeRollId: string | null;
   isBusy: boolean;
   progress: BatchProgressEvent | null;
+  updateState: AppUpdateState;
+  onRestartToUpdate: () => void;
   onOpenSettings: () => void;
   onSelectRoll: (rollId: string) => void;
   onRemoveRoll: (rollId: string) => void;
@@ -24,6 +27,8 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
   activeRollId,
   isBusy,
   progress,
+  updateState,
+  onRestartToUpdate,
   onOpenSettings,
   onSelectRoll,
   onRemoveRoll,
@@ -131,7 +136,7 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
         )}
       </div>
 
-      {/* Right: Inline Progress (when busy) & Minimalist Settings Gear Button (Cmd + ,) */}
+      {/* Right: Inline Progress, Chrome-Style "Restart to Update" Pill & Settings Gear (Cmd + ,) */}
       <div className="flex items-center gap-1.5 shrink-0">
         {(isBusy || progress) && (
           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-500/25 text-[11px] font-mono tabular-nums text-amber-700 dark:text-amber-300">
@@ -142,6 +147,25 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
                 : t("header.loadingRolls")}
             </span>
           </div>
+        )}
+
+        {updateState.phase === "ready" && updateState.availableVersion && (
+          <button
+            type="button"
+            data-testid="restart-to-update-pill"
+            onClick={onRestartToUpdate}
+            title={t("header.restartToUpdateTooltip", {
+              version: updateState.availableVersion,
+            })}
+            className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/45 text-emerald-700 dark:text-emerald-300 shadow-sm transition"
+          >
+            <ArrowUpCircle className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+            <span>
+              {t("header.restartToUpdate", {
+                version: updateState.availableVersion,
+              })}
+            </span>
+          </button>
         )}
 
         <button

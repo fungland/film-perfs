@@ -11,7 +11,9 @@
     "themeLight": "Light",
     "themeDark": "Dark",
     "themeSystem": "System",
-    "settingsTooltip": "Settings (⌘,)"
+    "settingsTooltip": "Settings (⌘,)",
+    "restartToUpdate": "Restart to Update (v{{version}})",
+    "restartToUpdateTooltip": "Update v{{version}} is installed and ready — click to restart Perfs"
   },
   "dropzone": {
     "title": "Drop Film Roll Folders",
@@ -186,7 +188,14 @@
       "tagline": "Minimalist darkroom contact sheet & batch EXIF workflow for analog film scans.",
       "versionLabel": "Version {{version}} (Build {{build}})",
       "githubLabel": "GitHub Repository (film-perfs)",
-      "offlineNote": "100% offline-ready · Non-destructive roll export"
+      "offlineNote": "100% offline-ready · Non-destructive roll export",
+      "autoUpdateLabel": "Automatically download updates in background",
+      "checkForUpdates": "Check for Updates",
+      "checkingUpdates": "Checking…",
+      "downloadingUpdate": "Downloading update (v{{version}})…",
+      "readyToRestart": "Ready to restart — Click to Update (v{{version}})",
+      "upToDate": "Up to date",
+      "updateCheckFailed": "Could not reach update server"
     }
   }
 }

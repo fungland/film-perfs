@@ -223,6 +223,22 @@ export interface AppPreferences {
   scannerExifMode: ScannerExifMode;
   defaultNote: string;
   autoSyncCatalogOnLaunch: boolean;
+  autoCheckUpdates: boolean;
+}
+
+export type AppUpdaterPhase =
+  | "idle"
+  | "checking"
+  | "downloading"
+  | "ready"
+  | "upToDate"
+  | "error";
+
+export interface AppUpdateState {
+  phase: AppUpdaterPhase;
+  availableVersion: string | null;
+  downloadedBytes: number;
+  totalBytes: number | null;
 }
 
 export const APP_PREFERENCES_STORAGE_KEY = "perfs_app_preferences_v1";
@@ -235,6 +251,7 @@ export const DEFAULT_APP_PREFERENCES: AppPreferences = {
   scannerExifMode: "replace",
   defaultNote: "",
   autoSyncCatalogOnLaunch: true,
+  autoCheckUpdates: true,
 };
 
 export function loadAppPreferences(): AppPreferences {
@@ -271,6 +288,10 @@ export function loadAppPreferences(): AppPreferences {
       autoSyncCatalogOnLaunch:
         typeof parsed.autoSyncCatalogOnLaunch === "boolean"
           ? parsed.autoSyncCatalogOnLaunch
+          : true,
+      autoCheckUpdates:
+        typeof parsed.autoCheckUpdates === "boolean"
+          ? parsed.autoCheckUpdates
           : true,
     };
   } catch {

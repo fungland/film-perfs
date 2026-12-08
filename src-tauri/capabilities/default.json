@@ -10,6 +10,8 @@
     "core:webview:default",
     "dialog:default",
     "os:default",
+    "process:default",
+    "updater:default",
     "fs:default",
     {
       "identifier": "fs:allow-exists",

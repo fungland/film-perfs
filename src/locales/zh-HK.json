@@ -11,7 +11,9 @@
     "themeLight": "淺色",
     "themeDark": "深色黑房",
     "themeSystem": "系統設定",
-    "settingsTooltip": "設定（⌘,）"
+    "settingsTooltip": "設定（⌘,）",
+    "restartToUpdate": "重啟以更新（v{{version}}）",
+    "restartToUpdateTooltip": "新版本 v{{version}} 已喺背景準備就緒，撳一下立即重啟更新"
   },
   "dropzone": {
     "title": "拖放菲林資料夾",
@@ -186,7 +188,14 @@
       "tagline": "專為菲林沖曬掃描打造嘅極簡黑房索引紙與批次 EXIF 工作流程。",
       "versionLabel": "版本 {{version}}（組建 {{build}}）",
       "githubLabel": "GitHub 專案主頁（film-perfs）",
-      "offlineNote": "100% 離線可用 · 非破壞性匯出"
+      "offlineNote": "100% 離線可用 · 非破壞性匯出",
+      "autoUpdateLabel": "喺背景自動檢查及下載更新",
+      "checkForUpdates": "檢查更新",
+      "checkingUpdates": "檢查緊…",
+      "downloadingUpdate": "正在下載更新（v{{version}}）…",
+      "readyToRestart": "已準備就緒 — 重啟以更新（v{{version}}）",
+      "upToDate": "目前已係最新版本",
+      "updateCheckFailed": "暫時無法連線至更新伺服器"
     }
   }
 }

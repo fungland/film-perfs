@@ -11,7 +11,9 @@
     "themeLight": "ライト",
     "themeDark": "ダーク暗室",
     "themeSystem": "システム",
-    "settingsTooltip": "設定（⌘,）"
+    "settingsTooltip": "設定（⌘,）",
+    "restartToUpdate": "再起動して更新（v{{version}}）",
+    "restartToUpdateTooltip": "新バージョン v{{version}} の準備が完了しました。クリックして再起動"
   },
   "dropzone": {
     "title": "フィルムロールをドロップ",
@@ -186,7 +188,14 @@
       "tagline": "フィルムスキャンのためのミニマルな暗室コンタクトシート＆一括EXIFワークフロー。",
       "versionLabel": "バージョン {{version}}（ビルド {{build}}）",
       "githubLabel": "GitHub リポジトリ（film-perfs）",
-      "offlineNote": "100% オフライン対応 · 非破壊ロール書き出し"
+      "offlineNote": "100% オフライン対応 · 非破壊ロール書き出し",
+      "autoUpdateLabel": "バックグラウンドで自動的にアップデートをダウンロード",
+      "checkForUpdates": "アップデートを確認",
+      "checkingUpdates": "確認中…",
+      "downloadingUpdate": "アップデートをダウンロード中（v{{version}}）…",
+      "readyToRestart": "準備完了 — 再起動して更新（v{{version}}）",
+      "upToDate": "最新バージョンです",
+      "updateCheckFailed": "更新サーバーに接続できませんでした"
     }
   }
 }

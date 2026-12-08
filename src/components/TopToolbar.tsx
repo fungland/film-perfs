@@ -1,9 +1,8 @@
 import React from "react";
-import { ArrowUpCircle, Film, Loader2, Plus, Settings, X } from "lucide-react";
+import { ArrowUpCircle, Film, Plus, Settings, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
   type AppUpdateState,
-  type BatchProgressEvent,
   type FilmRoll,
   isRollConfigured,
 } from "../types/exif";
@@ -13,7 +12,6 @@ interface TopToolbarProps {
   rolls: FilmRoll[];
   activeRollId: string | null;
   isBusy: boolean;
-  progress: BatchProgressEvent | null;
   updateState: AppUpdateState;
   onRestartToUpdate: () => void;
   onOpenSettings: () => void;
@@ -26,7 +24,6 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
   rolls,
   activeRollId,
   isBusy,
-  progress,
   updateState,
   onRestartToUpdate,
   onOpenSettings,
@@ -62,8 +59,8 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
                 const configured = isRollConfigured(roll.config);
                 const displayName = roll.isLoose
                   ? t("tabs.looseRollDisplayName", {
-                      index: roll.looseIndex ?? 1,
-                    })
+                    index: roll.looseIndex ?? 1,
+                  })
                   : roll.folderName;
 
                 return (
@@ -73,20 +70,18 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
                     aria-selected={isActive}
                     data-testid={`roll-tab-${roll.folderName}`}
                     onClick={() => onSelectRoll(roll.id)}
-                    className={`group inline-flex items-center gap-1.5 pl-2 pr-1.5 py-1 rounded-lg border text-xs cursor-pointer transition select-none shrink-0 ${
-                      isActive
+                    className={`group inline-flex items-center gap-1.5 pl-2 pr-1.5 py-1 rounded-lg border text-xs cursor-pointer transition select-none shrink-0 ${isActive
                         ? "bg-zinc-900 dark:bg-zinc-800 border-zinc-800 dark:border-amber-500/60 text-white dark:text-zinc-100 shadow-sm"
                         : "bg-zinc-100/80 dark:bg-zinc-900/70 border-zinc-200/80 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 hover:bg-zinc-200/60 dark:hover:bg-zinc-800/70"
-                    }`}
+                      }`}
                   >
                     <Film
-                      className={`w-3.5 h-3.5 shrink-0 ${
-                        configured
+                      className={`w-3.5 h-3.5 shrink-0 ${configured
                           ? "text-emerald-500 dark:text-emerald-400"
                           : isActive
-                          ? "text-amber-400"
-                          : "text-zinc-400 dark:text-zinc-500"
-                      }`}
+                            ? "text-amber-400"
+                            : "text-zinc-400 dark:text-zinc-500"
+                        }`}
                     />
                     <span
                       title={roll.folderPath ?? displayName}
@@ -95,11 +90,10 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
                       {displayName}
                     </span>
                     <span
-                      className={`text-[11px] font-mono tabular-nums ${
-                        isActive
+                      className={`text-[11px] font-mono tabular-nums ${isActive
                           ? "text-amber-400"
                           : "text-zinc-400 dark:text-zinc-500"
-                      }`}
+                        }`}
                     >
                       · {roll.frames.length}
                     </span>
@@ -112,11 +106,10 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
                         e.stopPropagation();
                         onRemoveRoll(roll.id);
                       }}
-                      className={`p-0.5 rounded transition ${
-                        isActive
+                      className={`p-0.5 rounded transition ${isActive
                           ? "text-zinc-400 hover:text-rose-400"
                           : "opacity-0 group-hover:opacity-100 text-zinc-400 hover:text-rose-500"
-                      }`}
+                        }`}
                     >
                       <X className="w-3 h-3" />
                     </button>
@@ -140,19 +133,8 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
         )}
       </div>
 
-      {/* Right: Inline Progress, Chrome-Style "Restart to Update" Pill & Settings Gear (Cmd + ,) */}
+      {/* Right: Chrome-Style "Restart to Update" Pill & Settings Gear (Cmd + ,) */}
       <div className="flex items-center gap-1.5 shrink-0">
-        {(isBusy || progress) && (
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-500/25 text-[11px] font-mono tabular-nums text-amber-700 dark:text-amber-300">
-            <Loader2 className="w-3 h-3 animate-spin shrink-0" />
-            <span>
-              {progress
-                ? `${progress.completed}/${progress.total}`
-                : t("header.loadingRolls")}
-            </span>
-          </div>
-        )}
-
         {updateState.phase === "ready" && updateState.availableVersion && (
           <button
             type="button"

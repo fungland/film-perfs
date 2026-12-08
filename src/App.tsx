@@ -135,8 +135,8 @@ export const App: React.FC = () => {
   const workflowState: AppWorkflowState = exportSummary
     ? "CompletionModal"
     : rolls.length > 0
-    ? "RollWorkspace"
-    : "EmptyDropzone";
+      ? "RollWorkspace"
+      : "EmptyDropzone";
 
   const handleUpdatePreferences = useCallback(
     (patch: Partial<AppPreferences>) => {
@@ -237,7 +237,7 @@ export const App: React.FC = () => {
     try {
       saveAppPreferences(preferences);
       if (baseOutputDir.trim()) {
-        await persistOutputDir(baseOutputDir.trim()).catch(() => {});
+        await persistOutputDir(baseOutputDir.trim()).catch(() => { });
       }
       if (rolls.length > 0) {
         const snapshot: PersistedRelaunchSession = {
@@ -305,7 +305,7 @@ export const App: React.FC = () => {
                     }))
                   );
                 })
-                .catch(() => {});
+                .catch(() => { });
             }
           }
         }
@@ -324,7 +324,7 @@ export const App: React.FC = () => {
       .then((dir) => {
         if (dir) setBaseOutputDir(dir);
       })
-      .catch(() => {});
+      .catch(() => { });
     void refreshCustomGear();
 
     loadGearCatalogCommand()
@@ -564,10 +564,10 @@ export const App: React.FC = () => {
       prev.map((r) =>
         r.id === activeRoll.id
           ? {
-              ...r,
-              config: createDefaultRollExifConfig(preferences.defaultNote),
-              selectedPresetId: "",
-            }
+            ...r,
+            config: createDefaultRollExifConfig(preferences.defaultNote),
+            selectedPresetId: "",
+          }
           : r
       )
     );
@@ -582,17 +582,17 @@ export const App: React.FC = () => {
         r.id === activeRoll.id
           ? r
           : {
-              ...r,
-              config: normalizeCheckboxFreeConfig({
-                ...r.config,
-                make: { ...make },
-                model: { ...model },
-                lensMake: { ...lensMake },
-                lensModel: { ...lensModel },
-                focalLength: { ...focalLength },
-                fNumber: { ...fNumber },
-              }),
-            }
+            ...r,
+            config: normalizeCheckboxFreeConfig({
+              ...r.config,
+              make: { ...make },
+              model: { ...model },
+              lensMake: { ...lensMake },
+              lensModel: { ...lensModel },
+              focalLength: { ...focalLength },
+              fNumber: { ...fNumber },
+            }),
+          }
       )
     );
   };
@@ -1012,7 +1012,7 @@ export const App: React.FC = () => {
       );
       setExportSummary(summary);
       if (preferences.revealInFinderAfterExport) {
-        await revealInFinderCommand(summary.outputDir).catch(() => {});
+        await revealInFinderCommand(summary.outputDir).catch(() => { });
       }
     } catch (err) {
       setErrorMessage(String(err));
@@ -1047,7 +1047,6 @@ export const App: React.FC = () => {
         rolls={rolls}
         activeRollId={activeRoll?.id ?? null}
         isBusy={isBusy}
-        progress={progress}
         updateState={updateState}
         onRestartToUpdate={() => void handleRestartToUpdate()}
         onOpenSettings={() => setIsSettingsOpen(true)}
@@ -1060,6 +1059,7 @@ export const App: React.FC = () => {
         <EmptyDropzone
           isDragHovering={isDragHovering}
           isBusy={isBusy}
+          progress={progress}
           onHtmlDragState={setIsDragHovering}
           onBrowserFilesDropped={handleBrowserFilesDropped}
           onImportFolders={handleImportFolders}

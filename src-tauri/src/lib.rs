@@ -13,6 +13,26 @@ pub fn run() {
         .plugin(tauri_plugin_os::init())
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .setup(|_app| {
+            #[cfg(all(target_os = "macos", debug_assertions))]
+            {
+                use objc2::{AnyThread, MainThreadMarker};
+                use objc2_app_kit::{NSApplication, NSImage};
+                use objc2_foundation::NSData;
+
+                if let Some(mtm) = MainThreadMarker::new() {
+                    let icon_bytes = include_bytes!("../icons/128x128@2x.png");
+                    let icon_data = NSData::with_bytes(icon_bytes);
+                    if let Some(ns_image) = NSImage::initWithData(NSImage::alloc(), &icon_data) {
+                        let ns_app = NSApplication::sharedApplication(mtm);
+                        unsafe {
+                            ns_app.setApplicationIconImage(Some(&ns_image));
+                        }
+                    }
+                }
+            }
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             commands::import_paths_into_rolls,
             commands::export_rolls,

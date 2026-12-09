@@ -8,9 +8,11 @@ import {
   Image as ImageIcon,
   ImagePlus,
   Info,
+  Lightbulb,
   MapPin,
   RotateCcw,
   UploadCloud,
+  X,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
@@ -34,6 +36,35 @@ interface FileTableProps {
     modifiers: { metaOrCtrl: boolean; shiftKey: boolean }
   ) => void;
   onClearSelection: () => void;
+}
+
+const MULTI_SELECT_TIP_DISMISSED_KEY = "perfs_tip_multiselect_dismissed";
+
+function renderTipWithKeycaps(text: string): React.ReactNode {
+  const parts = text.split(/(Shift|Cmd)/g);
+  return parts.map((part, idx) => {
+    if (part === "Shift") {
+      return (
+        <kbd
+          key={idx}
+          className="inline-flex items-center px-1.5 py-0.5 mx-0.5 rounded-md bg-zinc-800 border border-zinc-700/90 text-[11px] font-mono font-medium text-amber-300 shadow-sm leading-none"
+        >
+          ⇧ Shift
+        </kbd>
+      );
+    }
+    if (part === "Cmd") {
+      return (
+        <kbd
+          key={idx}
+          className="inline-flex items-center px-1.5 py-0.5 mx-0.5 rounded-md bg-zinc-800 border border-zinc-700/90 text-[11px] font-mono font-medium text-amber-300 shadow-sm leading-none"
+        >
+          ⌘ Cmd
+        </kbd>
+      );
+    }
+    return <React.Fragment key={idx}>{part}</React.Fragment>;
+  });
 }
 
 function formatBytes(bytes: number): string {
@@ -83,6 +114,27 @@ export const FileTable: React.FC<FileTableProps> = ({
   const { t } = useTranslation();
   const { frames, config, selectedFrameIds } = roll;
   const [openInfoPath, setOpenInfoPath] = useState<string | null>(null);
+  const [hasDismissedMultiSelectTip, setHasDismissedMultiSelectTip] =
+    useState<boolean>(() => {
+      try {
+        return localStorage.getItem(MULTI_SELECT_TIP_DISMISSED_KEY) === "true";
+      } catch {
+        return false;
+      }
+    });
+
+  const showMultiSelectTip =
+    selectedFrameIds.length === 1 && !hasDismissedMultiSelectTip;
+
+  const handleDismissMultiSelectTip = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setHasDismissedMultiSelectTip(true);
+    try {
+      localStorage.setItem(MULTI_SELECT_TIP_DISMISSED_KEY, "true");
+    } catch {
+      // Ignore storage quota restrictions
+    }
+  };
 
   const selectedSet = useMemo(
     () => new Set(selectedFrameIds),
@@ -443,6 +495,38 @@ export const FileTable: React.FC<FileTableProps> = ({
             </div>
           );
         })}
+      </div>
+
+      {/* Dismissible Slide-Up Multi-Select Tip Banner */}
+      <div
+        data-testid="multiselect-tip-banner"
+        role="status"
+        aria-live="polite"
+        aria-hidden={!showMultiSelectTip}
+        onClick={(e) => e.stopPropagation()}
+        className={`absolute bottom-4 left-1/2 -translate-x-1/2 z-30 w-max max-w-[calc(100%-2rem)] transition-all duration-300 ease-out ${
+          showMultiSelectTip
+            ? "translate-y-0 opacity-100 pointer-events-auto"
+            : "translate-y-4 opacity-0 pointer-events-none"
+        }`}
+      >
+        <div className="bg-zinc-900/90 backdrop-blur-md border border-amber-500/25 shadow-xl rounded-2xl sm:rounded-full px-4 py-2 flex items-center gap-3 text-xs text-zinc-200">
+          <Lightbulb className="w-4 h-4 text-amber-400 shrink-0" />
+          <span className="leading-snug">
+            {renderTipWithKeycaps(t("contactSheet.multiSelectTip"))}
+          </span>
+          <button
+            type="button"
+            data-testid="dismiss-multiselect-tip-btn"
+            tabIndex={showMultiSelectTip ? 0 : -1}
+            onClick={handleDismissMultiSelectTip}
+            title={t("contactSheet.dismissMultiSelectTip")}
+            aria-label={t("contactSheet.dismissMultiSelectTip")}
+            className="p-0.5 rounded-full text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/80 transition shrink-0"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
       </div>
     </div>
   );

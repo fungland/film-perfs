@@ -39,7 +39,9 @@
     "scanner": "掃描器",
     "scanDate": "掃描時間",
     "gpsPresent": "含有 GPS 座標",
-    "gpsClean": "無 GPS"
+    "gpsClean": "無 GPS",
+    "multiSelectTip": "提示：按住 Shift 點擊可連續選取多張照片，或按住 Cmd 點擊逐張加選。",
+    "dismissMultiSelectTip": "關閉提示"
   },
   "inspector": {
     "presetPlaceholder": "套用預設集…",

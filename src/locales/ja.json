@@ -39,7 +39,9 @@
     "scanner": "スキャナー",
     "scanDate": "日時",
     "gpsPresent": "GPSあり",
-    "gpsClean": "GPSなし"
+    "gpsClean": "GPSなし",
+    "multiSelectTip": "ヒント：Shift + クリックで範囲選択、Cmd + クリックで複数枚を選択できます。",
+    "dismissMultiSelectTip": "ヒントを閉じる"
   },
   "inspector": {
     "presetPlaceholder": "プリセット…",

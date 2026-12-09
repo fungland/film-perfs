@@ -39,7 +39,9 @@
     "scanner": "Scanner",
     "scanDate": "Scanned",
     "gpsPresent": "GPS tag in scan",
-    "gpsClean": "No GPS"
+    "gpsClean": "No GPS",
+    "multiSelectTip": "Tip: Hold Shift + Click to select a range, or Cmd + Click to select multiple photos.",
+    "dismissMultiSelectTip": "Dismiss tip"
   },
   "inspector": {
     "presetPlaceholder": "Preset…",

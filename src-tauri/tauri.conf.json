@@ -39,17 +39,40 @@
     "fileAssociations": [
       {
         "name": "Folder",
-        "ext": ["folder"],
-        "role": "Viewer"
+        "ext": [],
+        "contentTypes": [
+          "public.folder",
+          "public.directory"
+        ],
+        "role": "Viewer",
+        "rank": "Alternate"
       },
       {
         "name": "Film Scan Image",
-        "ext": ["jpg", "jpeg", "tif", "tiff", "png", "webp", "dng"],
-        "role": "Viewer"
+        "ext": [
+          "jpg",
+          "jpeg",
+          "tif",
+          "tiff",
+          "png",
+          "webp",
+          "dng"
+        ],
+        "contentTypes": [
+          "public.image",
+          "public.jpeg",
+          "public.tiff",
+          "public.png",
+          "org.webmproject.webp",
+          "com.adobe.raw-image"
+        ],
+        "role": "Viewer",
+        "rank": "Alternate"
       }
     ],
     "macOS": {
-      "bundleVersion": "1"
+      "bundleVersion": "1",
+      "infoPlist": "Info.plist"
     }
   },
   "plugins": {

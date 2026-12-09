@@ -11,6 +11,12 @@
       <string>Viewer</string>
       <key>LSHandlerRank</key>
       <string>Alternate</string>
+      <key>LSTypeIsPackage</key>
+      <false/>
+      <key>CFBundleTypeOSTypes</key>
+      <array>
+        <string>fold</string>
+      </array>
       <key>LSItemContentTypes</key>
       <array>
         <string>public.folder</string>

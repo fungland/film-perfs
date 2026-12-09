@@ -32,8 +32,10 @@ import {
   savePresetCommand,
   saveSampleCustomGearJsonCommand,
   subscribeBatchProgress,
+  subscribeFilesOpened,
   subscribeNativeFileDrop,
   syncGearCatalogCommand,
+  takeOpenedPathsCommand,
 } from "./services/tauriBridge";
 import {
   checkAndDownloadAppUpdate,
@@ -415,6 +417,7 @@ export const App: React.FC = () => {
         if (groups.length === 0) {
           setErrorMessage(t("notifications.noSupportedImages"));
         } else {
+          setExportSummary(null);
           mergeImportedRollGroups(groups);
         }
       } catch (err) {
@@ -427,28 +430,68 @@ export const App: React.FC = () => {
     [mergeImportedRollGroups, t]
   );
 
+  const ingestPathsRef = useRef(ingestPaths);
+  ingestPathsRef.current = ingestPaths;
+
   useEffect(() => {
+    let disposed = false;
     let unlistenProgress: (() => void) | undefined;
     let unlistenDrop: (() => void) | undefined;
+    let unlistenFilesOpened: (() => void) | undefined;
+
+    const drainOpenedPaths = async () => {
+      if (disposed) return;
+      try {
+        const queued = await takeOpenedPathsCommand();
+        if (queued.length > 0) {
+          await ingestPathsRef.current(queued);
+        }
+      } catch (err) {
+        if (!disposed) {
+          setErrorMessage(String(err));
+        }
+      }
+    };
 
     subscribeBatchProgress((evt) => setProgress(evt)).then((fn) => {
-      unlistenProgress = fn;
+      if (disposed) {
+        fn();
+      } else {
+        unlistenProgress = fn;
+      }
     });
 
     subscribeNativeFileDrop({
       onDragHover: setIsDragHovering,
       onDropPaths: (paths) => {
-        void ingestPaths(paths);
+        void ingestPathsRef.current(paths);
       },
     }).then((fn) => {
-      unlistenDrop = fn;
+      if (disposed) {
+        fn();
+      } else {
+        unlistenDrop = fn;
+      }
+    });
+
+    subscribeFilesOpened(() => {
+      void drainOpenedPaths();
+    }).then((fn) => {
+      if (disposed) {
+        fn();
+      } else {
+        unlistenFilesOpened = fn;
+        void drainOpenedPaths();
+      }
     });
 
     return () => {
+      disposed = true;
       unlistenProgress?.();
       unlistenDrop?.();
+      unlistenFilesOpened?.();
     };
-  }, [ingestPaths]);
+  }, []);
 
   const handleImportFolders = async () => {
     const folders = await pickRollFolders();

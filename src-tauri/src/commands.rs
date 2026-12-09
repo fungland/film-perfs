@@ -678,6 +678,40 @@ pub async fn get_diagnostic_info(
     })
 }
 
+#[derive(Default)]
+pub struct OpenedPathsState(pub std::sync::Mutex<Vec<String>>);
+
+impl OpenedPathsState {
+    pub fn push_paths(&self, paths: &[String]) {
+        if paths.is_empty() {
+            return;
+        }
+        if let Ok(mut guard) = self.0.lock() {
+            for p in paths {
+                let trimmed = p.trim();
+                if !trimmed.is_empty() && !guard.iter().any(|existing| existing == trimmed) {
+                    guard.push(trimmed.to_string());
+                }
+            }
+        }
+    }
+
+    pub fn take_all(&self) -> Vec<String> {
+        match self.0.lock() {
+            Ok(mut guard) => std::mem::take(&mut *guard),
+            Err(poisoned) => {
+                let mut guard = poisoned.into_inner();
+                std::mem::take(&mut *guard)
+            }
+        }
+    }
+}
+
+#[tauri::command]
+pub fn take_opened_paths(state: tauri::State<'_, OpenedPathsState>) -> Vec<String> {
+    state.take_all()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -694,6 +728,30 @@ mod tests {
         let meta = get_app_metadata();
         assert!(!meta.version.is_empty());
         assert!(!meta.build_number.is_empty());
+    }
+
+    #[test]
+    fn test_opened_paths_state_queues_deduplicates_and_drains() {
+        let state = OpenedPathsState::default();
+        assert!(state.take_all().is_empty());
+
+        state.push_paths(&[
+            "/Users/test/Scans/Roll_01".to_string(),
+            "/Users/test/Scans/0001.jpg".to_string(),
+            "/Users/test/Scans/Roll_01".to_string(),
+        ]);
+        state.push_paths(&["/Users/test/Scans/Roll_02".to_string()]);
+
+        let drained = state.take_all();
+        assert_eq!(
+            drained,
+            vec![
+                "/Users/test/Scans/Roll_01".to_string(),
+                "/Users/test/Scans/0001.jpg".to_string(),
+                "/Users/test/Scans/Roll_02".to_string(),
+            ]
+        );
+        assert!(state.take_all().is_empty());
     }
 
     #[test]

@@ -5,9 +5,13 @@ pub mod models;
 pub mod presets;
 pub mod thumbnail;
 
+#[cfg(any(target_os = "macos", target_os = "ios"))]
+use tauri::{Emitter, Manager};
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
+        .manage(commands::OpenedPathsState::default())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_os::init())
@@ -52,7 +56,40 @@ pub fn run() {
             commands::open_database_folder,
             commands::open_external_url,
             commands::get_diagnostic_info,
+            commands::take_opened_paths,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running Perfs application");
+        .build(tauri::generate_context!())
+        .expect("error while building Perfs application");
+
+    app.run(|app_handle, event| {
+        #[cfg(not(any(target_os = "macos", target_os = "ios")))]
+        let _ = (app_handle, event);
+
+        #[cfg(any(target_os = "macos", target_os = "ios"))]
+        if let tauri::RunEvent::Opened { urls } = event {
+            let mut paths = Vec::new();
+            for url in urls {
+                if let Ok(file_path) = url.to_file_path() {
+                    let path_str = file_path.to_string_lossy().to_string();
+                    if !path_str.is_empty() && !paths.contains(&path_str) {
+                        paths.push(path_str);
+                    }
+                }
+            }
+
+            if !paths.is_empty() {
+                if let Some(state) = app_handle.try_state::<commands::OpenedPathsState>() {
+                    state.push_paths(&paths);
+                }
+
+                if let Some(window) = app_handle.get_webview_window("main") {
+                    let _ = window.unminimize();
+                    let _ = window.show();
+                    let _ = window.set_focus();
+                }
+
+                let _ = app_handle.emit("files-opened", &paths);
+            }
+        }
+    });
 }

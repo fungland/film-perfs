@@ -36,6 +36,18 @@
       "icons/icon.icns",
       "icons/icon.png"
     ],
+    "fileAssociations": [
+      {
+        "name": "Folder",
+        "ext": ["folder"],
+        "role": "Viewer"
+      },
+      {
+        "name": "Film Scan Image",
+        "ext": ["jpg", "jpeg", "tif", "tiff", "png", "webp", "dng"],
+        "role": "Viewer"
+      }
+    ],
     "macOS": {
       "bundleVersion": "1"
     }

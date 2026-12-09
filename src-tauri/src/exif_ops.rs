@@ -20,7 +20,7 @@ pub fn is_supported_image(path: &Path) -> bool {
     };
     matches!(
         ext.to_ascii_lowercase().as_str(),
-        "jpg" | "jpeg" | "tif" | "tiff" | "webp" | "png"
+        "jpg" | "jpeg" | "tif" | "tiff" | "webp" | "png" | "dng"
     )
 }
 
@@ -742,9 +742,19 @@ pub fn export_roll_frame_with_options(
         metadata.remove_tag(ExifTag::GPSInfo(Vec::new()));
     }
 
-    metadata
-        .write_to_file(&dest_path)
-        .map_err(|e| format!("Failed to write EXIF metadata: {e}"))?;
+    if let Err(primary_err) = metadata.write_to_file(&dest_path) {
+        let mut raw_bytes = fs::read(&dest_path)
+            .map_err(|e| format!("Failed to read destination frame for EXIF write: {e}"))?;
+        if let Some(detected_ext) = detect_file_extension_from_bytes(&raw_bytes) {
+            metadata
+                .write_to_vec(&mut raw_bytes, detected_ext)
+                .map_err(|e| format!("Failed to write EXIF metadata: {e}"))?;
+            fs::write(&dest_path, &raw_bytes)
+                .map_err(|e| format!("Failed to save updated frame: {e}"))?;
+        } else {
+            return Err(format!("Failed to write EXIF metadata: {primary_err}"));
+        }
+    }
 
     Ok(dest_path)
 }

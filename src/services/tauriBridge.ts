@@ -660,7 +660,7 @@ export async function pickLoosePhotos(): Promise<string[]> {
     filters: [
       {
         name: "Film Scans",
-        extensions: ["jpg", "jpeg", "tif", "tiff", "webp", "png"],
+        extensions: ["jpg", "jpeg", "tif", "tiff", "webp", "png", "dng"],
       },
     ],
   });
@@ -828,6 +828,26 @@ export async function subscribeNativeFileDrop(handlers: {
       if (event.payload.paths.length > 0) {
         handlers.onDropPaths(event.payload.paths);
       }
+    }
+  });
+}
+
+export async function takeOpenedPathsCommand(): Promise<string[]> {
+  if (!isTauri()) {
+    return [];
+  }
+  return invoke<string[]>("take_opened_paths");
+}
+
+export async function subscribeFilesOpened(
+  onPaths: (paths: string[]) => void
+): Promise<UnlistenFn> {
+  if (!isTauri()) {
+    return () => {};
+  }
+  return listen<string[]>("files-opened", (evt) => {
+    if (Array.isArray(evt.payload) && evt.payload.length > 0) {
+      onPaths(evt.payload);
     }
   });
 }

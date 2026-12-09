@@ -41,7 +41,9 @@
     "gpsPresent": "GPS tag in scan",
     "gpsClean": "No GPS",
     "multiSelectTip": "Tip: Hold Shift + Click to select a range, or Cmd + Click to select multiple photos.",
-    "dismissMultiSelectTip": "Dismiss tip"
+    "dismissMultiSelectTip": "Dismiss tip",
+    "duplicateTimestampTooltip": "Duplicate timestamp: {{time}}",
+    "customTimestampTooltip": "Custom timestamp: {{time}}"
   },
   "inspector": {
     "presetPlaceholder": "Preset…",
@@ -78,7 +80,14 @@
     "deselectFramesTooltip": "Clear selection (Esc)",
     "mixedPlaceholder": "Mixed",
     "rollWideBadge": "Roll-wide",
-    "frameLensSectionBadge": "Selected Frames"
+    "frameLensSectionBadge": "Selected Frames",
+    "frameTimeSectionBadge_one": "Selected Frame",
+    "frameTimeSectionBadge_other": "Selected Frames ({{count}})",
+    "resetFrameTime": "Reset",
+    "resetToRollSequence": "Reset to Roll Sequence",
+    "duplicateTimestampWarning_one": "{{count}} photo shares a duplicate timestamp",
+    "duplicateTimestampWarning_other": "{{count}} photos share the exact same timestamp",
+    "autoStaggerButton": "Auto-Stagger (+1m)"
   },
   "combobox": {
     "saveToCatalog": "Save",
@@ -222,5 +231,15 @@
     "copyReport": "Copy Report",
     "copied": "Copied!",
     "continueOnGithub": "Continue on GitHub"
+  },
+  "duplicateModal": {
+    "title": "Duplicate Timestamps Detected",
+    "description_one": "{{count}} photo shares an identical timestamp. Duplicate dates can affect sorting in Apple Photos and Lightroom.",
+    "description_other": "{{count}} photos share identical timestamps. Duplicate dates can affect sorting in Apple Photos and Lightroom.",
+    "rollSummary_one": "{{count}} colliding photo",
+    "rollSummary_other": "{{count}} colliding photos",
+    "cancel": "Cancel",
+    "exportAnyway": "Export Anyway",
+    "autoStaggerAndExport": "Auto-Stagger & Export"
   }
 }

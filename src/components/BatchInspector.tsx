@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
+  AlertTriangle,
   Aperture,
   Bookmark,
   BookmarkPlus,
@@ -32,6 +33,7 @@ import {
   type GearCatalog,
   resolveEffectiveFrameLens,
   type RollExifConfig,
+  type RollTimestampResolution,
   type TimeIncrementStepSeconds,
 } from "../types/exif";
 import { type ComboboxGroup, GroupedCombobox } from "./GroupedCombobox";
@@ -40,11 +42,19 @@ interface BatchInspectorProps {
   roll: FilmRoll;
   totalRolls: number;
   incrementStepSeconds: TimeIncrementStepSeconds;
+  timestampResolution: RollTimestampResolution;
   gearCatalog: GearCatalog;
   onSaveCustomGear: (input: AddCustomGearInput) => void;
   onChangeConfig: (next: RollExifConfig) => void;
   onPatchSelectedFramesLens: (patch: Partial<FrameLensOverride>) => void;
   onResetSelectedFramesLens: () => void;
+  onSetSingleFrameTimestamp: (nextDateTime: string) => void;
+  onApplyMultiFrameTimestamps: (
+    startDateTime: string,
+    autoIncrement: boolean
+  ) => void;
+  onResetSelectedFramesTimestamp: () => void;
+  onAutoStaggerRollTimestamps: () => void;
   onClearFrameSelection: () => void;
   onResetRollConfig: () => void;
   onCopyCameraLensToAllRolls: () => void;
@@ -156,11 +166,16 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
   roll,
   totalRolls,
   incrementStepSeconds,
+  timestampResolution,
   gearCatalog,
   onSaveCustomGear,
   onChangeConfig,
   onPatchSelectedFramesLens,
   onResetSelectedFramesLens,
+  onSetSingleFrameTimestamp,
+  onApplyMultiFrameTimestamps,
+  onResetSelectedFramesTimestamp,
+  onAutoStaggerRollTimestamps,
   onClearFrameSelection,
   onResetRollConfig,
   onCopyCameraLensToAllRolls,
@@ -175,6 +190,7 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [noteExpanded, setNoteExpanded] = useState(false);
+  const [multiFrameIncrement, setMultiFrameIncrement] = useState(true);
 
   const menuRef = useRef<HTMLDivElement | null>(null);
 
@@ -188,6 +204,25 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
   }, [roll.frames, roll.selectedFrameIds]);
 
   const isFrameMode = selectedFrames.length > 0;
+  const isSingleFrameMode = selectedFrames.length === 1;
+  const isMultiFrameMode = selectedFrames.length > 1;
+  const selectedOrderKey = selectedFrames.map((f) => f.path).join("|");
+  const anySelectedHasTimestampOverride = selectedFrames.some((f) =>
+    Boolean(f.timestampOverride?.trim())
+  );
+
+  useEffect(() => {
+    if (selectedFrames.length <= 1) return;
+    const firstKey = timestampResolution.byPath[selectedFrames[0].path]?.exifTimestamp;
+    const allIdentical =
+      Boolean(firstKey) &&
+      selectedFrames.every(
+        (f) => timestampResolution.byPath[f.path]?.exifTimestamp === firstKey
+      );
+    setMultiFrameIncrement(!allIdentical);
+    // Sync default multi-frame toggle only when selection set changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [roll.id, selectedOrderKey]);
 
   const frameLensConsensus = useMemo(() => {
     if (!isFrameMode) return null;
@@ -1251,54 +1286,182 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
           </div>
         </div>
 
-        {/* Card 3: Sequence Time Card (Locked to Roll-wide in Frame Selection Mode) */}
+        {/* Card 3: Context-Aware Sequence Time Card (Roll / Single Frame / Multi-Frame) */}
         <div
-          className={`rounded-2xl border border-zinc-200/90 dark:border-zinc-800/90 bg-white dark:bg-zinc-900/55 p-3 transition-opacity ${
-            isFrameMode ? "opacity-45 pointer-events-none select-none" : ""
+          data-testid="sequence-time-card"
+          className={`rounded-2xl border p-3 space-y-2.5 transition ${
+            isFrameMode
+              ? "border-amber-500/45 bg-amber-500/[0.04] dark:bg-amber-500/[0.05]"
+              : "border-zinc-200/90 dark:border-zinc-800/90 bg-white dark:bg-zinc-900/55"
           }`}
         >
-          <div className="flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-zinc-400 dark:text-zinc-500 shrink-0" />
-            <input
-              type="datetime-local"
-              value={config.dateTime.baseDateTime}
-              onChange={(e) =>
-                onChangeConfig({
-                  ...config,
-                  dateTime: {
-                    ...config.dateTime,
-                    enabled: e.target.value.trim().length > 0,
-                    baseDateTime: e.target.value,
-                  },
-                })
-              }
-              className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg text-xs font-mono tabular-nums bg-zinc-50/90 dark:bg-zinc-900/70 border border-zinc-200/90 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 outline-none focus:border-amber-500/60"
-            />
-            <button
-              type="button"
-              data-testid="auto-increment-checkbox"
-              title={t("inspector.perFrameTooltip", { step: stepShortLabel })}
-              aria-pressed={config.dateTime.autoIncrementPerFrame}
-              onClick={() =>
-                onChangeConfig({
-                  ...config,
-                  dateTime: {
-                    ...config.dateTime,
-                    enabled: true,
-                    autoIncrementPerFrame:
-                      !config.dateTime.autoIncrementPerFrame,
-                  },
-                })
-              }
-              className={`px-2.5 py-1.5 rounded-full text-[11px] font-mono font-semibold shrink-0 border transition ${
-                config.dateTime.autoIncrementPerFrame
-                  ? "bg-amber-500/15 border-amber-500/50 text-amber-700 dark:text-amber-300"
-                  : "bg-zinc-100 dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-400 dark:text-zinc-500"
-              }`}
+          {isFrameMode && (
+            <div className="flex items-center justify-between gap-2 px-0.5">
+              <span className="text-[10px] font-mono font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-300 truncate">
+                {t("inspector.frameTimeSectionBadge", {
+                  count: selectedFrames.length,
+                })}
+              </span>
+              <button
+                type="button"
+                data-testid="reset-frame-time-btn"
+                disabled={!anySelectedHasTimestampOverride}
+                onClick={onResetSelectedFramesTimestamp}
+                className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-800 dark:text-amber-200 border border-amber-500/35 transition disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+              >
+                {isSingleFrameMode
+                  ? t("inspector.resetFrameTime")
+                  : t("inspector.resetToRollSequence")}
+              </button>
+            </div>
+          )}
+
+          {isSingleFrameMode ? (
+            (() => {
+              const singleFrame = selectedFrames[0];
+              const singleResolved =
+                timestampResolution.byPath[singleFrame.path];
+              const singleValue = singleResolved?.inputValue ?? "";
+              return (
+                <div className="flex items-center gap-2">
+                  <Calendar className="w-4 h-4 text-amber-500 shrink-0" />
+                  <input
+                    type="datetime-local"
+                    data-testid="frame-timestamp-input"
+                    step={
+                      incrementStepSeconds < 60 || singleValue.length > 16
+                        ? 1
+                        : undefined
+                    }
+                    value={singleValue}
+                    onChange={(e) => onSetSingleFrameTimestamp(e.target.value)}
+                    className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg text-xs font-mono tabular-nums bg-zinc-50/90 dark:bg-zinc-900/70 border border-amber-500/35 text-zinc-900 dark:text-zinc-100 outline-none focus:border-amber-500"
+                  />
+                </div>
+              );
+            })()
+          ) : isMultiFrameMode ? (
+            (() => {
+              const firstSelected = selectedFrames[0];
+              const multiStartValue =
+                timestampResolution.byPath[firstSelected.path]?.inputValue ||
+                config.dateTime.baseDateTime;
+              return (
+                <div className="flex items-center gap-2">
+                  <Calendar className="w-4 h-4 text-amber-500 shrink-0" />
+                  <input
+                    type="datetime-local"
+                    data-testid="multi-frame-timestamp-input"
+                    step={
+                      incrementStepSeconds < 60 || multiStartValue.length > 16
+                        ? 1
+                        : undefined
+                    }
+                    value={multiStartValue}
+                    onChange={(e) => {
+                      if (e.target.value) {
+                        onApplyMultiFrameTimestamps(
+                          e.target.value,
+                          multiFrameIncrement
+                        );
+                      }
+                    }}
+                    className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg text-xs font-mono tabular-nums bg-zinc-50/90 dark:bg-zinc-900/70 border border-amber-500/35 text-zinc-900 dark:text-zinc-100 outline-none focus:border-amber-500"
+                  />
+                  <button
+                    type="button"
+                    data-testid="multi-frame-increment-toggle"
+                    title={t("inspector.perFrameTooltip", {
+                      step: stepShortLabel,
+                    })}
+                    aria-pressed={multiFrameIncrement}
+                    onClick={() => {
+                      const nextInc = !multiFrameIncrement;
+                      setMultiFrameIncrement(nextInc);
+                      if (multiStartValue.trim()) {
+                        onApplyMultiFrameTimestamps(multiStartValue, nextInc);
+                      }
+                    }}
+                    className={`px-2.5 py-1.5 rounded-full text-[11px] font-mono font-semibold shrink-0 border transition ${
+                      multiFrameIncrement
+                        ? "bg-amber-500/15 border-amber-500/50 text-amber-700 dark:text-amber-300"
+                        : "bg-zinc-100 dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-400 dark:text-zinc-500"
+                    }`}
+                  >
+                    {t("inspector.perFrameToggle", { step: stepShortLabel })}
+                  </button>
+                </div>
+              );
+            })()
+          ) : (
+            <div className="flex items-center gap-2">
+              <Calendar className="w-4 h-4 text-zinc-400 dark:text-zinc-500 shrink-0" />
+              <input
+                type="datetime-local"
+                data-testid="roll-timestamp-input"
+                value={config.dateTime.baseDateTime}
+                onChange={(e) =>
+                  onChangeConfig({
+                    ...config,
+                    dateTime: {
+                      ...config.dateTime,
+                      enabled: e.target.value.trim().length > 0,
+                      baseDateTime: e.target.value,
+                    },
+                  })
+                }
+                className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg text-xs font-mono tabular-nums bg-zinc-50/90 dark:bg-zinc-900/70 border border-zinc-200/90 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 outline-none focus:border-amber-500/60"
+              />
+              <button
+                type="button"
+                data-testid="auto-increment-checkbox"
+                title={t("inspector.perFrameTooltip", { step: stepShortLabel })}
+                aria-pressed={config.dateTime.autoIncrementPerFrame}
+                onClick={() =>
+                  onChangeConfig({
+                    ...config,
+                    dateTime: {
+                      ...config.dateTime,
+                      enabled: true,
+                      autoIncrementPerFrame:
+                        !config.dateTime.autoIncrementPerFrame,
+                    },
+                  })
+                }
+                className={`px-2.5 py-1.5 rounded-full text-[11px] font-mono font-semibold shrink-0 border transition ${
+                  config.dateTime.autoIncrementPerFrame
+                    ? "bg-amber-500/15 border-amber-500/50 text-amber-700 dark:text-amber-300"
+                    : "bg-zinc-100 dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-400 dark:text-zinc-500"
+                }`}
+              >
+                {t("inspector.perFrameToggle", { step: stepShortLabel })}
+              </button>
+            </div>
+          )}
+
+          {timestampResolution.duplicateFrameCount > 0 && (
+            <div
+              data-testid="duplicate-timestamp-warning"
+              className="rounded-xl border border-amber-500/35 bg-amber-500/10 dark:bg-amber-500/15 px-2.5 py-2 flex items-center justify-between gap-2"
             >
-              {t("inspector.perFrameToggle", { step: stepShortLabel })}
-            </button>
-          </div>
+              <div className="flex items-start gap-1.5 min-w-0 text-[11px] text-amber-800 dark:text-amber-200">
+                <AlertTriangle className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
+                <span className="leading-snug">
+                  {t("inspector.duplicateTimestampWarning", {
+                    count: timestampResolution.duplicateFrameCount,
+                  })}
+                </span>
+              </div>
+              <button
+                type="button"
+                data-testid="auto-stagger-timestamps-btn"
+                onClick={onAutoStaggerRollTimestamps}
+                className="px-2 py-1 rounded-lg text-[10px] font-semibold bg-amber-500 hover:bg-amber-400 text-zinc-950 shadow-sm transition shrink-0"
+              >
+                {t("inspector.autoStaggerButton")}
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </aside>

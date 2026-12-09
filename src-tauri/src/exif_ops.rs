@@ -1,6 +1,6 @@
 use crate::models::{
     ExifMetadata, ExportPreferences, FieldToggle, FrameLensOverride, ImageItem, RawExifTag,
-    RollExifConfig,
+    RollDateConfig, RollExifConfig,
 };
 use crate::thumbnail::generate_thumbnail_and_dimensions;
 use chrono::{Duration, NaiveDateTime};
@@ -541,6 +541,23 @@ pub fn resolve_effective_frame_config(
     effective
 }
 
+/// Applies an explicit per-frame effective timestamp override onto `RollExifConfig`.
+pub fn apply_frame_timestamp_override(
+    config: &mut RollExifConfig,
+    effective_timestamp: Option<&str>,
+) {
+    if let Some(raw) = effective_timestamp {
+        let cleaned = raw.trim();
+        if !cleaned.is_empty() {
+            config.date_time = RollDateConfig {
+                enabled: true,
+                base_date_time: cleaned.to_string(),
+                auto_increment_per_frame: false,
+            };
+        }
+    }
+}
+
 /// Copies a single frame into `roll_output_dir` and writes the Roll's EXIF config + sequential frame timestamp.
 pub fn export_roll_frame(
     source_path: &Path,
@@ -694,7 +711,8 @@ pub fn export_roll_frame_with_options(
     }
     if let Some(dt_str) = resolved_datetime {
         metadata.set_tag(ExifTag::DateTimeOriginal(dt_str.clone()));
-        metadata.set_tag(ExifTag::CreateDate(dt_str));
+        metadata.set_tag(ExifTag::CreateDate(dt_str.clone()));
+        metadata.set_tag(ExifTag::ModifyDate(dt_str));
     }
 
     let base_desc = compose_film_description(config);
@@ -1046,5 +1064,49 @@ mod tests {
             exif2.user_comment.as_deref(),
             Some("Film: Kodak Portra 400")
         );
+    }
+
+    #[test]
+    fn test_per_frame_timestamp_override_writes_original_create_and_modify_dates() {
+        let in_dir = tempdir().unwrap();
+        let out_dir = tempdir().unwrap();
+
+        let frame1 = in_dir.path().join("0001.jpg");
+        let frame2 = in_dir.path().join("0002.jpg");
+        create_sample_jpeg(&frame1);
+        create_sample_jpeg(&frame2);
+
+        let mut roll_cfg = RollExifConfig::default();
+        roll_cfg.date_time = RollDateConfig {
+            enabled: true,
+            base_date_time: "2026-12-09T10:00".to_string(),
+            auto_increment_per_frame: true,
+        };
+
+        let mut cfg1 = resolve_effective_frame_config(&roll_cfg, None);
+        apply_frame_timestamp_override(&mut cfg1, Some("2026:12:09 10:00:00"));
+
+        let mut cfg2 = resolve_effective_frame_config(&roll_cfg, None);
+        apply_frame_timestamp_override(&mut cfg2, Some("2026:12:09 14:35:00"));
+
+        let out1 = export_roll_frame(&frame1, out_dir.path(), 0, &cfg1).unwrap();
+        let out2 = export_roll_frame(&frame2, out_dir.path(), 1, &cfg2).unwrap();
+
+        let exif1 = read_exif_metadata(&out1);
+        let exif2 = read_exif_metadata(&out2);
+
+        assert_eq!(exif1.date_time_original.as_deref(), Some("2026:12:09 10:00:00"));
+        assert_eq!(exif1.create_date.as_deref(), Some("2026:12:09 10:00:00"));
+        assert!(exif1
+            .raw_tags
+            .iter()
+            .any(|t| t.name == "ModifyDate" && t.value == "2026:12:09 10:00:00"));
+
+        assert_eq!(exif2.date_time_original.as_deref(), Some("2026:12:09 14:35:00"));
+        assert_eq!(exif2.create_date.as_deref(), Some("2026:12:09 14:35:00"));
+        assert!(exif2
+            .raw_tags
+            .iter()
+            .any(|t| t.name == "ModifyDate" && t.value == "2026:12:09 14:35:00"));
     }
 }

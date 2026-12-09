@@ -41,6 +41,7 @@ export interface ImageItem {
   exif: ExifMetadata;
   error: string | null;
   lensOverride?: FrameLensOverride | null;
+  timestampOverride?: string | null;
 }
 
 export interface FieldToggle<T> {
@@ -95,6 +96,23 @@ export interface RollExportInput {
   framePaths: string[];
   config: RollExifConfig;
   frameOverrides?: Record<string, FrameLensOverride>;
+  frameTimestamps?: Record<string, string>;
+}
+
+export interface ResolvedFrameTimestamp {
+  framePath: string;
+  exifTimestamp: string | null;
+  writeTimestamp: string | null;
+  inputValue: string;
+  isOverride: boolean;
+  isDuplicate: boolean;
+}
+
+export interface RollTimestampResolution {
+  byPath: Record<string, ResolvedFrameTimestamp>;
+  duplicatePaths: string[];
+  duplicateFrameCount: number;
+  duplicateGroupCount: number;
 }
 
 export interface BatchFileFailure {
@@ -525,6 +543,55 @@ export function countRollActiveFields(config: RollExifConfig): number {
   return count;
 }
 
+export function parseLocalDateTime(raw: string): Date | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const match = trimmed.match(
+    /^(\d{4})[-:](\d{2})[-:](\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?$/
+  );
+  if (!match) return null;
+  const year = parseInt(match[1], 10);
+  const month = parseInt(match[2], 10);
+  const day = parseInt(match[3], 10);
+  const hour = parseInt(match[4], 10);
+  const minute = parseInt(match[5], 10);
+  const second = match[6] ? parseInt(match[6], 10) : 0;
+  const dt = new Date(year, month - 1, day, hour, minute, second, 0);
+  if (
+    Number.isNaN(dt.getTime()) ||
+    dt.getFullYear() !== year ||
+    dt.getMonth() !== month - 1 ||
+    dt.getDate() !== day ||
+    dt.getHours() !== hour ||
+    dt.getMinutes() !== minute ||
+    dt.getSeconds() !== second
+  ) {
+    return null;
+  }
+  return dt;
+}
+
+export function formatDateToExifString(dt: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${dt.getFullYear()}:${pad(dt.getMonth() + 1)}:${pad(
+    dt.getDate()
+  )} ${pad(dt.getHours())}:${pad(dt.getMinutes())}:${pad(dt.getSeconds())}`;
+}
+
+export function formatDateToLocalInput(
+  dt: Date,
+  includeSeconds = false
+): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const base = `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(
+    dt.getDate()
+  )}T${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
+  if (includeSeconds || dt.getSeconds() !== 0) {
+    return `${base}:${pad(dt.getSeconds())}`;
+  }
+  return base;
+}
+
 export function formatSequentialFramePreview(
   baseDateTime: string,
   frameIndex: number,
@@ -532,18 +599,170 @@ export function formatSequentialFramePreview(
   stepSeconds: number = 60
 ): string {
   if (!baseDateTime.trim()) return "—";
-  const normalized = baseDateTime
-    .trim()
-    .replace(/^(\d{4}):(\d{2}):(\d{2})/, "$1-$2-$3")
-    .replace(" ", "T");
-  const base = new Date(normalized);
-  if (Number.isNaN(base.getTime())) return baseDateTime;
+  const base = parseLocalDateTime(baseDateTime);
+  if (!base) return baseDateTime;
   const offsetMs = autoIncrement ? frameIndex * stepSeconds * 1000 : 0;
   const dt = new Date(base.getTime() + offsetMs);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${dt.getFullYear()}:${pad(dt.getMonth() + 1)}:${pad(
-    dt.getDate()
-  )} ${pad(dt.getHours())}:${pad(dt.getMinutes())}:${pad(dt.getSeconds())}`;
+  return formatDateToExifString(dt);
+}
+
+export function resolveRollTimestamps(
+  roll: FilmRoll,
+  stepSeconds: TimeIncrementStepSeconds
+): RollTimestampResolution {
+  const byPath: Record<string, ResolvedFrameTimestamp> = {};
+  const counts = new Map<string, number>();
+
+  const rollBase = roll.config.dateTime.baseDateTime.trim()
+    ? parseLocalDateTime(roll.config.dateTime.baseDateTime)
+    : null;
+  const includeSecondsByStep = stepSeconds < 60;
+
+  roll.frames.forEach((frame, frameIndex) => {
+    const rawOverride = frame.timestampOverride?.trim() ?? "";
+    let exifTimestamp: string | null = null;
+    let writeTimestamp: string | null = null;
+    let inputValue = "";
+    let isOverride = false;
+
+    if (rawOverride) {
+      isOverride = true;
+      const parsed = parseLocalDateTime(rawOverride);
+      if (parsed) {
+        exifTimestamp = formatDateToExifString(parsed);
+        writeTimestamp = exifTimestamp;
+        inputValue = formatDateToLocalInput(parsed);
+      } else {
+        exifTimestamp = rawOverride;
+        writeTimestamp = rawOverride;
+        inputValue = rawOverride;
+      }
+    } else if (rollBase) {
+      const offsetMs = roll.config.dateTime.autoIncrementPerFrame
+        ? frameIndex * stepSeconds * 1000
+        : 0;
+      const dt = new Date(rollBase.getTime() + offsetMs);
+      exifTimestamp = formatDateToExifString(dt);
+      writeTimestamp = exifTimestamp;
+      inputValue = formatDateToLocalInput(
+        dt,
+        includeSecondsByStep || rollBase.getSeconds() !== 0
+      );
+    } else {
+      const fallbackRaw =
+        frame.exif.dateTimeOriginal?.trim() ||
+        frame.exif.createDate?.trim() ||
+        "";
+      if (fallbackRaw) {
+        const parsed = parseLocalDateTime(fallbackRaw);
+        if (parsed) {
+          exifTimestamp = formatDateToExifString(parsed);
+          inputValue = formatDateToLocalInput(parsed);
+        } else {
+          exifTimestamp = fallbackRaw;
+        }
+      }
+    }
+
+    if (exifTimestamp) {
+      counts.set(exifTimestamp, (counts.get(exifTimestamp) ?? 0) + 1);
+    }
+
+    byPath[frame.path] = {
+      framePath: frame.path,
+      exifTimestamp,
+      writeTimestamp,
+      inputValue,
+      isOverride,
+      isDuplicate: false,
+    };
+  });
+
+  const duplicatePaths: string[] = [];
+  const collidingKeys = new Set<string>();
+
+  for (const frame of roll.frames) {
+    const entry = byPath[frame.path];
+    if (entry.exifTimestamp && (counts.get(entry.exifTimestamp) ?? 0) >= 2) {
+      entry.isDuplicate = true;
+      duplicatePaths.push(frame.path);
+      collidingKeys.add(entry.exifTimestamp);
+    }
+  }
+
+  return {
+    byPath,
+    duplicatePaths,
+    duplicateFrameCount: duplicatePaths.length,
+    duplicateGroupCount: collidingKeys.size,
+  };
+}
+
+export function computeAutoStaggeredRoll(
+  roll: FilmRoll,
+  stepSeconds: TimeIncrementStepSeconds
+): FilmRoll {
+  const resolution = resolveRollTimestamps(roll, stepSeconds);
+  if (resolution.duplicateFrameCount === 0) {
+    return roll;
+  }
+
+  const used = new Set<string>();
+  const nextFrames = roll.frames.map((frame) => {
+    const entry = resolution.byPath[frame.path];
+    const currentKey = entry?.exifTimestamp;
+    if (!currentKey) {
+      return frame;
+    }
+
+    if (!used.has(currentKey)) {
+      used.add(currentKey);
+      return frame;
+    }
+
+    const parsed = parseLocalDateTime(currentKey);
+    if (!parsed) {
+      return frame;
+    }
+
+    let candidateMs = parsed.getTime() + 60_000;
+    let candidate = new Date(candidateMs);
+    let candidateKey = formatDateToExifString(candidate);
+    while (used.has(candidateKey)) {
+      candidateMs += 60_000;
+      candidate = new Date(candidateMs);
+      candidateKey = formatDateToExifString(candidate);
+    }
+
+    used.add(candidateKey);
+    return {
+      ...frame,
+      timestampOverride: formatDateToLocalInput(candidate),
+    };
+  });
+
+  return {
+    ...roll,
+    frames: nextFrames,
+  };
+}
+
+export function buildMultiFrameTimestampOverrides(
+  startDateTime: string,
+  selectedOrderedPaths: string[],
+  autoIncrement: boolean,
+  stepSeconds: TimeIncrementStepSeconds
+): Record<string, string> {
+  const start = parseLocalDateTime(startDateTime);
+  if (!start) return {};
+  const includeSeconds = stepSeconds < 60 || start.getSeconds() !== 0;
+  const out: Record<string, string> = {};
+  selectedOrderedPaths.forEach((path, idx) => {
+    const offsetMs = autoIncrement ? idx * stepSeconds * 1000 : 0;
+    const dt = new Date(start.getTime() + offsetMs);
+    out[path] = formatDateToLocalInput(dt, includeSeconds);
+  });
+  return out;
 }
 
 export function formatFilmDescriptionPreview(

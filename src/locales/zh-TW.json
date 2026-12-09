@@ -41,7 +41,9 @@
     "gpsPresent": "含有 GPS 座標",
     "gpsClean": "無 GPS",
     "multiSelectTip": "提示：按住 Shift 點擊可連續選取多張照片，或按住 Cmd 點擊逐張加選。",
-    "dismissMultiSelectTip": "關閉提示"
+    "dismissMultiSelectTip": "關閉提示",
+    "duplicateTimestampTooltip": "重複時間戳記：{{time}}",
+    "customTimestampTooltip": "自訂時間戳記：{{time}}"
   },
   "inspector": {
     "presetPlaceholder": "套用預設集…",
@@ -78,7 +80,14 @@
     "deselectFramesTooltip": "取消選取（Esc）",
     "mixedPlaceholder": "混合值",
     "rollWideBadge": "全捲共用",
-    "frameLensSectionBadge": "所選照片專屬"
+    "frameLensSectionBadge": "所選照片專屬",
+    "frameTimeSectionBadge_one": "所選照片時間",
+    "frameTimeSectionBadge_other": "所選 {{count}} 張照片時間",
+    "resetFrameTime": "重設",
+    "resetToRollSequence": "還原為整捲順序",
+    "duplicateTimestampWarning_one": "有 {{count}} 張照片使用完全相同的拍攝時間",
+    "duplicateTimestampWarning_other": "有 {{count}} 張照片使用完全相同的拍攝時間",
+    "autoStaggerButton": "自動錯開 (+1m)"
   },
   "combobox": {
     "saveToCatalog": "儲存",
@@ -222,5 +231,15 @@
     "copyReport": "複製報告",
     "copied": "已複製！",
     "continueOnGithub": "前往 GitHub 提交"
+  },
+  "duplicateModal": {
+    "title": "偵測到重複拍攝時間",
+    "description_one": "共有 {{count}} 張照片擁有完全相同的拍攝時間，可能會影響 Apple 照片或 Lightroom 的照片排序。",
+    "description_other": "共有 {{count}} 張照片擁有完全相同的拍攝時間，可能會影響 Apple 照片或 Lightroom 的照片排序。",
+    "rollSummary_one": "{{count}} 張照片時間重複",
+    "rollSummary_other": "{{count}} 張照片時間重複",
+    "cancel": "取消",
+    "exportAnyway": "仍要匯出",
+    "autoStaggerAndExport": "自動錯開並匯出"
   }
 }

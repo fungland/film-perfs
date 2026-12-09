@@ -184,6 +184,8 @@ pub struct RollExportInput {
     pub config: RollExifConfig,
     #[serde(default)]
     pub frame_overrides: std::collections::HashMap<String, FrameLensOverride>,
+    #[serde(default)]
+    pub frame_timestamps: std::collections::HashMap<String, String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

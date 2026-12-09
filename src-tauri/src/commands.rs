@@ -5,8 +5,9 @@ use crate::catalog::{
     CustomGearMutationResult, CustomGearStore, GearCatalog,
 };
 use crate::exif_ops::{
-    export_roll_frame_with_options, is_supported_image, load_single_image_item, natural_cmp,
-    resolve_effective_frame_config, sanitize_roll_subfolder_name,
+    apply_frame_timestamp_override, export_roll_frame_with_options, is_supported_image,
+    load_single_image_item, natural_cmp, resolve_effective_frame_config,
+    sanitize_roll_subfolder_name,
 };
 use crate::models::{
     AppMetadata, AppSettings, BatchFileFailure, BatchProgressEvent, DiagnosticCatalogStats,
@@ -267,9 +268,13 @@ pub async fn export_rolls(
             });
 
             for (idx, raw_path) in sorted_paths.into_iter().enumerate() {
-                let effective_cfg = resolve_effective_frame_config(
+                let mut effective_cfg = resolve_effective_frame_config(
                     &roll.config,
                     roll.frame_overrides.get(&raw_path),
+                );
+                apply_frame_timestamp_override(
+                    &mut effective_cfg,
+                    roll.frame_timestamps.get(&raw_path).map(String::as_str),
                 );
                 jobs.push(FrameExportJob {
                     roll_name: roll.folder_name.clone(),

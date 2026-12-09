@@ -41,7 +41,9 @@
     "gpsPresent": "GPSあり",
     "gpsClean": "GPSなし",
     "multiSelectTip": "ヒント：Shift + クリックで範囲選択、Cmd + クリックで複数枚を選択できます。",
-    "dismissMultiSelectTip": "ヒントを閉じる"
+    "dismissMultiSelectTip": "ヒントを閉じる",
+    "duplicateTimestampTooltip": "重複したタイムスタンプ: {{time}}",
+    "customTimestampTooltip": "カスタム日時: {{time}}"
   },
   "inspector": {
     "presetPlaceholder": "プリセット…",
@@ -78,7 +80,14 @@
     "deselectFramesTooltip": "選択解除（Esc）",
     "mixedPlaceholder": "複数値",
     "rollWideBadge": "ロール共通",
-    "frameLensSectionBadge": "選択コマ専用"
+    "frameLensSectionBadge": "選択コマ専用",
+    "frameTimeSectionBadge_one": "選択コマの日時",
+    "frameTimeSectionBadge_other": "選択 {{count}} 枚の日時",
+    "resetFrameTime": "リセット",
+    "resetToRollSequence": "ロール順に戻す",
+    "duplicateTimestampWarning_one": "{{count}} 枚の写真が同じ撮影日時になっています",
+    "duplicateTimestampWarning_other": "{{count}} 枚の写真が同じ撮影日時になっています",
+    "autoStaggerButton": "自動でずらす (+1m)"
   },
   "combobox": {
     "saveToCatalog": "保存",
@@ -222,5 +231,15 @@
     "copyReport": "レポートをコピー",
     "copied": "コピーしました！",
     "continueOnGithub": "GitHub で送信"
+  },
+  "duplicateModal": {
+    "title": "重複した撮影日時があります",
+    "description_one": "{{count}} 枚の写真に同一の撮影日時が設定されています。Apple 写真や Lightroom での並び順が崩れる可能性があります。",
+    "description_other": "{{count}} 枚の写真に同一の撮影日時が設定されています。Apple 写真や Lightroom での並び順が崩れる可能性があります。",
+    "rollSummary_one": "{{count}} 枚が重複",
+    "rollSummary_other": "{{count}} 枚が重複",
+    "cancel": "キャンセル",
+    "exportAnyway": "そのまま書き出す",
+    "autoStaggerAndExport": "自動でずらして書き出す"
   }
 }

@@ -1,9 +1,11 @@
 import React, { useMemo, useState } from "react";
 import {
   AlertCircle,
+  AlertTriangle,
   Aperture,
   Camera,
   Check,
+  Clock,
   Film,
   Image as ImageIcon,
   ImagePlus,
@@ -19,13 +21,14 @@ import {
   type FilmRoll,
   formatFrameOffsetBadge,
   formatLensOverridePill,
-  formatSequentialFramePreview,
+  type RollTimestampResolution,
   type TimeIncrementStepSeconds,
 } from "../types/exif";
 
 interface FileTableProps {
   roll: FilmRoll;
   incrementStepSeconds: TimeIncrementStepSeconds;
+  timestampResolution: RollTimestampResolution;
   isDragHovering: boolean;
   onHtmlDragState: (hovering: boolean) => void;
   onBrowserFilesDropped: (files: FileList) => void;
@@ -103,6 +106,7 @@ function extractShortTime(exifDateTime: string, showSeconds: boolean): string {
 export const FileTable: React.FC<FileTableProps> = ({
   roll,
   incrementStepSeconds,
+  timestampResolution,
   isDragHovering,
   onHtmlDragState,
   onBrowserFilesDropped,
@@ -299,18 +303,13 @@ export const FileTable: React.FC<FileTableProps> = ({
           const overrideBadge = item.lensOverride
             ? formatLensOverridePill(item.lensOverride, config)
             : null;
-          const fullTs = config.dateTime.baseDateTime.trim()
-            ? formatSequentialFramePreview(
-                config.dateTime.baseDateTime,
-                frameIndex,
-                config.dateTime.autoIncrementPerFrame,
-                incrementStepSeconds
-              )
-            : item.exif.dateTimeOriginal || item.exif.createDate || "—";
+          const resolvedTs = timestampResolution.byPath[item.path];
+          const fullTs = resolvedTs?.exifTimestamp ?? "—";
+          const showSeconds =
+            incrementStepSeconds < 60 ||
+            (fullTs !== "—" && !fullTs.endsWith(":00"));
           const shortTime =
-            fullTs !== "—"
-              ? extractShortTime(fullTs, incrementStepSeconds < 60)
-              : "—";
+            fullTs !== "—" ? extractShortTime(fullTs, showSeconds) : "—";
 
           const isInfoOpen = openInfoPath === item.path;
           const scannerName = [item.exif.make, item.exif.model]
@@ -405,17 +404,45 @@ export const FileTable: React.FC<FileTableProps> = ({
                 )}
 
                 {/* Minimal Bottom Timestamp Pill */}
-                <div
-                  title={fullTs}
-                  className="absolute bottom-1.5 right-1.5 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-black/70 backdrop-blur-sm text-[10px] font-mono tabular-nums text-zinc-100"
-                >
-                  <span>{shortTime}</span>
-                  {config.dateTime.autoIncrementPerFrame && (
-                    <span className="text-amber-400 font-semibold">
-                      {formatFrameOffsetBadge(frameIndex, incrementStepSeconds)}
-                    </span>
-                  )}
-                </div>
+                {resolvedTs?.isDuplicate ? (
+                  <div
+                    data-testid={`frame-duplicate-ts-badge-${frameIndex + 1}`}
+                    title={t("contactSheet.duplicateTimestampTooltip", {
+                      time: fullTs,
+                    })}
+                    className="absolute bottom-1.5 right-1.5 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-500 text-zinc-950 font-mono font-semibold text-[10px] tabular-nums ring-1 ring-amber-300/80 shadow-sm"
+                  >
+                    <AlertTriangle className="w-2.5 h-2.5 shrink-0" />
+                    <span>{shortTime}</span>
+                  </div>
+                ) : resolvedTs?.isOverride ? (
+                  <div
+                    data-testid={`frame-override-ts-badge-${frameIndex + 1}`}
+                    title={t("contactSheet.customTimestampTooltip", {
+                      time: fullTs,
+                    })}
+                    className="absolute bottom-1.5 right-1.5 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-black/80 border border-amber-500/45 backdrop-blur-sm text-[10px] font-mono tabular-nums text-amber-200"
+                  >
+                    <Clock className="w-2.5 h-2.5 text-amber-400 shrink-0" />
+                    <span>{shortTime}</span>
+                  </div>
+                ) : (
+                  <div
+                    title={fullTs}
+                    className="absolute bottom-1.5 right-1.5 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-black/70 backdrop-blur-sm text-[10px] font-mono tabular-nums text-zinc-100"
+                  >
+                    <span>{shortTime}</span>
+                    {config.dateTime.autoIncrementPerFrame &&
+                      config.dateTime.baseDateTime.trim() && (
+                        <span className="text-amber-400 font-semibold">
+                          {formatFrameOffsetBadge(
+                            frameIndex,
+                            incrementStepSeconds
+                          )}
+                        </span>
+                      )}
+                  </div>
+                )}
 
                 {/* Bottom-Left Per-Frame Lens Override Pill & GPS Badge */}
                 {(overrideBadge || (item.exif.hasGps && !config.stripGps)) && (

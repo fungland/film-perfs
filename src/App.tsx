@@ -4,6 +4,10 @@ import { useTranslation } from "react-i18next";
 import { BatchInspector } from "./components/BatchInspector";
 import { BottomActionBar } from "./components/BottomActionBar";
 import { CompletionModal } from "./components/CompletionModal";
+import {
+  type DuplicateAffectedRoll,
+  DuplicateTimestampModal,
+} from "./components/DuplicateTimestampModal";
 import { EmptyDropzone } from "./components/EmptyDropzone";
 import { FileTable } from "./components/FileTable";
 import { PresetModal } from "./components/PresetModal";
@@ -53,6 +57,8 @@ import {
   type CatalogFilm,
   type CatalogLens,
   type CatalogSyncResult,
+  buildMultiFrameTimestampOverrides,
+  computeAutoStaggeredRoll,
   countRollActiveFields,
   createDefaultRollExifConfig,
   type CustomGearCategory,
@@ -67,6 +73,7 @@ import {
   loadAppPreferences,
   normalizeCheckboxFreeConfig,
   resolveEffectiveFrameLens,
+  resolveRollTimestamps,
   type RollExifConfig,
   type RollExportInput,
   type RollExportSummary,
@@ -126,6 +133,8 @@ export const App: React.FC = () => {
   const [exportSummary, setExportSummary] = useState<RollExportSummary | null>(
     null
   );
+  const [pendingDuplicateExportRolls, setPendingDuplicateExportRolls] =
+    useState<FilmRoll[] | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [toastNotice, setToastNotice] = useState<string | null>(null);
 
@@ -368,6 +377,8 @@ export const App: React.FC = () => {
             frameMap.set(frame.path, {
               ...frame,
               lensOverride: prior?.lensOverride ?? frame.lensOverride ?? null,
+              timestampOverride:
+                prior?.timestampOverride ?? frame.timestampOverride ?? null,
             });
           }
           next[existingIdx] = {
@@ -579,6 +590,14 @@ export const App: React.FC = () => {
   const activeRoll = useMemo(
     () => rolls.find((r) => r.id === activeRollId) ?? rolls[0] ?? null,
     [rolls, activeRollId]
+  );
+
+  const activeRollTimestampResolution = useMemo(
+    () =>
+      activeRoll
+        ? resolveRollTimestamps(activeRoll, preferences.incrementStepSeconds)
+        : null,
+    [activeRoll, preferences.incrementStepSeconds]
   );
 
   const handleRemoveRollTab = (rollId: string) => {
@@ -958,6 +977,92 @@ export const App: React.FC = () => {
     );
   }, [activeRoll]);
 
+  const handleSetSingleFrameTimestamp = useCallback(
+    (nextDateTime: string) => {
+      if (!activeRoll || activeRoll.selectedFrameIds.length !== 1) return;
+      const targetRollId = activeRoll.id;
+      const targetPath = activeRoll.selectedFrameIds[0];
+      const cleaned = nextDateTime.trim();
+      setRolls((prev) =>
+        prev.map((r) => {
+          if (r.id !== targetRollId) return r;
+          return {
+            ...r,
+            frames: r.frames.map((frame) =>
+              frame.path === targetPath
+                ? { ...frame, timestampOverride: cleaned || null }
+                : frame
+            ),
+          };
+        })
+      );
+    },
+    [activeRoll]
+  );
+
+  const handleApplyMultiFrameTimestamps = useCallback(
+    (startDateTime: string, autoIncrement: boolean) => {
+      if (!activeRoll || activeRoll.selectedFrameIds.length <= 1) return;
+      const targetRollId = activeRoll.id;
+      setRolls((prev) =>
+        prev.map((r) => {
+          if (r.id !== targetRollId) return r;
+          const selectedSet = new Set(r.selectedFrameIds);
+          const orderedSelectedPaths = r.frames
+            .filter((f) => selectedSet.has(f.path))
+            .map((f) => f.path);
+          const nextMap = buildMultiFrameTimestampOverrides(
+            startDateTime,
+            orderedSelectedPaths,
+            autoIncrement,
+            preferences.incrementStepSeconds
+          );
+          if (Object.keys(nextMap).length === 0) return r;
+          return {
+            ...r,
+            frames: r.frames.map((frame) =>
+              Object.prototype.hasOwnProperty.call(nextMap, frame.path)
+                ? { ...frame, timestampOverride: nextMap[frame.path] }
+                : frame
+            ),
+          };
+        })
+      );
+    },
+    [activeRoll, preferences.incrementStepSeconds]
+  );
+
+  const handleResetSelectedFramesTimestamp = useCallback(() => {
+    if (!activeRoll || activeRoll.selectedFrameIds.length === 0) return;
+    const targetRollId = activeRoll.id;
+    setRolls((prev) =>
+      prev.map((r) => {
+        if (r.id !== targetRollId) return r;
+        const selectedSet = new Set(r.selectedFrameIds);
+        return {
+          ...r,
+          frames: r.frames.map((frame) =>
+            selectedSet.has(frame.path)
+              ? { ...frame, timestampOverride: null }
+              : frame
+          ),
+        };
+      })
+    );
+  }, [activeRoll]);
+
+  const handleAutoStaggerActiveRollTimestamps = useCallback(() => {
+    if (!activeRoll) return;
+    const targetRollId = activeRoll.id;
+    setRolls((prev) =>
+      prev.map((r) =>
+        r.id === targetRollId
+          ? computeAutoStaggeredRoll(r, preferences.incrementStepSeconds)
+          : r
+      )
+    );
+  }, [activeRoll, preferences.incrementStepSeconds]);
+
   // Contact sheet keyboard shortcuts: Cmd/Ctrl + A (select all frames) & Escape (clear selection)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -965,6 +1070,7 @@ export const App: React.FC = () => {
         isSettingsOpen ||
         isPresetModalOpen ||
         isReportModalOpen ||
+        Boolean(pendingDuplicateExportRolls) ||
         Boolean(exportSummary)
       ) {
         return;
@@ -1011,9 +1117,30 @@ export const App: React.FC = () => {
     isPresetModalOpen,
     isReportModalOpen,
     isSettingsOpen,
+    pendingDuplicateExportRolls,
   ]);
 
-  const runRollsExport = async (targetRolls: FilmRoll[]) => {
+  const pendingDuplicateInfo = useMemo(() => {
+    if (!pendingDuplicateExportRolls) {
+      return { affectedRolls: [] as DuplicateAffectedRoll[], totalDuplicateFrames: 0 };
+    }
+    const affectedRolls: DuplicateAffectedRoll[] = [];
+    let totalDuplicateFrames = 0;
+    for (const r of pendingDuplicateExportRolls) {
+      const res = resolveRollTimestamps(r, preferences.incrementStepSeconds);
+      if (res.duplicateFrameCount > 0) {
+        affectedRolls.push({
+          rollId: r.id,
+          rollName: r.folderName,
+          duplicateCount: res.duplicateFrameCount,
+        });
+        totalDuplicateFrames += res.duplicateFrameCount;
+      }
+    }
+    return { affectedRolls, totalDuplicateFrames };
+  }, [pendingDuplicateExportRolls, preferences.incrementStepSeconds]);
+
+  const executeRollsExport = async (targetRolls: FilmRoll[]) => {
     if (targetRolls.length === 0) return;
 
     let targetDir = baseOutputDir.trim();
@@ -1031,12 +1158,24 @@ export const App: React.FC = () => {
           frameOverrides[f.path] = f.lensOverride;
         }
       }
+      const tsResolution = resolveRollTimestamps(
+        r,
+        preferences.incrementStepSeconds
+      );
+      const frameTimestamps: Record<string, string> = {};
+      for (const f of r.frames) {
+        const writeTs = tsResolution.byPath[f.path]?.writeTimestamp;
+        if (writeTs) {
+          frameTimestamps[f.path] = writeTs;
+        }
+      }
       return {
         rollId: r.id,
         folderName: r.folderName,
         framePaths: r.frames.map((f) => f.path),
         config: normalizeCheckboxFreeConfig(r.config),
         frameOverrides,
+        frameTimestamps,
       };
     });
 
@@ -1063,6 +1202,20 @@ export const App: React.FC = () => {
       setIsBusy(false);
       setProgress(null);
     }
+  };
+
+  const runRollsExport = async (targetRolls: FilmRoll[]) => {
+    if (targetRolls.length === 0) return;
+    const hasDuplicates = targetRolls.some(
+      (r) =>
+        resolveRollTimestamps(r, preferences.incrementStepSeconds)
+          .duplicateFrameCount > 0
+    );
+    if (hasDuplicates) {
+      setPendingDuplicateExportRolls(targetRolls);
+      return;
+    }
+    await executeRollsExport(targetRolls);
   };
 
   const handleDoneAndResetToEmpty = useCallback(() => {
@@ -1109,12 +1262,13 @@ export const App: React.FC = () => {
           onImportPhotos={handleImportLoosePhotos}
         />
       ) : (
-        activeRoll && (
+        activeRoll && activeRollTimestampResolution && (
           <>
             <main className="flex-1 min-h-0 flex overflow-hidden">
               <FileTable
                 roll={activeRoll}
                 incrementStepSeconds={preferences.incrementStepSeconds}
+                timestampResolution={activeRollTimestampResolution}
                 isDragHovering={isDragHovering}
                 onHtmlDragState={setIsDragHovering}
                 onBrowserFilesDropped={handleBrowserFilesDropped}
@@ -1128,11 +1282,20 @@ export const App: React.FC = () => {
                 roll={activeRoll}
                 totalRolls={rolls.length}
                 incrementStepSeconds={preferences.incrementStepSeconds}
+                timestampResolution={activeRollTimestampResolution}
                 gearCatalog={gearCatalog}
                 onSaveCustomGear={(input) => void handleSaveCustomGear(input)}
                 onChangeConfig={updateActiveRollConfig}
                 onPatchSelectedFramesLens={handlePatchSelectedFramesLens}
                 onResetSelectedFramesLens={handleResetSelectedFramesLens}
+                onSetSingleFrameTimestamp={handleSetSingleFrameTimestamp}
+                onApplyMultiFrameTimestamps={handleApplyMultiFrameTimestamps}
+                onResetSelectedFramesTimestamp={
+                  handleResetSelectedFramesTimestamp
+                }
+                onAutoStaggerRollTimestamps={
+                  handleAutoStaggerActiveRollTimestamps
+                }
                 onClearFrameSelection={handleClearFrameSelection}
                 onResetRollConfig={handleResetActiveRollConfig}
                 onCopyCameraLensToAllRolls={handleCopyCameraLensToAllRolls}
@@ -1211,6 +1374,37 @@ export const App: React.FC = () => {
           openExternalUrlCommand(url).catch((err) =>
             setErrorMessage(String(err))
           );
+        }}
+      />
+
+      <DuplicateTimestampModal
+        isOpen={Boolean(pendingDuplicateExportRolls)}
+        affectedRolls={pendingDuplicateInfo.affectedRolls}
+        totalDuplicateFrames={pendingDuplicateInfo.totalDuplicateFrames}
+        onClose={() => setPendingDuplicateExportRolls(null)}
+        onAutoStaggerAndExport={() => {
+          const pending = pendingDuplicateExportRolls;
+          setPendingDuplicateExportRolls(null);
+          if (!pending) return;
+          const staggeredMap = new Map(
+            pending.map((r) => [
+              r.id,
+              computeAutoStaggeredRoll(r, preferences.incrementStepSeconds),
+            ])
+          );
+          setRolls((prev) =>
+            prev.map((r) => staggeredMap.get(r.id) ?? r)
+          );
+          void executeRollsExport(
+            pending.map((r) => staggeredMap.get(r.id) ?? r)
+          );
+        }}
+        onExportAnyway={() => {
+          const pending = pendingDuplicateExportRolls;
+          setPendingDuplicateExportRolls(null);
+          if (pending) {
+            void executeRollsExport(pending);
+          }
         }}
       />
 

@@ -65,7 +65,7 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
                   aria-selected={isActive}
                   data-testid={`roll-tab-${roll.folderName}`}
                   onClick={() => onSelectRoll(roll.id)}
-                  className={`group inline-flex items-center gap-1.5 pl-2 pr-1.5 py-1 rounded-lg border text-xs cursor-pointer transition select-none shrink-0 ${isActive
+                  className={`group inline-flex items-center gap-1.5 pl-2 pr-1.5 py-1 min-h-7 rounded-lg border text-xs cursor-pointer transition select-none shrink-0 ${isActive
                     ? "bg-white dark:bg-zinc-800 border-[#B89F82] dark:border-amber-500/60 text-[#2C2218] dark:text-zinc-100 shadow-sm"
                     : "bg-[#F5F0E8] dark:bg-zinc-900/70 border-[#B89F82]/70 dark:border-zinc-800 text-[#5C4936] dark:text-zinc-400 hover:text-[#2C2218] dark:hover:text-zinc-200 hover:bg-[#ECE4D6] dark:hover:bg-zinc-800/70"
                     }`}

@@ -41,35 +41,21 @@ export const CompletionModal: React.FC<CompletionModalProps> = ({
       <div className="w-full max-w-lg max-h-[90vh] flex flex-col rounded-2xl border border-[#B89F82] dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-2xl overflow-hidden">
         {/* Header */}
         <div className="shrink-0 px-5 py-4 border-b border-[#B89F82]/80 dark:border-zinc-800 flex items-center justify-between bg-emerald-50/70 dark:bg-emerald-950/30">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center">
-              <PerfsLogo size="sm" className="rounded-[5px] shadow-sm" />
-            </div>
-            <div>
-              <h2 className="text-sm font-semibold text-[#2C2218] dark:text-zinc-100 flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                {t("completionModal.title")}
-              </h2>
-              <p className="text-xs text-[#5C4936] dark:text-zinc-400 tabular-nums">
-                {t("completionModal.processedSummary", {
-                  count: summary.rollsProcessed,
-                  rolls: summary.rollsProcessed,
-                  succeeded: summary.succeededFrames,
-                  total: summary.totalFrames,
-                })}
-              </p>
-            </div>
+          <div className="flex justify-between items-center gap-3">
+            <CheckCircle2 className="w-10 h-10 text-emerald-600 dark:text-emerald-400 shrink-0" />
+            <h2 className="text-sm font-semibold text-[#2C2218] dark:text-zinc-100 flex items-center gap-1.5">
+              {/* <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" /> */}
+              {t("completionModal.title")}
+            </h2>
           </div>
-
-          <button
-            type="button"
-            onClick={onDismissKeepEditing}
-            title={t("completionModal.closeTooltip")}
-            aria-label={t("completionModal.closeTooltip")}
-            className="p-1.5 rounded-lg text-[#7A634A] hover:text-[#2C2218] dark:text-zinc-400 dark:hover:text-zinc-200 hover:bg-[#ECE4D6] dark:hover:bg-zinc-800 transition"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <p className="text-xs text-[#5C4936] dark:text-zinc-400 tabular-nums">
+            {t("completionModal.processedSummary", {
+              count: summary.rollsProcessed,
+              rolls: summary.rollsProcessed,
+              succeeded: summary.succeededFrames,
+              total: summary.totalFrames,
+            })}
+          </p>
         </div>
 
         {/* Body */}

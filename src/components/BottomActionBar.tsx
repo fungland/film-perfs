@@ -58,10 +58,10 @@ export const BottomActionBar: React.FC<BottomActionBarProps> = ({
         disabled={isBusy || totalRollsCount === 0}
         data-testid="primary-export-btn"
         onClick={onPrimaryExport}
-        className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-semibold bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-zinc-950 shadow-sm transition disabled:opacity-45 tabular-nums shrink-0"
+        className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-semibold bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-zinc-950 shadow-sm transition-colors transform-gpu disabled:opacity-45 tabular-nums shrink-0"
       >
-        {isBusy && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-        {!isBusy && <FilePenLine className="w-3.5 h-3.5" />}
+        <Loader2 className={`w-3.5 h-3.5 animate-spin ${isBusy ? "block" : "hidden"}`} />
+        <FilePenLine className={`w-3.5 h-3.5 ${isBusy ? "hidden" : "block"}`} />
         {ctaLabel}
       </button>
     </footer>

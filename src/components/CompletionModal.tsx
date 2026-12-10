@@ -4,11 +4,9 @@ import {
   CheckCircle2,
   FolderOpen,
   RotateCcw,
-  X,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { RollExportSummary } from "../types/exif";
-import { PerfsLogo } from "./PerfsLogo";
 
 interface CompletionModalProps {
   summary: RollExportSummary | null;
@@ -21,7 +19,6 @@ export const CompletionModal: React.FC<CompletionModalProps> = ({
   summary,
   onShowInFinder,
   onDoneAndReset,
-  onDismissKeepEditing,
 }) => {
   const { t } = useTranslation();
   const [finderClicked, setFinderClicked] = useState(false);

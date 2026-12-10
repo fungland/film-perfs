@@ -1184,8 +1184,13 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
         >
           <div
             aria-hidden="true"
-            className={`absolute left-0 top-0 bottom-0 w-1.5 rounded-l-2xl pointer-events-none transition-colors ${filmAccentClass}`}
-          />
+            className={`absolute left-0 top-0 bottom-0 right-0 rounded-l-2xl pointer-events-none overflow-hidden`}
+          >
+            <div
+              aria-hidden="true"
+              className={`absolute left-0 top-0 bottom-0 w-1.5 pointer-events-none transition-colors ${filmAccentClass}`}
+            />
+          </div>
 
           <div className="flex items-center gap-2">
             <Film

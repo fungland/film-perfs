@@ -1,6 +1,6 @@
 [package]
 name = "film_perfs"
-version = "1.0.0-beta.2"
+version = "1.0.0-beta.3"
 description = "Film Lab Scan EXIF Workflow for macOS"
 authors = ["Perfs"]
 edition = "2021"

@@ -11,7 +11,7 @@ export interface PerfsLogoProps {
 }
 
 const SIZE_CLASSES: Record<NonNullable<PerfsLogoProps["size"]>, string> = {
-  sm: "w-[22px] h-[22px]",
+  sm: "w-5 h-5",
   md: "w-12 h-12",
   lg: "w-14 h-14",
 };

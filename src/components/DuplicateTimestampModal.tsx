@@ -49,39 +49,39 @@ export const DuplicateTimestampModal: React.FC<DuplicateTimestampModalProps> = (
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-2xl border border-amber-500/30 dark:border-amber-500/25 bg-white dark:bg-zinc-900 shadow-2xl overflow-hidden"
+        className="w-full max-w-md max-h-[90vh] flex flex-col rounded-2xl border border-[#B89F82] dark:border-amber-500/25 bg-white dark:bg-zinc-900 shadow-2xl overflow-hidden"
       >
-        <div className="px-4 py-3 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
-          <div className="flex items-center gap-2 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-            <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0" />
+        <div className="shrink-0 px-4 py-3 border-b border-[#B89F82]/80 dark:border-zinc-800 bg-[#FAF7F2]/90 dark:bg-zinc-900 flex items-center justify-between">
+          <div className="flex items-center gap-2 text-sm font-semibold text-[#2C2218] dark:text-zinc-100">
+            <AlertTriangle className="w-4 h-4 text-[#8C5A1E] dark:text-amber-500 shrink-0" />
             <span>{t("duplicateModal.title")}</span>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label={t("duplicateModal.cancel")}
-            className="p-1 rounded-md text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 transition"
+            className="p-1 rounded-md text-[#7A634A] hover:text-[#2C2218] dark:text-zinc-400 dark:hover:text-zinc-200 transition"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="p-4 space-y-3">
-          <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
+        <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-3">
+          <p className="text-xs leading-relaxed text-[#5C4936] dark:text-zinc-300">
             {t("duplicateModal.description", { count: totalDuplicateFrames })}
           </p>
 
           {affectedRolls.length > 0 && (
-            <div className="max-h-36 overflow-y-auto rounded-xl border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/80 dark:bg-zinc-950/60 divide-y divide-zinc-200/70 dark:divide-zinc-800/80">
+            <div className="max-h-36 overflow-y-auto rounded-xl border border-[#B89F82]/75 dark:border-zinc-800 bg-[#FAF7F2] dark:bg-zinc-950/60 divide-y divide-[#B89F82]/45 dark:divide-zinc-800/80">
               {affectedRolls.map((item) => (
                 <div
                   key={item.rollId}
                   className="px-3 py-2 flex items-center justify-between gap-2 text-xs"
                 >
-                  <span className="font-medium text-zinc-800 dark:text-zinc-200 truncate">
+                  <span className="font-medium text-[#2C2218] dark:text-zinc-200 truncate">
                     {item.rollName}
                   </span>
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 shrink-0 tabular-nums">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[0.6875rem] font-mono font-semibold bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-[#B89F82] dark:border-amber-500/30 shrink-0 tabular-nums">
                     <Clock className="w-3 h-3" />
                     {t("duplicateModal.rollSummary", {
                       count: item.duplicateCount,
@@ -96,7 +96,7 @@ export const DuplicateTimestampModal: React.FC<DuplicateTimestampModalProps> = (
             <button
               type="button"
               onClick={onClose}
-              className="px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition"
+              className="px-3 py-1.5 rounded-lg text-xs font-medium text-[#5C4936] dark:text-zinc-300 hover:bg-[#F5F0E8] dark:hover:bg-zinc-800 transition"
             >
               {t("duplicateModal.cancel")}
             </button>
@@ -104,7 +104,7 @@ export const DuplicateTimestampModal: React.FC<DuplicateTimestampModalProps> = (
               type="button"
               data-testid="export-anyway-btn"
               onClick={onExportAnyway}
-              className="px-3 py-1.5 rounded-lg text-xs font-medium border border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition"
+              className="px-3 py-1.5 rounded-lg text-xs font-medium border border-[#B89F82] dark:border-zinc-700 text-[#2C2218] dark:text-zinc-200 hover:bg-[#F5F0E8] dark:hover:bg-zinc-800 transition"
             >
               {t("duplicateModal.exportAnyway")}
             </button>

@@ -1,7 +1,6 @@
 import React, { useRef } from "react";
-import { FolderPlus, Loader2, ImagePlus } from "lucide-react";
+import { FolderPlus, ImagePlus, Inbox, Loader2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { PerfsLogo } from "./PerfsLogo";
 import { type BatchProgressEvent } from "../types/exif";
 
 interface EmptyDropzoneProps {
@@ -55,7 +54,7 @@ export const EmptyDropzone: React.FC<EmptyDropzoneProps> = ({
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      className="relative flex-1 min-h-0 flex items-center justify-center p-8 bg-zinc-50 dark:bg-zinc-950"
+      className="relative flex-1 min-h-0 flex items-center justify-center p-6 bg-[#FAF7F2]/50 dark:bg-zinc-950"
     >
       <input
         ref={fileInputRef}
@@ -72,14 +71,14 @@ export const EmptyDropzone: React.FC<EmptyDropzoneProps> = ({
       />
 
       <div
-        className={`absolute inset-20 min-w-sm flex flex-col items-center justify-center rounded-3xl border-4 border-dashed px-10 py-14 text-center transition-all ${isDragHovering
-          ? "border-amber-500 bg-amber-500/10 dark:bg-amber-400/10 scale-[1.02]"
-          : "border-zinc-300/90 dark:border-zinc-800 bg-white/70 dark:bg-zinc-900/40"
+        className={`absolute inset-6 sm:inset-8 flex flex-col items-center justify-center rounded-3xl border-2 border-dashed px-8 py-10 text-center transition-all ${isDragHovering
+            ? "border-amber-500 bg-amber-500/10 dark:bg-amber-400/10 scale-[1.01]"
+            : "border-[#B89F82] dark:border-zinc-800 bg-white/85 dark:bg-zinc-900/40"
           }`}
       >
-        {(isBusy || progress) ? (
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-500/25 text-[11px] font-mono tabular-nums text-amber-700 dark:text-amber-300">
-            <Loader2 className="w-18 h-9 animate-spin shrink-0" />
+        {isBusy || progress ? (
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-amber-500/10 border border-[#B89F82] dark:border-amber-500/25 text-[0.6875rem] font-mono tabular-nums text-[#8C5A1E] dark:text-amber-300">
+            <Loader2 className="w-5 h-5 animate-spin shrink-0" />
             <span>
               {progress
                 ? `${progress.completed}/${progress.total}`
@@ -89,18 +88,20 @@ export const EmptyDropzone: React.FC<EmptyDropzoneProps> = ({
         ) : (
           <div className="flex flex-col items-center">
             <div className="flex justify-center">
-              <PerfsLogo
-                size="lg"
-                className={`rounded-[13px] shadow-lg shadow-amber-950/40 transition-transform duration-200 ${isDragHovering ? "scale-105 ring-2 ring-amber-500/60" : ""
+              <div
+                data-testid="dropzone-box-in-icon"
+                className={`w-24 h-24 rounded-2xl border border-[#B89F82] dark:border-amber-500/30 bg-[#F5F0E8] dark:bg-amber-500/10 flex items-center justify-center shadow-lg shadow-amber-950/10 dark:shadow-amber-950/40 transition-transform duration-200 ${isDragHovering ? "scale-105 ring-2 ring-amber-500/60" : ""
                   }`}
-              />
+              >
+                <Inbox className="w-16 h-16 text-[#6E4A22] dark:text-amber-400 stroke-[1.5]" />
+              </div>
             </div>
 
-            <h1 className="mt-5 text-base font-medium tracking-tight text-zinc-800 dark:text-zinc-100">
+            <h1 className="mt-5 text-base font-medium tracking-tight text-[#2C2218] dark:text-zinc-100">
               {t("dropzone.title")}
             </h1>
 
-            <div className="mt-6 flex items-center justify-center gap-2.5">
+            <div className="mt-5 flex items-center justify-center gap-2.5">
               <button
                 type="button"
                 disabled={isBusy}
@@ -117,9 +118,9 @@ export const EmptyDropzone: React.FC<EmptyDropzoneProps> = ({
                 disabled={isBusy}
                 onClick={onImportPhotos}
                 data-testid="import-photos-btn"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium border border-[#B89F82] dark:border-zinc-700 bg-white dark:bg-zinc-900 text-[#2C2218] dark:text-zinc-200 hover:bg-[#F5F0E8] dark:hover:bg-zinc-800 transition disabled:opacity-50"
               >
-                <ImagePlus className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                <ImagePlus className="w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-400" />
                 {t("dropzone.importPhotos")}
               </button>
             </div>

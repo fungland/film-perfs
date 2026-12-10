@@ -95,11 +95,17 @@ export function GroupedCombobox<TMeta = unknown>({
     const rect = el.getBoundingClientRect();
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    const margin = 12;
+    const rootFontSize =
+      parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const scale = rootFontSize / 16;
+    const margin = Math.round(12 * scale);
 
+    const scaledDropdownWidth = dropdownWidthPx
+      ? dropdownWidthPx * scale
+      : rect.width;
     const targetWidth = Math.min(
-      Math.max(dropdownWidthPx ?? rect.width, rect.width),
-      Math.min(360, vw - margin * 2)
+      Math.max(scaledDropdownWidth, rect.width),
+      Math.min(360 * scale, vw - margin * 2)
     );
 
     let left =
@@ -113,21 +119,22 @@ export function GroupedCombobox<TMeta = unknown>({
 
     const spaceBelow = vh - rect.bottom - margin - 4;
     const spaceAbove = rect.top - margin - 4;
-    const preferredMaxH = 256; // max-h-64
+    const preferredMaxH = Math.round(256 * scale);
+    const minListH = Math.round(140 * scale);
 
-    if (spaceBelow < 180 && spaceAbove > spaceBelow) {
+    if (spaceBelow < Math.round(180 * scale) && spaceAbove > spaceBelow) {
       setFloatingStyle({
         bottom: vh - rect.top + 4,
         left,
         width: targetWidth,
-        maxHeight: Math.max(140, Math.min(preferredMaxH, spaceAbove)),
+        maxHeight: Math.max(minListH, Math.min(preferredMaxH, spaceAbove)),
       });
     } else {
       setFloatingStyle({
         top: rect.bottom + 4,
         left,
         width: targetWidth,
-        maxHeight: Math.max(140, Math.min(preferredMaxH, spaceBelow)),
+        maxHeight: Math.max(minListH, Math.min(preferredMaxH, spaceBelow)),
       });
     }
   }, [dropdownAlign, dropdownWidthPx]);
@@ -315,8 +322,8 @@ export function GroupedCombobox<TMeta = unknown>({
           onKeyDown={handleKeyDown}
           className={`w-full pl-2.5 ${paddingRightClass} py-1.5 rounded-lg text-xs border outline-none transition ${
             hasValue
-              ? "bg-white dark:bg-zinc-900 border-amber-500/60 dark:border-amber-500/50 text-zinc-900 dark:text-zinc-100"
-              : "bg-zinc-50/90 dark:bg-zinc-900/60 border-zinc-200/90 dark:border-zinc-800 text-zinc-800 dark:text-zinc-200 placeholder-zinc-400 dark:placeholder-zinc-500 focus:border-amber-500/60"
+              ? "bg-white dark:bg-zinc-900 border-amber-500/70 dark:border-amber-500/50 text-[#2C2218] dark:text-zinc-100"
+              : "bg-[#FAF7F2] dark:bg-zinc-900/60 border-[#B89F82]/75 dark:border-zinc-800 text-[#2C2218] dark:text-zinc-200 placeholder-[#9C856B] dark:placeholder-zinc-500 focus:border-amber-500/70"
           }`}
         />
 
@@ -333,7 +340,7 @@ export function GroupedCombobox<TMeta = unknown>({
                 e.stopPropagation();
                 onSaveToCatalog?.();
               }}
-              className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 transition"
+              className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[0.625rem] font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-800 dark:text-amber-300 transition"
             >
               <Plus className="w-2.5 h-2.5" />
               {t("combobox.saveToCatalog")}
@@ -344,7 +351,7 @@ export function GroupedCombobox<TMeta = unknown>({
             <span
               data-testid={testId ? `${testId}-in-catalog-badge` : undefined}
               title={t("combobox.inCatalogTooltip")}
-              className="p-0.5 text-emerald-500"
+              className="p-0.5 text-emerald-600 dark:text-emerald-500"
             >
               <Check className="w-3 h-3" />
             </span>
@@ -364,7 +371,7 @@ export function GroupedCombobox<TMeta = unknown>({
                 setFilterText("");
                 setHighlightedIndex(-1);
               }}
-              className="p-0.5 rounded text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 transition"
+              className="p-0.5 rounded text-[#7A634A] hover:text-[#2C2218] dark:text-zinc-400 dark:hover:text-zinc-200 transition"
             >
               <X className="w-3 h-3" />
             </button>
@@ -384,11 +391,11 @@ export function GroupedCombobox<TMeta = unknown>({
                 inputRef.current?.focus();
               }
             }}
-            className="p-0.5 rounded text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 transition"
+            className="p-0.5 rounded text-[#7A634A] hover:text-[#2C2218] dark:text-zinc-400 dark:hover:text-zinc-200 transition"
           >
             <ChevronDown
               className={`w-3.5 h-3.5 transition-transform ${
-                isOpen ? "rotate-180 text-amber-500" : ""
+                isOpen ? "rotate-180 text-amber-600 dark:text-amber-500" : ""
               }`}
             />
           </button>
@@ -409,7 +416,7 @@ export function GroupedCombobox<TMeta = unknown>({
               width: floatingStyle.width,
               maxHeight: floatingStyle.maxHeight,
             }}
-            className={`fixed z-50 max-h-64 overflow-y-auto rounded-xl border border-zinc-200 dark:border-zinc-700/90 ring-1 ring-black/5 dark:ring-white/10 bg-white dark:bg-zinc-900 shadow-2xl py-1 ${dropdownClassName}`}
+            className={`fixed z-50 overflow-y-auto rounded-xl border border-[#B89F82] dark:border-zinc-700/90 ring-1 ring-black/5 dark:ring-white/10 bg-white dark:bg-zinc-900 shadow-2xl py-1 ${dropdownClassName}`}
           >
           {showSaveButton && (
             <button
@@ -421,13 +428,13 @@ export function GroupedCombobox<TMeta = unknown>({
                 setIsOpen(false);
                 setFilterText("");
               }}
-              className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 text-left text-xs font-semibold text-amber-800 dark:text-amber-300 bg-amber-50/90 dark:bg-amber-950/50 hover:bg-amber-100 dark:hover:bg-amber-900/60 border-b border-amber-200/70 dark:border-amber-800/60 transition"
+              className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 text-left text-xs font-semibold text-amber-800 dark:text-amber-300 bg-amber-50/90 dark:bg-amber-950/50 hover:bg-amber-100 dark:hover:bg-amber-900/60 border-b border-[#B89F82]/60 dark:border-amber-800/60 transition"
             >
               <span className="inline-flex items-center gap-1 truncate">
                 <Plus className="w-3.5 h-3.5 shrink-0" />
                 {t("combobox.saveRowLabel", { value: value.trim() })}
               </span>
-              <span className="text-[10px] font-mono opacity-75 shrink-0">
+              <span className="text-[0.625rem] font-mono opacity-75 shrink-0">
                 {t("combobox.customCatalogBadge")}
               </span>
             </button>
@@ -441,13 +448,13 @@ export function GroupedCombobox<TMeta = unknown>({
                 setIsOpen(false);
                 setFilterText("");
               }}
-              className="w-full text-left px-3 py-2 text-xs text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+              className="w-full text-left px-3 py-2 text-xs text-[#5C4936] dark:text-zinc-300 hover:bg-[#F5F0E8] dark:hover:bg-zinc-800"
             >
               {t("combobox.keepCustomText")}{" "}
-              <strong className="font-semibold text-zinc-900 dark:text-zinc-100">
+              <strong className="font-semibold text-[#2C2218] dark:text-zinc-100">
                 &ldquo;{value.trim() || t("combobox.customFallback")}&rdquo;
               </strong>{" "}
-              <span className="text-[10px] text-zinc-400">
+              <span className="text-[0.625rem] text-[#8B7355] dark:text-zinc-400">
                 {t("combobox.pressEnter")}
               </span>
             </button>
@@ -457,20 +464,20 @@ export function GroupedCombobox<TMeta = unknown>({
                 {grp.label && (
                   <div
                     data-pinned={grp.pinned ? "true" : undefined}
-                    className={`sticky top-0 z-10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider backdrop-blur border-y first:border-t-0 flex items-center justify-between gap-1.5 ${
+                    className={`sticky top-0 z-10 px-2.5 py-1 text-[0.625rem] font-semibold uppercase tracking-wider backdrop-blur border-y first:border-t-0 flex items-center justify-between gap-1.5 ${
                       grp.pinned
-                        ? "bg-amber-50/95 dark:bg-amber-950/85 text-amber-800 dark:text-amber-300 border-amber-200/80 dark:border-amber-800/70"
-                        : "bg-zinc-100/95 dark:bg-zinc-800/95 text-zinc-500 dark:text-zinc-400 border-zinc-200/60 dark:border-zinc-700/60"
+                        ? "bg-amber-50/95 dark:bg-amber-950/85 text-amber-800 dark:text-amber-300 border-[#B89F82]/70 dark:border-amber-800/70"
+                        : "bg-[#F5F0E8]/95 dark:bg-zinc-800/95 text-[#6E4A22] dark:text-zinc-400 border-[#B89F82]/50 dark:border-zinc-700/60"
                     }`}
                   >
                     <span className="inline-flex items-center gap-1 truncate">
                       {grp.pinned && (
-                        <Pin className="w-2.5 h-2.5 text-amber-500 shrink-0" />
+                        <Pin className="w-2.5 h-2.5 text-amber-600 dark:text-amber-500 shrink-0" />
                       )}
                       <span className="truncate">{grp.label}</span>
                     </span>
                     {grp.pinned && (
-                      <span className="px-1.5 py-0.5 rounded text-[9px] font-mono uppercase tracking-normal bg-amber-500/15 text-amber-700 dark:text-amber-300 shrink-0">
+                      <span className="px-1.5 py-0.5 rounded text-[0.5625rem] font-mono uppercase tracking-normal bg-amber-500/15 text-amber-800 dark:text-amber-300 shrink-0">
                         {t("combobox.pinnedBrandBadge")}
                       </span>
                     )}
@@ -500,15 +507,15 @@ export function GroupedCombobox<TMeta = unknown>({
                       }}
                       className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 text-left text-xs transition ${
                         isHighlighted
-                          ? "bg-amber-100/90 dark:bg-amber-950/70 text-zinc-900 dark:text-zinc-100"
+                          ? "bg-amber-100/90 dark:bg-amber-950/70 text-[#2C2218] dark:text-zinc-100"
                           : isSelected
                           ? "bg-amber-50/70 dark:bg-amber-950/35 text-amber-900 dark:text-amber-200 font-medium"
-                          : "text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800/70"
+                          : "text-[#2C2218] dark:text-zinc-200 hover:bg-[#F5F0E8] dark:hover:bg-zinc-800/70"
                       }`}
                     >
                       <span className="truncate">{opt.label}</span>
                       {opt.badge && (
-                        <span className="shrink-0 px-1.5 py-0.5 rounded text-[11px] leading-tight font-mono tabular-nums bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400">
+                        <span className="shrink-0 px-1.5 py-0.5 rounded text-[0.6875rem] leading-tight font-mono tabular-nums bg-[#F5F0E8] dark:bg-zinc-800 text-[#6E4A22] dark:text-zinc-400">
                           {opt.badge}
                         </span>
                       )}

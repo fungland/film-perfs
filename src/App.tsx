@@ -1237,7 +1237,7 @@ export const App: React.FC = () => {
   return (
     <div
       data-workflow-state={workflowState}
-      className="h-screen w-screen flex flex-col overflow-hidden bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100"
+      className="h-screen w-screen flex flex-col overflow-hidden bg-white text-[#2C2218] dark:bg-zinc-950 dark:text-zinc-100"
     >
       <TopToolbar
         rolls={rolls}
@@ -1452,7 +1452,7 @@ export const App: React.FC = () => {
                 setReportInitialError(errorMessage);
                 setIsReportModalOpen(true);
               }}
-              className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-800 dark:text-amber-300 border border-amber-500/35 transition"
+              className="px-2 py-0.5 rounded-md text-[0.6875rem] font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-800 dark:text-amber-300 border border-[#B89F82] dark:border-amber-500/35 transition"
             >
               {t("notifications.reportAction")}
             </button>

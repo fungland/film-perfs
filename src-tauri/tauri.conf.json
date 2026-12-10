@@ -14,10 +14,12 @@
       {
         "label": "main",
         "title": "Perfs",
-        "width": 1320,
-        "height": 840,
-        "minWidth": 980,
-        "minHeight": 640,
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true,
+        "width": 1400,
+        "height": 880,
+        "minWidth": 1040,
+        "minHeight": 680,
         "dragDropEnabled": true
       }
     ],

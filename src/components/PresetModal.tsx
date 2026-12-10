@@ -36,17 +36,17 @@ export const PresetModal: React.FC<PresetModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-[2px] p-4">
-      <div className="w-full max-w-md rounded-2xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-2xl overflow-hidden">
-        <div className="px-4 py-3 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
-          <div className="flex items-center gap-2 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-            <BookmarkPlus className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+      <div className="w-full max-w-md rounded-2xl border border-[#B89F82] dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-2xl overflow-hidden">
+        <div className="px-4 py-3 border-b border-[#B89F82]/80 dark:border-zinc-800 bg-[#FAF7F2]/90 dark:bg-zinc-900 flex items-center justify-between">
+          <div className="flex items-center gap-2 text-sm font-semibold text-[#2C2218] dark:text-zinc-100">
+            <BookmarkPlus className="w-4 h-4 text-[#8C5A1E] dark:text-amber-400" />
             {t("presetModal.title")}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label={t("presetModal.closeAria")}
-            className="p-1 rounded-md text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200"
+            className="p-1 rounded-md text-[#7A634A] hover:text-[#2C2218] dark:text-zinc-400 dark:hover:text-zinc-200"
           >
             <X className="w-4 h-4" />
           </button>
@@ -54,7 +54,7 @@ export const PresetModal: React.FC<PresetModalProps> = ({
 
         <form onSubmit={handleSubmit} className="p-4 space-y-3">
           <div>
-            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+            <label className="block text-xs font-medium text-[#5C4936] dark:text-zinc-300 mb-1">
               {t("presetModal.nameLabel")}
             </label>
             <input
@@ -63,13 +63,13 @@ export const PresetModal: React.FC<PresetModalProps> = ({
               placeholder={t("presetModal.namePlaceholder")}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg text-xs bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 outline-none focus:border-amber-500"
+              className="w-full px-3 py-2 rounded-lg text-xs bg-[#FAF7F2] dark:bg-zinc-800 border border-[#B89F82]/80 dark:border-zinc-700 text-[#2C2218] dark:text-zinc-100 outline-none focus:border-amber-500"
             />
           </div>
 
-          <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+          <p className="text-[0.6875rem] text-[#6E563D] dark:text-zinc-400">
             {t("presetModal.descPrefix")}{" "}
-            <strong className="text-zinc-700 dark:text-zinc-200">
+            <strong className="text-[#2C2218] dark:text-zinc-200">
               {t("presetModal.descCount", { count: activeFieldCount })}
             </strong>{" "}
             {t("presetModal.descSuffix")}
@@ -79,7 +79,7 @@ export const PresetModal: React.FC<PresetModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+              className="px-3 py-1.5 rounded-lg text-xs font-medium text-[#5C4936] dark:text-zinc-300 hover:bg-[#F5F0E8] dark:hover:bg-zinc-800"
             >
               {t("presetModal.cancel")}
             </button>

@@ -38,19 +38,19 @@ export const CompletionModal: React.FC<CompletionModalProps> = ({
       data-testid="completion-modal"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
     >
-      <div className="w-full max-w-lg rounded-2xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-2xl overflow-hidden">
+      <div className="w-full max-w-lg max-h-[90vh] flex flex-col rounded-2xl border border-[#B89F82] dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-2xl overflow-hidden">
         {/* Header */}
-        <div className="px-5 py-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between bg-emerald-50/70 dark:bg-emerald-950/30">
+        <div className="shrink-0 px-5 py-4 border-b border-[#B89F82]/80 dark:border-zinc-800 flex items-center justify-between bg-emerald-50/70 dark:bg-emerald-950/30">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center">
               <PerfsLogo size="sm" className="rounded-[5px] shadow-sm" />
             </div>
             <div>
-              <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
+              <h2 className="text-sm font-semibold text-[#2C2218] dark:text-zinc-100 flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                 {t("completionModal.title")}
               </h2>
-              <p className="text-xs text-zinc-600 dark:text-zinc-400 tabular-nums">
+              <p className="text-xs text-[#5C4936] dark:text-zinc-400 tabular-nums">
                 {t("completionModal.processedSummary", {
                   count: summary.rollsProcessed,
                   rolls: summary.rollsProcessed,
@@ -66,35 +66,35 @@ export const CompletionModal: React.FC<CompletionModalProps> = ({
             onClick={onDismissKeepEditing}
             title={t("completionModal.closeTooltip")}
             aria-label={t("completionModal.closeTooltip")}
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-200/60 dark:hover:bg-zinc-800 transition"
+            className="p-1.5 rounded-lg text-[#7A634A] hover:text-[#2C2218] dark:text-zinc-400 dark:hover:text-zinc-200 hover:bg-[#ECE4D6] dark:hover:bg-zinc-800 transition"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Body */}
-        <div className="p-5 space-y-3.5 text-xs">
+        <div className="flex-1 min-h-0 overflow-y-auto p-5 space-y-3.5 text-xs">
           <div>
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 mb-1">
+            <div className="text-[0.6875rem] font-semibold uppercase tracking-wider text-[#7A634A] dark:text-zinc-500 mb-1">
               {t("completionModal.outputDirectory")}
             </div>
-            <div className="px-3 py-2 rounded-lg bg-zinc-100 dark:bg-zinc-800/90 border border-zinc-200/80 dark:border-zinc-700/80 font-mono text-zinc-800 dark:text-zinc-200 break-all">
+            <div className="px-3 py-2 rounded-lg bg-[#FAF7F2] dark:bg-zinc-800/90 border border-[#B89F82]/75 dark:border-zinc-700/80 font-mono text-[#2C2218] dark:text-zinc-200 break-all">
               {summary.outputDir}
             </div>
           </div>
 
           {summary.rollSubfolders.length > 0 && (
             <div>
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 mb-1">
+              <div className="text-[0.6875rem] font-semibold uppercase tracking-wider text-[#7A634A] dark:text-zinc-500 mb-1">
                 {t("completionModal.createdSubfolders", {
                   count: summary.rollSubfolders.length,
                 })}
               </div>
-              <ul className="max-h-28 overflow-y-auto rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/60 divide-y divide-zinc-200/60 dark:divide-zinc-800/60">
+              <ul className="max-h-28 overflow-y-auto rounded-lg border border-[#B89F82]/75 dark:border-zinc-800 bg-[#FAF7F2] dark:bg-zinc-950/60 divide-y divide-[#B89F82]/45 dark:divide-zinc-800/60">
                 {summary.rollSubfolders.map((folder) => (
                   <li
                     key={folder}
-                    className="px-3 py-1.5 font-mono text-[11px] text-zinc-700 dark:text-zinc-300 truncate"
+                    className="px-3 py-1.5 font-mono text-[0.6875rem] text-[#5C4936] dark:text-zinc-300 truncate"
                     title={folder}
                   >
                     {folder}
@@ -112,7 +112,7 @@ export const CompletionModal: React.FC<CompletionModalProps> = ({
                   count: summary.failedFrames,
                 })}
               </div>
-              <ul className="max-h-24 overflow-y-auto space-y-1 text-[11px] text-amber-800 dark:text-amber-300">
+              <ul className="max-h-24 overflow-y-auto space-y-1 text-[0.6875rem] text-amber-800 dark:text-amber-300">
                 {summary.failures.map((f) => (
                   <li key={f.path} className="truncate" title={f.reason}>
                     [{f.rollName}] {f.fileName}: {f.reason}
@@ -123,21 +123,21 @@ export const CompletionModal: React.FC<CompletionModalProps> = ({
           )}
 
           {finderClicked && (
-            <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">
+            <p className="text-[0.6875rem] text-emerald-600 dark:text-emerald-400 font-medium">
               {t("completionModal.openedInFinder")}
             </p>
           )}
         </div>
 
         {/* Footer Actions */}
-        <div className="px-5 py-3.5 border-t border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/90 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="shrink-0 px-5 py-3.5 border-t border-[#B89F82]/80 dark:border-zinc-800 bg-[#FAF7F2] dark:bg-zinc-900/90 flex flex-wrap items-center justify-between gap-2.5">
           <button
             type="button"
             data-testid="show-in-finder-btn"
             onClick={() => void handleFinder()}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-800 dark:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-700 transition"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-[#B89F82] dark:border-zinc-700 bg-white dark:bg-zinc-800 text-[#2C2218] dark:text-zinc-100 hover:bg-[#F5F0E8] dark:hover:bg-zinc-700 transition"
           >
-            <FolderOpen className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+            <FolderOpen className="w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-400" />
             {t("completionModal.showInFinder")}
           </button>
 

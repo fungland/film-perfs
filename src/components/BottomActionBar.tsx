@@ -1,5 +1,5 @@
 import React from "react";
-import { Folder, Loader2 } from "lucide-react";
+import { Folder, Loader2, FilePenLine } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 interface BottomActionBarProps {
@@ -33,7 +33,7 @@ export const BottomActionBar: React.FC<BottomActionBarProps> = ({
       : t("exportBar.exportAll", { count: totalRollsCount });
 
   return (
-    <footer className="shrink-0 h-12 border-t border-zinc-200/80 dark:border-zinc-800/90 bg-white/95 dark:bg-zinc-950/95 backdrop-blur-md px-4 flex items-center justify-between gap-3">
+    <footer className="shrink-0 min-h-[2.6rem] py-1.5 border-t border-[#B89F82] dark:border-zinc-800/90 bg-[#FAF7F2]/50 dark:bg-zinc-950/95 backdrop-blur-md px-4 flex items-center justify-between gap-3 min-h-14">
       {/* Left: Compact Clickable Folder Pill */}
       <button
         type="button"
@@ -44,9 +44,9 @@ export const BottomActionBar: React.FC<BottomActionBarProps> = ({
             ? t("exportBar.changeFolderTooltip", { path: baseOutputDir })
             : t("exportBar.chooseFolder")
         }
-        className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border border-zinc-200/90 dark:border-zinc-800 bg-zinc-100/80 dark:bg-zinc-900 text-zinc-700 dark:text-zinc-200 hover:border-amber-500/50 hover:text-zinc-900 dark:hover:text-white transition max-w-[60%] min-w-0 disabled:opacity-50"
+        className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium border border-[#B89F82] dark:border-zinc-800 bg-[#F5F0E8] dark:bg-zinc-900 text-[#2C2218] dark:text-zinc-200 hover:border-amber-600 dark:hover:border-amber-500/50 hover:bg-[#ECE4D6] dark:hover:text-white transition max-w-[60%] min-w-0 disabled:opacity-50"
       >
-        <Folder className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+        <Folder className="w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-500 shrink-0" />
         <span className="truncate">
           {folderShort || t("exportBar.chooseFolder")}
         </span>
@@ -58,9 +58,10 @@ export const BottomActionBar: React.FC<BottomActionBarProps> = ({
         disabled={isBusy || totalRollsCount === 0}
         data-testid="primary-export-btn"
         onClick={onPrimaryExport}
-        className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-zinc-950 shadow-sm transition disabled:opacity-45 tabular-nums shrink-0"
+        className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-semibold bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-zinc-950 shadow-sm transition disabled:opacity-45 tabular-nums shrink-0"
       >
         {isBusy && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+        {!isBusy && <FilePenLine className="w-3.5 h-3.5" />}
         {ctaLabel}
       </button>
     </footer>

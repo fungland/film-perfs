@@ -1,0 +1,133 @@
+<div align="center">
+
+<img src="app-icon.png" width="96" height="96" alt="Perfs" />
+
+# Perfs
+
+**macOS 極簡菲林掃描 EXIF 批次工具。**
+
+[English](README.md) · **繁體中文（香港）** · [繁體中文（台灣）](README.zh-TW.md) · [日本語](README.ja.md)
+
+[![Status: Public Beta](https://img.shields.io/badge/Status-Public_Beta_v1.0.0--beta.4-f59e0b?style=flat-square)](https://github.com/fungland/film-perfs/releases)
+[![Platform: macOS Universal](https://img.shields.io/badge/macOS-Apple_Silicon_%26_Intel-18181b?style=flat-square)](https://github.com/fungland/film-perfs/releases)
+[![Privacy: 100% Local](https://img.shields.io/badge/Privacy-100%25_Local_%C2%B7_Zero_Telemetry-10b981?style=flat-square)](#privacy)
+[![License: MIT](https://img.shields.io/badge/License-MIT-3f3f46?style=flat-square)](LICENSE)
+
+</div>
+
+> [!NOTE]
+> **狀態：公開測試中（Public Beta `v1.0.0-beta.4`）**  
+> Perfs 現已進入**公開測試**階段！支援 Apple Silicon 與 Intel 嘅 macOS Universal `.dmg` 安裝檔已於 [Releases](https://github.com/fungland/film-perfs/releases) 頁面上架，並內建背景自動更新。  
+> 如遇任何問題、建議功能或缺少某款菲林機身／鏡頭／菲林，歡迎隨時透過應用程式內嘅「**回報問題**」或 [GitHub Issues](https://github.com/fungland/film-perfs/issues) 回報！
+
+---
+
+## 🎞️ 點解用 Perfs？（專注於菲林攝影流程）
+
+每次喺沖曬舖收返 **Noritsu**、**Fujifilm Frontier**、**Pakon** 掃描檔，或者自己用數碼相機翻拍菲林之後，相片檔案入面往往唔係你部菲林機嘅記錄：
+
+- **掃描器資料取代咗菲林相機：** EXIF 入面嘅 `Make` / `Model` 只係寫住沖曬掃描器型號，完全冇菲林相機、手動鏡頭或菲林型號記錄。
+- **時間戳記重疊導致相簿亂序：** 整筒菲林掃描出嚟經常共用同一個建立時間，匯入 **Apple 相片**、**Lightroom** 或 **Capture One** 後成筒相次序大亂。
+- **一般 EXIF 工具唔啱菲林用：** 傳統修圖或 EXIF 工具混雜大量數碼相機型號，亦缺乏逐筒菲林分類、即棄相機預設、或者沖曬／谷沖備註嘅設計。
+
+**Perfs** 係專為**菲林攝影**而設——內建器材庫刻意過濾走數碼相機，成個介面同流程就好似喺黑房整理一頁實體索引紙（Contact Sheet）咁直覺。
+
+---
+
+## ✨ 菲林攝影工作流程與功能特色
+
+### 1. 匯入相片並按菲林筒自動分組
+- 直接將沖曬掃描資料夾拖放至 Perfs（或喺 Finder 右鍵「**打開方式 → Perfs**」）。
+- 每個子資料夾會自動分拆成獨立嘅**菲林筒分頁**，以視覺化黑房索引紙顯示（支援**淺色**、**深色黑房**及**跟隨系統**外觀），同時支援散裝相片匯入。
+
+### 2. 純菲林攝影器材與菲林資料庫
+- **內建離線器材庫：** 開箱即支援 **140 款菲林相機**（135 菲林、半格 Half-Frame、120 中片幅及即棄相機）、**66 款手動／菲林鏡頭**，以及 **54 款菲林型號**——嚴格排除數碼相機。
+- **智能自動填寫：** 揀選**即棄相機**時會自動填妥固定鏡頭、焦距、光圈、快門、菲林型號與 ISO；揀選**菲林型號**時亦會自動帶入盒裝 ISO。
+- **預設組合與自訂器材：** 支援儲存常用機鏡菲林**預設組合**，喺欄位輸入罕見古董器材可一鍵「**+ 儲存**」至本機資料庫，或批次匯入 `custom_gear.json`。自訂器材永不會被線上同步覆寫。
+
+### 3. 單張微調與過片時間順序
+- **中段換鏡覆寫：** 喺索引紙用 `Shift + 點擊` 或 `Cmd + 點擊` 選取多張相片，為該幾張相片單獨設定唔同鏡頭、焦距、光圈或快門。
+- **過片時間自動遞增：** 設定第一張拍攝時間後，按自然檔名順序（`Frame_2` 會排喺 `Frame_10` 之前）為每格自動加上過片間距（`+10s`、`+30s`、`+1m`、`+2m`、`+5m`），亦支援為所選相片自訂拍攝時間。
+- **重複時間偵測與錯開：** 自動偵測同筒內重複嘅時間戳記，並提供一鍵「**自動錯開 (+1m)**」，確保匯入 Apple 相片或 Lightroom 時順序整齊。
+
+### 4. 非破壞性匯出與掃描器 EXIF 控制
+- **原檔絲毫無損：** Perfs 使用 Rust 多執行緒（`rayon`）將更新好 EXIF 嘅副本匯出至你指定嘅輸出資料夾（可選按菲林筒建立獨立子資料夾），絕對唔會改動原始沖曬掃描檔。
+- **靈活處理掃描器標籤：** 可自由選擇**以菲林相機取代掃描器 `Make` / `Model`**，或者**保留原始掃描器標籤**，並將菲林相機型號寫入相片描述欄位。
+
+### 5. 多語言介面 ＋ 通用標準 ASCII EXIF
+- 介面支援**繁體中文（香港）**、**繁體中文（台灣）**、**English** 與**日本語**，採用各地道地菲林攝影術語；同時寫入相片嘅 EXIF 標籤始終保持標準 ASCII 英文格式，確保所有相簿同修圖軟件完美相容。
+
+---
+
+## 🏷️ 支援格式與寫入 EXIF 欄位對照表
+
+**支援相片格式：** `JPEG (.jpg, .jpeg)`、`TIFF (.tif, .tiff)`、`PNG (.png)`、`WebP (.webp)`、`DNG (.dng)`
+
+| Perfs 欄位 | 寫入嘅 EXIF 標籤 | 行為與說明 |
+| :--- | :--- | :--- |
+| **相機品牌／型號** | `Make`、`Model` | 「取代掃描器」模式下直接寫入；「保留掃描器」模式下則保留原掃描器標籤，並將 `Camera: <Make Model>` 記錄於 `ImageDescription` / `UserComment`。 |
+| **鏡頭品牌／型號** | `LensMake`、`LensModel` | 支援整筒預設與單張／多張中段換鏡覆寫。 |
+| **焦距／光圈／快門／ISO** | `FocalLength`、`FNumber`、`ExposureTime`、`ISO` | 揀選菲林型號會自動帶入盒裝 ISO；快門支援分數（如 `1/250`）或小數（如 `0.5`）。 |
+| **菲林型號與菲林備註** | `ImageDescription`、`UserComment` | 以標準 ASCII 清晰記錄，例如 `Film: Kodak Portra 400 — Pushed +1`（適合記錄沖曬舖／谷沖資訊）。 |
+| **拍攝時間／過片順序** | `DateTimeOriginal`、`CreateDate`、`ModifyDate` | 按自然檔名順序自動遞增，或套用單張自訂拍攝時間。 |
+| **軟件標籤** | `Software` | 「取代掃描器」模式下寫入 `Perfs`。 |
+| **GPS 座標標籤** | 所有 `GPS*` / `GPSInfo` 標籤 | 匯出時**預設自動清除**（可按個別菲林筒開關）。 |
+
+---
+
+<a id="privacy"></a>
+## 🔒 私隱與本機優先架構
+
+你嘅菲林掃描相片永遠只留喺你部 Mac 上。
+
+- **100% 本機相片處理：** 所有影像解碼、縮圖產生及 EXIF 讀寫全部經由本機 Rust（`little_exif`）執行。任何相片、縮圖、EXIF 內容、檔名或資料夾路徑都絕對不會上傳或離開你部電腦。
+- **非破壞性匯出：** 永不覆寫原始掃描檔，永遠另外輸出已更新 EXIF 嘅新檔案。
+- **零遙測、零分析追蹤、免帳號：** 冇任何追蹤 SDK、冇使用數據統計、冇自動上傳崩潰報告，亦無需登入帳號。
+- **預設清除 GPS 座標：** 如掃描檔意外帶有定位資料，匯出時預設會一併清除（可於個別菲林筒選項調整）。
+- **私隱安全嘅問題回報：** 應用程式內嘅「回報問題」視窗不會自動傳送任何資料。喺你複製 Markdown 或打開 GitHub 頁面之前，系統會自動將所有本機路徑（如 `/Users/...`、`/Volumes/...`、`~/...`）遮蔽為 `<redacted-path>`。
+- **純本機儲存：** 設定、預設組合、快取器材庫及 `custom_gear.json` 全部只儲存於本機 `~/Library/Application Support/com.fungland.film-perfs/`。
+
+### 透明且可關閉嘅網絡連線清單
+
+Perfs 開箱即可 **100% 離線使用**。成個應用程式只有以下兩項可選網絡請求，完全不含任何個人或相片資料，亦都可以喺 **設定（`⌘,`）** 入面完全關閉，達至純離線工作環境：
+
+| 功能項目 | 連線目標 | 傳送／檢查內容 | 如何關閉 |
+| :--- | :--- | :--- | :--- |
+| **線上器材庫同步（可選）** | `query.wikidata.org` 及 `raw.githubusercontent.com/lensfun/lensfun` | 唯讀公開查詢，用於更新菲林相機與鏡頭清單（不含任何用家或相片資料）。 | **設定 → 器材庫** → 關閉啟動時自動同步 |
+| **自動檢查更新（可選）** | `github.com/fungland/film-perfs/releases/latest/download/latest.json` | 檢查最新版本資訊；下載更新檔時會透過 `minisign` 加密簽章驗證完整性。 | **設定 → 關於** → 關閉背景自動更新 |
+
+---
+
+## 🚀 開始使用（公開測試版）
+
+### 系統需求
+- **作業系統：** macOS（Universal 通用版本，支援 **Apple Silicon** 及 **Intel**）
+
+### 安裝步驟
+1. 前往 [**Releases**](https://github.com/fungland/film-perfs/releases) 頁面下載最新嘅 `Perfs_x.x.x-beta.x_universal.dmg`（目前公開測試版本：`v1.0.0-beta.4`）。
+2. 打開 `.dmg` 並將 **Perfs** 拖入「**應用程式**」資料夾。
+3. **首次開啟（未經 Apple 公證嘅公開測試版）：**  
+   公開測試版暫未加入 Apple Developer 公證簽章。首次開啟如見到「無法驗證開發者」提示：
+   - 前往 **系統設定 → 私隱與保安**，撳「**強制打開**」（或者右鍵點擊 `Perfs.app` → **打開**）。
+   - 如果系統因為隔離屬性（quarantine）而提示檔案已損毀或無法打開，請喺終端機執行：
+     ```bash
+     xattr -cr /Applications/Perfs.app
+     ```
+4. 之後嘅公開測試更新可於應用程式內背景自動下載，一鍵重啟即可完成更新（亦可喺 **設定 → 關於** 關閉）。
+
+### 公開測試意見回饋與補全器材
+非常歡迎喺公開測試期間提供意見！你可以透過應用程式內嘅 **設定 → 關於 → 回報問題**（已自動過濾本機路徑），或者直接喺 [GitHub Issues](https://github.com/fungland/film-perfs/issues) 回報錯誤、提出工作流程建議，或者申請補加你手頭上嘅菲林相機、鏡頭與菲林型號。
+
+---
+
+## 🛠️ 技術架構
+
+- **前端介面：** React 18、TypeScript、Tailwind CSS、`i18next`
+- **後端與原生整合：** Rust、Tauri v2、`little_exif`、`rayon`
+- **支援平台：** macOS Universal（Apple Silicon & Intel）
+
+---
+
+## 📄 授權條款
+
+本專案採用 MIT License 授權。詳情請參閱 [`LICENSE`](LICENSE)。

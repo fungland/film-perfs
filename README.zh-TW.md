@@ -1,0 +1,133 @@
+<div align="center">
+
+<img src="app-icon.png" width="96" height="96" alt="Perfs" />
+
+# Perfs
+
+**macOS 極簡底片掃描 EXIF 批次工具。**
+
+[English](README.md) · [繁體中文（香港）](README.zh-HK.md) · **繁體中文（台灣）** · [日本語](README.ja.md)
+
+[![Status: Public Beta](https://img.shields.io/badge/Status-Public_Beta_v1.0.0--beta.4-f59e0b?style=flat-square)](https://github.com/fungland/film-perfs/releases)
+[![Platform: macOS Universal](https://img.shields.io/badge/macOS-Apple_Silicon_%26_Intel-18181b?style=flat-square)](https://github.com/fungland/film-perfs/releases)
+[![Privacy: 100% Local](https://img.shields.io/badge/Privacy-100%25_Local_%C2%B7_Zero_Telemetry-10b981?style=flat-square)](#privacy)
+[![License: MIT](https://img.shields.io/badge/License-MIT-3f3f46?style=flat-square)](LICENSE)
+
+</div>
+
+> [!NOTE]
+> **狀態：公開測試中（Public Beta `v1.0.0-beta.4`）**  
+> Perfs 現已進入**公開測試**階段！支援 Apple Silicon 與 Intel 的 macOS Universal `.dmg` 安裝檔已於 [Releases](https://github.com/fungland/film-perfs/releases) 頁面上架，並內建背景自動更新。  
+> 若遇到任何問題、功能建議，或找不到特定的底片相機／鏡頭／底片型號，歡迎隨時透過應用程式內的「**回報問題**」或 [GitHub Issues](https://github.com/fungland/film-perfs/issues) 回報！
+
+---
+
+## 🎞️ 為什麼選擇 Perfs？（專注於底片攝影流程）
+
+每次從沖印店拿回 **Noritsu**、**Fujifilm Frontier**、**Pakon** 的底片掃描檔，或自己使用數位相機翻拍底片後，照片檔案裡記載的往往不是您的底片相機資訊：
+
+- **掃描器資訊覆蓋了相機：** EXIF 中的 `Make` / `Model` 只顯示沖洗掃描器型號，完全沒有底片機身、手動鏡頭或底片型號的紀錄。
+- **時間戳記重疊導致相簿亂序：** 整捲底片掃描出來的檔案經常共用完全相同的時間戳記，匯入 **Apple 照片**、**Lightroom** 或 **Capture One** 後整捲順序大亂。
+- **一般 EXIF 工具並非為底片設計：** 傳統編輯器混雜大量數位機身，也缺乏依底片捲分組、一次性相機預設或沖印／增感備註的工作流程。
+
+**Perfs** 專為**底片攝影**打造——內建器材庫刻意過濾掉數位相機，讓每一步整理流程都像在暗房裡檢視實體暗房索引紙（Contact Sheet）一樣直覺。
+
+---
+
+## ✨ 底片攝影工作流程與功能特色
+
+### 1. 匯入檔案並依底片捲自動分組
+- 直接將底片掃描資料夾拖放至 Perfs（或在 Finder 右鍵「**打開檔案的應用程式 → Perfs**」）。
+- 每個子資料夾會自動建立為獨立的**底片捲分頁**，以視覺化暗房索引紙呈現（支援**淺色**、**深色暗房**及**系統設定**外觀），同時支援單張零散照片匯入。
+
+### 2. 純底片攝影器材與底片資料庫
+- **內建離線器材庫：** 開箱即收錄 **140 款底片相機**（135 底片、半格 Half-Frame、120 中片幅與一次性相機）、**66 款手動／底片鏡頭**，以及 **54 款底片型號**——嚴格排除數位相機。
+- **智慧自動帶入：** 選擇**一次性相機**時會自動填入固定鏡頭、焦距、光圈、快門、底片型號與 ISO；選擇**底片型號**時也會自動帶入盒裝 ISO。
+- **預設集與自訂器材：** 支援儲存常用機鏡底片**預設集**，輸入未收錄的老器材即可一鍵「**+ 儲存**」至本機資料庫，或批次匯入 `custom_gear.json`。自訂項目永遠不會被線上同步覆寫。
+
+### 3. 單張微調與過片時間順序
+- **捲中換鏡覆寫：** 在索引紙中使用 `Shift + 點擊` 或 `Cmd + 點擊` 選取多張照片，為特定幾張照片單獨覆寫鏡頭、焦距、光圈或快門。
+- **過片時間自動遞增：** 設定起始拍攝時間後，依自然檔名順序（`Frame_2` 會在 `Frame_10` 之前）為每張照片自動遞增過片間隔（`+10s`、`+30s`、`+1m`、`+2m`、`+5m`），亦可為選取照片自訂拍攝時間。
+- **重複時間偵測與錯開：** 自動偵測同捲內重複的時間戳記，並提供一鍵「**自動錯開 (+1m)**」，確保匯入 Apple 照片或 Lightroom 時時序正確。
+
+### 4. 非破壞性匯出與掃描器 EXIF 處理
+- **原始掃描檔完全不受影響：** Perfs 透過 Rust 多執行緒（`rayon`）將寫入 EXIF 的副本匯出至您選擇的輸出資料夾（可設定為每捲底片建立獨立子資料夾），絕不修改原始檔案。
+- **彈性處理掃描器標籤：** 可選擇**以底片相機取代掃描器 `Make` / `Model`**，或**保留原始掃描器標籤**並將底片相機型號寫入照片描述欄位。
+
+### 5. 多語系介面 ＋ 通用標準 ASCII EXIF
+- 介面支援**繁體中文（台灣）**、**繁體中文（香港）**、**English** 與**日本語**，完整對應各地習慣的底片攝影術語；寫入照片的 EXIF 標籤則始終維持標準 ASCII 英文格式，確保跨平台相簿與修圖軟體皆可正確讀取。
+
+---
+
+## 🏷️ 支援格式與寫入 EXIF 欄位對照表
+
+**支援影像格式：** `JPEG (.jpg, .jpeg)`、`TIFF (.tif, .tiff)`、`PNG (.png)`、`WebP (.webp)`、`DNG (.dng)`
+
+| Perfs 欄位 | 寫入的 EXIF 標籤 | 行為與說明 |
+| :--- | :--- | :--- |
+| **相機廠牌／型號** | `Make`、`Model` | 「取代掃描器」模式下直接寫入；「保留掃描器」模式下則保留原掃描器標籤，並將 `Camera: <Make Model>` 記錄於 `ImageDescription` / `UserComment`。 |
+| **鏡頭廠牌／型號** | `LensMake`、`LensModel` | 支援整捲預設與單張／多張捲中換鏡覆寫。 |
+| **焦距／光圈／快門／ISO** | `FocalLength`、`FNumber`、`ExposureTime`、`ISO` | 選擇底片型號會自動帶入盒裝 ISO；快門支援分數（如 `1/250`）或小數（如 `0.5`）。 |
+| **底片型號與底片備註** | `ImageDescription`、`UserComment` | 以標準 ASCII 清晰格式化記錄，例如 `Film: Kodak Portra 400 — Pushed +1`（適合記錄沖印店／增減感資訊）。 |
+| **拍攝時間／過片順序** | `DateTimeOriginal`、`CreateDate`、`ModifyDate` | 依自然檔名順序自動遞增，或套用單張自訂拍攝時間。 |
+| **軟體標籤** | `Software` | 「取代掃描器」模式下寫入 `Perfs`。 |
+| **GPS 座標標籤** | 所有 `GPS*` / `GPSInfo` 標籤 | 匯出時**預設自動清除**（可依個別底片捲開關）。 |
+
+---
+
+<a id="privacy"></a>
+## 🔒 隱私與本機優先架構
+
+您的底片掃描照片永遠只留在您的 Mac 上。
+
+- **100% 本機照片處理：** 所有影像解碼、縮圖產生及 EXIF 讀寫全部經由本機 Rust（`little_exif`）執行。任何照片、縮圖、EXIF 資料、檔名或資料夾路徑都絕不會離開您的電腦。
+- **非破壞性匯出：** 永不覆寫原始掃描檔，一律另行輸出更新 EXIF 後的新副本。
+- **零遙測、零分析追蹤、免帳號：** 無任何追蹤 SDK、無使用數據蒐集、無自動上傳當機報告，也不需要登入帳號。
+- **預設清除 GPS 座標：** 若掃描檔意外帶有定位座標，匯出時預設會自動移除（可針對單一底片捲調整）。
+- **隱私安全的問題回報：** 應用程式內的「回報問題」視窗不會自動送出任何內容。在您複製 Markdown 或於瀏覽器開啟 GitHub 之前，系統會自動將所有本機路徑（如 `/Users/...`、`/Volumes/...`、`~/...`）遮蔽為 `<redacted-path>`。
+- **純本機儲存：** 偏好設定、預設集、快取器材庫及 `custom_gear.json` 皆僅儲存於本機 `~/Library/Application Support/com.fungland.film-perfs/`。
+
+### 透明且可關閉的網路連線清單
+
+Perfs 開箱即可 **100% 離線運作**。整個應用程式僅有下列兩項可選網路連線，完全不包含任何個人或照片資料，且皆可在 **設定（`⌘,`）** 中關閉，打造完全離線的工作環境：
+
+| 功能項目 | 連線目標 | 傳送／檢查內容 | 如何關閉 |
+| :--- | :--- | :--- | :--- |
+| **線上器材庫同步（可選）** | `query.wikidata.org` 與 `raw.githubusercontent.com/lensfun/lensfun` | 唯讀公開查詢，用於更新底片相機與鏡頭清單（不含任何使用者或照片資料）。 | **設定 → 器材庫** → 關閉啟動時自動同步 |
+| **自動檢查更新（可選）** | `github.com/fungland/film-perfs/releases/latest/download/latest.json` | 檢查最新版本資訊；下載更新檔時會透過 `minisign` 加密簽章驗證完整性。 | **設定 → 關於** → 關閉背景自動更新 |
+
+---
+
+## 🚀 開始使用（公開測試版）
+
+### 系統需求
+- **作業系統：** macOS（Universal 通用版本，支援 **Apple Silicon** 及 **Intel**）
+
+### 安裝步驟
+1. 前往 [**Releases**](https://github.com/fungland/film-perfs/releases) 頁面下載最新的 `Perfs_x.x.x-beta.x_universal.dmg`（目前公開測試版本：`v1.0.0-beta.4`）。
+2. 開啟 `.dmg` 並將 **Perfs** 拖入「**應用程式**」資料夾。
+3. **首次啟動（未經 Apple 公證的公開測試版）：**  
+   公開測試版目前尚未加入 Apple Developer 公證簽章。首次開啟若出現「無法驗證開發者」提示：
+   - 前往 **系統設定 → 隱私權與安全性**，點擊「**強制打開**」（或於 `Perfs.app` 按右鍵 → **打開**）。
+   - 若 macOS 仍因隔離屬性（quarantine）提示無法開啟或檔案已損毀，請於終端機執行：
+     ```bash
+     xattr -cr /Applications/Perfs.app
+     ```
+4. 後續公開測試版本可於應用程式內背景自動下載，一鍵重啟即可完成更新（亦可隨時於 **設定 → 關於** 中關閉）。
+
+### 公開測試意見回饋與器材補全
+歡迎在公開測試期間與我們分享使用體驗！您可透過應用程式內的 **設定 → 關於 → 回報問題**（會自動過濾本機路徑），或直接前往 [GitHub Issues](https://github.com/fungland/film-perfs/issues) 回報錯誤、提出功能建議，或申請新增尚未收錄的底片相機、鏡頭與底片型號。
+
+---
+
+## 🛠️ 技術架構
+
+- **前端介面：** React 18、TypeScript、Tailwind CSS、`i18next`
+- **後端與原生整合：** Rust、Tauri v2、`little_exif`、`rayon`
+- **支援平台：** macOS Universal（Apple Silicon & Intel）
+
+---
+
+## 📄 授權條款
+
+本專案採用 MIT License 授權。詳情請參閱 [`LICENSE`](LICENSE)。

@@ -1,41 +1,133 @@
+<div align="center">
+
+<img src="app-icon.png" width="96" height="96" alt="Perfs" />
+
 # Perfs
 
-**A minimalist darkroom contact sheet & batch EXIF workflow for analog film scans on macOS.**
+**A minimalist batch EXIF tool for analog film scans on macOS.**
 
-> 🚧 **Status: Public Beta Coming Soon**  
-> Perfs is currently in final preparation for its first public beta release. Pre-built macOS `.dmg` installers will be available soon on the [Releases](https://github.com/fungland/film-perfs/releases) page.
+**English** · [繁體中文（香港）](README.zh-HK.md) · [繁體中文（台灣）](README.zh-TW.md) · [日本語](README.ja.md)
+
+[![Status: Public Beta](https://img.shields.io/badge/Status-Public_Beta_v1.0.0--beta.4-f59e0b?style=flat-square)](https://github.com/fungland/film-perfs/releases)
+[![Platform: macOS Universal](https://img.shields.io/badge/macOS-Apple_Silicon_%26_Intel-18181b?style=flat-square)](https://github.com/fungland/film-perfs/releases)
+[![Privacy: 100% Local](https://img.shields.io/badge/Privacy-100%25_Local_%C2%B7_Zero_Telemetry-10b981?style=flat-square)](#privacy)
+[![License: MIT](https://img.shields.io/badge/License-MIT-3f3f46?style=flat-square)](LICENSE)
+
+</div>
+
+> [!NOTE]
+> **Status: Public Beta (`v1.0.0-beta.4`)**  
+> Perfs is now in **Public Beta**. Universal macOS `.dmg` installers (Apple Silicon & Intel) are available on the [Releases](https://github.com/fungland/film-perfs/releases) page, with seamless in-app background updates.  
+> Found a bug or missing a camera, lens, or film stock? Report it anytime via the in-app **Report an Issue** dialog or on [GitHub Issues](https://github.com/fungland/film-perfs/issues).
 
 ---
 
-## ✨ Features
+## 🎞️ Why Perfs? (Built Strictly for Analog Film Photography)
 
-- **Darkroom Contact Sheet UI:** Visual-first thumbnail grid that groups imported lab scan folders into separate film rolls automatically.
-- **Offline-First Gear & Film Catalog:** Ships with a built-in database of 35mm/medium-format cameras, disposable cameras, manual lenses, and film stocks—plus optional background sync via Wikidata & Lensfun.
-- **Custom Gear Support:** One-click **"+ Save to Catalog"** or bulk JSON import (`custom_gear.json`) for rare vintage lenses and custom film rolls, safe from online sync overwrites.
-- **Per-Frame Lens Overrides:** Multi-select frames (`Shift + Click` / `Cmd + Click`) in the contact sheet to assign different lenses mid-roll.
-- **Sequential Timestamps:** Automatically increments frame timestamps (`+1m` or custom intervals) in filename order so rolls sort chronologically in Apple Photos and Lightroom.
-- **Multi-Language Interface:** Supports **English**, **繁體中文（香港）**, **繁體中文（台灣）**, and **日本語** with regional analog photography terminology, while writing standard ASCII EXIF metadata.
-- **Seamless Background Updates:** Built-in background updater with one-click restart.
+When film rolls come back from a lab—scanned on a **Noritsu**, **Fujifilm Frontier**, **Pakon**, or via **home camera scanning**—their image files carry the scanner's identity instead of yours:
+
+- **Scanner tags replace your camera:** `Make` / `Model` show the lab scanner, with no record of your film body, manual lens, or film stock.
+- **Broken chronological sorting:** Scans often share identical batch-export timestamps, causing frames to shuffle out of order in **Apple Photos**, **Lightroom**, and **Capture One**.
+- **Generic EXIF tools aren't built for film:** Mainstream editors mix in digital bodies and lack roll-by-roll workflows, film-stock notes, or disposable-camera presets.
+
+**Perfs** is built strictly for **analog film photography**—its gear catalog intentionally filters out digital cameras so every step feels like organizing a physical contact sheet in the darkroom.
 
 ---
 
-## 🛠 Tech Stack
+## ✨ Analog Film Workflow & Features
 
-- **Frontend:** React, TypeScript, Tailwind CSS, `i18next`
-- **Backend & Native Integration:** Rust, Tauri v2, `kamadak-exif` / EXIF metadata writer
-- **Platform:** macOS (Apple Silicon & Intel)
+### 1. Import & Auto-Group by Roll
+- Drag and drop lab scan folders directly into Perfs (or open via Finder **Open With → Perfs**).
+- Each subfolder automatically becomes its own **film roll tab** in a visual darkroom contact sheet (supporting **Light**, **Darkroom**, and **System** themes), with loose scan files also supported.
+
+### 2. Strictly Analog Gear & Film Catalog
+- **Offline-ready catalog:** Ships with **140 film cameras** (35mm, Half-Frame, 120 medium format, and Disposable cameras), **66 manual/analog lenses**, and **54 film stocks**—digital bodies are strictly filtered out.
+- **Smart auto-fill:** Selecting a **disposable camera** automatically fills its fixed lens, focal length, aperture, shutter speed, film stock, and ISO; selecting a **film stock** auto-fills its box ISO.
+- **Presets & Custom Gear:** Save reusable camera/lens/film **Presets**, add unlisted vintage gear with one click (**+ Save**), or bulk-import `custom_gear.json`. Custom entries are always safe from online sync overwrites.
+
+### 3. Per-Frame Overrides & Chronological Sequencing
+- **Mid-roll lens changes:** Multi-select frames (`Shift + Click` / `Cmd + Click`) in the contact sheet to override lens, focal length, aperture, or shutter speed for specific frames.
+- **Per-frame & sequential timestamps:** Assign a roll start time and auto-increment frame timestamps (`+10s`, `+30s`, `+1m`, `+2m`, `+5m`) in natural filename order (`Frame_2` before `Frame_10`), or set custom timestamps on selected frames.
+- **Duplicate timestamp guard:** Automatically detects colliding timestamps across a roll and offers one-click **Auto-Stagger (+1m)** so frames stay in order in Apple Photos and Lightroom.
+
+### 4. Non-Destructive Export & Scanner EXIF Control
+- **Original scans stay untouched:** Perfs exports updated copies into your chosen output folder (with optional per-roll subfolders) using multi-threaded Rust processing (`rayon`).
+- **Scanner EXIF handling:** Choose whether to **replace scanner `Make` / `Model`** with your film camera, or **keep original scanner tags** while recording your camera body in the photo description.
+
+### 5. Multi-Language UI + Universal ASCII EXIF
+- Localized interface in **English**, **繁體中文（香港）**, **繁體中文（台灣）**, and **日本語** with regional analog photography terminology, while written EXIF metadata always stays standard ASCII for universal compatibility across photo libraries.
+
+---
+
+## 🏷️ Supported Formats & Written EXIF Mapping
+
+**Supported image formats:** `JPEG (.jpg, .jpeg)`, `TIFF (.tif, .tiff)`, `PNG (.png)`, `WebP (.webp)`, `DNG (.dng)`
+
+| Perfs Field | EXIF Tag(s) Written | Behavior & Notes |
+| :--- | :--- | :--- |
+| **Camera Make / Model** | `Make`, `Model` | Written in *Replace Scanner* mode. In *Keep Scanner* mode, original scanner tags are preserved and `Camera: <Make Model>` is logged in `ImageDescription` / `UserComment`. |
+| **Lens Make / Model** | `LensMake`, `LensModel` | Supports roll-wide defaults and per-frame mid-roll lens overrides. |
+| **Focal Length / Aperture / Shutter / ISO** | `FocalLength`, `FNumber`, `ExposureTime`, `ISO` | Film stock selection auto-fills box ISO; shutter accepts fractions like `1/250` or decimals like `0.5`. |
+| **Film Stock & Roll Notes** | `ImageDescription`, `UserComment` | Formatted cleanly in ASCII, e.g., `Film: Kodak Portra 400 — Pushed +1` (great for lab & push/pull notes). |
+| **Capture Time / Sequence** | `DateTimeOriginal`, `CreateDate`, `ModifyDate` | Written sequentially in natural filename order or per-frame override. |
+| **Software Tag** | `Software` | Written as `Perfs` in *Replace Scanner* mode. |
+| **GPS Tags** | All `GPS*` / `GPSInfo` tags | **Stripped by default** on export (can be toggled per roll). |
+
+---
+
+<a id="privacy"></a>
+## 🔒 Privacy & Local-First Architecture
+
+Your film scans stay on your Mac—always.
+
+- **100% Local Photo Processing:** Image decoding, thumbnail generation, and EXIF reading/writing run strictly locally via Rust (`little_exif`). No photo, thumbnail, EXIF tag, filename, or folder path ever leaves your machine.
+- **Non-Destructive Export:** Original lab scans are never overwritten; Perfs always writes to new copies in your chosen export destination.
+- **Zero Telemetry, Zero Analytics, Zero Accounts:** No tracking SDKs, no usage analytics, no automatic crash uploads, and no sign-in required.
+- **GPS Stripping On by Default:** Any accidental GPS metadata embedded by a scanner or workflow is stripped automatically on export unless you turn it off for a roll.
+- **Privacy-Safe Issue Reporting:** The in-app **Report an Issue** dialog never submits anything automatically. Before you copy Markdown or open GitHub in your browser, Perfs automatically redacts local file paths (`/Users/...`, `/Volumes/...`, `~/...`, etc.) to `<redacted-path>`.
+- **Local-Only Storage:** Preferences, presets, cached gear catalog, and `custom_gear.json` are stored strictly locally in `~/Library/Application Support/com.fungland.film-perfs/`.
+
+### Transparent & Optional Network Activity
+
+Perfs works **100% offline** out of the box. The only two network requests in the entire application are optional, contain zero personal or photo data, and can both be disabled in **Settings (`⌘,`)** for a completely air-gapped workflow:
+
+| Feature | Destination | What Is Sent / Checked | How to Disable |
+| :--- | :--- | :--- | :--- |
+| **Optional Gear Catalog Sync** | `query.wikidata.org` & `raw.githubusercontent.com/lensfun/lensfun` | Read-only public queries to fetch additional film cameras and lenses (no user or photo data). | **Settings → Catalog** → turn off auto-sync on launch |
+| **Optional Auto-Update Check** | `github.com/fungland/film-perfs/releases/latest/download/latest.json` | Checks the public release manifest for newer versions; downloads are verified via cryptographic `minisign` signature. | **Settings → About** → turn off automatic background updates |
 
 ---
 
 ## 🚀 Getting Started (Public Beta)
 
-1. Go to the [**Releases**](https://github.com/fungland/film-perfs/releases) page once the beta build is published.
-2. Download the latest `Perfs_x.x.x-beta.x_universal.dmg` installer.
-3. Drag **Perfs** into your **Applications** folder.
-4. On first launch, if macOS displays an unverified developer prompt, right-click **Perfs.app** → **Open** (or allow it in **System Settings → Privacy & Security**).
+### System Requirements
+- **OS:** macOS (Universal binary for **Apple Silicon** & **Intel**)
+
+### Installation
+1. Go to the [**Releases**](https://github.com/fungland/film-perfs/releases) page and download the latest `Perfs_x.x.x-beta.x_universal.dmg` (current Public Beta: `v1.0.0-beta.4`).
+2. Open the `.dmg` and drag **Perfs** into your **Applications** folder.
+3. **First Launch (Unsigned Public Beta):**  
+   Public Beta builds are not yet notarized with an Apple Developer ID. On first launch, if macOS displays an unverified developer warning:
+   - Open **System Settings → Privacy & Security** and click **Open Anyway** (or right-click `Perfs.app` → **Open**).
+   - If macOS still reports the app cannot be opened or is damaged due to quarantine attributes, run:
+     ```bash
+     xattr -cr /Applications/Perfs.app
+     ```
+4. Future beta updates can be downloaded automatically in the background with a one-click restart (or disabled anytime in **Settings → About**).
+
+### Beta Feedback & Missing Gear
+During the Public Beta, feedback is especially welcome! Use **Settings → About → Report an Issue** inside the app (which keeps your local paths redacted) or open an issue directly on [GitHub Issues](https://github.com/fungland/film-perfs/issues) to report bugs, suggest workflow improvements, or request missing film cameras, lenses, and film stocks.
+
+---
+
+## 🛠️ Tech Stack
+
+- **Frontend:** React 18, TypeScript, Tailwind CSS, `i18next`
+- **Backend & Native Integration:** Rust, Tauri v2, `little_exif`, `rayon`
+- **Platform:** macOS Universal (Apple Silicon & Intel)
 
 ---
 
 ## 📄 License
 
-Distributed under the MIT License. See `LICENSE` for more information.
+Distributed under the MIT License. See [`LICENSE`](LICENSE) for more information.

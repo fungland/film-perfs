@@ -16,7 +16,7 @@
 </div>
 
 > [!NOTE]
-> **Status: Public Beta (`v1.0.0-beta.4`)**  
+> **Status: Public Beta (`v1.0.0-beta.5`)**  
 > Perfs is now in **Public Beta**. Universal macOS `.dmg` installers (Apple Silicon & Intel) are available on the [Releases](https://github.com/fungland/film-perfs/releases) page, with seamless in-app background updates.  
 > Found a bug or missing a camera, lens, or film stock? Report it anytime via the in-app **Report an Issue** dialog or on [GitHub Issues](https://github.com/fungland/film-perfs/issues).
 
@@ -104,7 +104,7 @@ Perfs works **100% offline** out of the box. The only two network requests in th
 - **OS:** macOS (Universal binary for **Apple Silicon** & **Intel**)
 
 ### Installation
-1. Go to the [**Releases**](https://github.com/fungland/film-perfs/releases) page and download the latest `Perfs_x.x.x-beta.x_universal.dmg` (current Public Beta: `v1.0.0-beta.4`).
+1. Go to the [**Releases**](https://github.com/fungland/film-perfs/releases) page and download the latest `Perfs_x.x.x-beta.x_universal.dmg` (current Public Beta: `v1.0.0-beta.5`).
 2. Open the `.dmg` and drag **Perfs** into your **Applications** folder.
 3. **First Launch (Unsigned Public Beta):**  
    Public Beta builds are not yet notarized with an Apple Developer ID. On first launch, if macOS displays an unverified developer warning:

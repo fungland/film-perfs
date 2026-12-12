@@ -16,7 +16,7 @@
 </div>
 
 > [!NOTE]
-> **ステータス：パブリックベータ公開中（`v1.0.0-beta.4`）**  
+> **ステータス：パブリックベータ公開中（`v1.0.0-beta.5`）**  
 > Perfs は現在 **パブリックベータ** として公開中です。Apple Silicon & Intel 対応の macOS Universal `.dmg` インストーラーを [Releases](https://github.com/fungland/film-perfs/releases) ページからダウンロードでき、アプリ内でのバックグラウンド自動アップデートにも対応しています。  
 > バグの報告や未登録のフィルムカメラ・レンズ・フィルム銘柄のリクエストは、アプリ内の「**問題を報告**」または [GitHub Issues](https://github.com/fungland/film-perfs/issues) よりお寄せください。
 
@@ -104,7 +104,7 @@ Perfs は初期状態から **100% オフライン** で動作します。アプ
 - **OS：** macOS（**Apple Silicon** & **Intel** 対応 Universal バイナリ）
 
 ### インストール手順
-1. [**Releases**](https://github.com/fungland/film-perfs/releases) ページから最新の `Perfs_x.x.x-beta.x_universal.dmg`（現在のパブリックベータ：`v1.0.0-beta.4`）をダウンロードします。
+1. [**Releases**](https://github.com/fungland/film-perfs/releases) ページから最新の `Perfs_x.x.x-beta.x_universal.dmg`（現在のパブリックベータ：`v1.0.0-beta.5`）をダウンロードします。
 2. `.dmg` を開き、**Perfs** を「**アプリケーション**」フォルダへドラッグします。
 3. **初回起動について（未公証パブリックベータ版）：**  
    パブリックベータ版には現在 Apple Developer ID による公証が付与されていません。初回起動時に「開発元が未確認」と表示された場合：

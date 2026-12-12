@@ -16,7 +16,7 @@
 </div>
 
 > [!NOTE]
-> **狀態：公開測試中（Public Beta `v1.0.0-beta.4`）**  
+> **狀態：公開測試中（Public Beta `v1.0.0-beta.5`）**  
 > Perfs 現已進入**公開測試**階段！支援 Apple Silicon 與 Intel 的 macOS Universal `.dmg` 安裝檔已於 [Releases](https://github.com/fungland/film-perfs/releases) 頁面上架，並內建背景自動更新。  
 > 若遇到任何問題、功能建議，或找不到特定的底片相機／鏡頭／底片型號，歡迎隨時透過應用程式內的「**回報問題**」或 [GitHub Issues](https://github.com/fungland/film-perfs/issues) 回報！
 
@@ -104,7 +104,7 @@ Perfs 開箱即可 **100% 離線運作**。整個應用程式僅有下列兩項�
 - **作業系統：** macOS（Universal 通用版本，支援 **Apple Silicon** 及 **Intel**）
 
 ### 安裝步驟
-1. 前往 [**Releases**](https://github.com/fungland/film-perfs/releases) 頁面下載最新的 `Perfs_x.x.x-beta.x_universal.dmg`（目前公開測試版本：`v1.0.0-beta.4`）。
+1. 前往 [**Releases**](https://github.com/fungland/film-perfs/releases) 頁面下載最新的 `Perfs_x.x.x-beta.x_universal.dmg`（目前公開測試版本：`v1.0.0-beta.5`）。
 2. 開啟 `.dmg` 並將 **Perfs** 拖入「**應用程式**」資料夾。
 3. **首次啟動（未經 Apple 公證的公開測試版）：**  
    公開測試版目前尚未加入 Apple Developer 公證簽章。首次開啟若出現「無法驗證開發者」提示：

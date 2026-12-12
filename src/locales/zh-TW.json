@@ -1,6 +1,8 @@
 {
   "header": {
     "addRollTooltip": "新增底片資料夾",
+    "addRollFolderOption": "新增底片資料夾…",
+    "addRollGDriveOption": "從 Google Drive 連結匯入…",
     "addPhotosTooltip": "匯入單張照片",
     "newSessionTooltip": "清空工作區",
     "loadingRolls": "讀取中…",
@@ -18,7 +20,8 @@
   "dropzone": {
     "title": "拖放底片資料夾",
     "importFolders": "資料夾",
-    "importPhotos": "照片"
+    "importPhotos": "照片",
+    "importGDrive": "Google Drive"
   },
   "tabs": {
     "ariaLabel": "底片捲分頁",
@@ -159,7 +162,10 @@
       "languageDesc": "切換應用程式顯示語言（寫入照片的 EXIF 標籤保持標準英文格式）。",
       "behaviorTitle": "匯出行為",
       "revealAfterExportLabel": "匯出完成後自動在 Finder 中顯示輸出資料夾",
-      "revealAfterExportDesc": "批次匯出底片掃描照片完成時自動開啟輸出目錄。"
+      "revealAfterExportDesc": "批次匯出底片掃描照片完成時自動開啟輸出目錄。",
+      "gdriveImportDirLabel": "Google Drive 匯入儲存位置",
+      "gdriveImportDirDesc": "儲存從公開 Google Drive 連結下載的底片捲資料夾與掃描照片。",
+      "resetDefaultDir": "重設預設"
     },
     "export": {
       "destinationTitle": "預設輸出資料夾",
@@ -241,5 +247,27 @@
     "cancel": "取消",
     "exportAnyway": "仍要匯出",
     "autoStaggerAndExport": "自動錯開並匯出"
+  },
+  "gdriveModal": {
+    "title": "從 Google Drive 連結匯入",
+    "closeAria": "關閉 Google Drive 匯入視窗",
+    "urlLabel": "共用資料夾連結",
+    "urlPlaceholder": "https://drive.google.com/drive/folders/…",
+    "pasteButton": "貼上",
+    "publicLinkNotice": "請確認資料夾共用權限已設為「知道連結的任何人均可檢視」，系統會自動保留內層底片捲子資料夾。",
+    "destinationLabel": "儲存位置",
+    "startImport": "下載並匯入",
+    "cancel": "取消",
+    "cancelling": "正在取消…",
+    "scanningStatus": "正在掃描資料夾：{{roll}}",
+    "downloadingStatus": "{{roll}} · {{file}}",
+    "filesProgress": "{{completed}} / {{total}} 張照片",
+    "errorInvalidUrl": "請輸入有效的 Google Drive 資料夾連結（drive.google.com/drive/folders/…）。",
+    "errorSingleFile": "請貼上 Google Drive 資料夾連結，而非單一檔案連結。",
+    "errorPermissionDenied": "此資料夾未公開或需要登入。請將 Google Drive 共用設定改為「知道連結的任何人」。",
+    "errorNotFound": "找不到此 Google Drive 資料夾，請確認連結是否正確或仍有效。",
+    "errorNoImages": "此資料夾中找不到支援的底片掃描照片（.jpg、.tif、.png、.webp、.dng）。",
+    "errorCancelled": "已取消從 Google Drive 下載。",
+    "errorGeneric": "從 Google Drive 匯入失敗。"
   }
 }

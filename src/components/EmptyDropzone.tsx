@@ -1,5 +1,11 @@
 import React, { useRef } from "react";
-import { FolderPlus, ImagePlus, Inbox, Loader2 } from "lucide-react";
+import {
+  CloudDownload,
+  FolderPlus,
+  ImagePlus,
+  Inbox,
+  Loader2,
+} from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { type BatchProgressEvent } from "../types/exif";
 
@@ -11,6 +17,7 @@ interface EmptyDropzoneProps {
   onBrowserFilesDropped: (files: FileList) => void;
   onImportFolders: () => void;
   onImportPhotos: () => void;
+  onImportGDrive: () => void;
 }
 
 export const EmptyDropzone: React.FC<EmptyDropzoneProps> = ({
@@ -21,6 +28,7 @@ export const EmptyDropzone: React.FC<EmptyDropzoneProps> = ({
   onBrowserFilesDropped,
   onImportFolders,
   onImportPhotos,
+  onImportGDrive,
 }) => {
   const { t } = useTranslation();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -101,7 +109,7 @@ export const EmptyDropzone: React.FC<EmptyDropzoneProps> = ({
               {t("dropzone.title")}
             </h1>
 
-            <div className="mt-5 flex items-center justify-center gap-2.5">
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
               <button
                 type="button"
                 disabled={isBusy}
@@ -122,6 +130,17 @@ export const EmptyDropzone: React.FC<EmptyDropzoneProps> = ({
               >
                 <ImagePlus className="w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-400" />
                 {t("dropzone.importPhotos")}
+              </button>
+
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={onImportGDrive}
+                data-testid="import-gdrive-btn"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium border border-[#B89F82] dark:border-zinc-700 bg-white dark:bg-zinc-900 text-[#2C2218] dark:text-zinc-200 hover:bg-[#F5F0E8] dark:hover:bg-zinc-800 transition disabled:opacity-50"
+              >
+                <CloudDownload className="w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-400" />
+                {t("dropzone.importGDrive")}
               </button>
             </div>
           </div>

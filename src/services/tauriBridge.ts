@@ -20,6 +20,7 @@ import {
   type ExifPreset,
   type ExportPreferences,
   extractLensOpticsFromModel,
+  type GDriveDownloadProgress,
   type GearCatalog,
   getBundledDefaultCatalog,
   type ImageItem,
@@ -850,4 +851,93 @@ export async function subscribeFilesOpened(
       onPaths(evt.payload);
     }
   });
+}
+
+export async function getDefaultGDriveImportDirCommand(): Promise<string> {
+  if (!isTauri()) {
+    return "~/Pictures/Perfs Imports";
+  }
+  return invoke<string>("get_default_gdrive_import_dir");
+}
+
+export async function pickGDriveImportFolder(
+  currentDir?: string
+): Promise<string | null> {
+  if (!isTauri()) {
+    return "/Users/photographer/Pictures/Perfs Imports";
+  }
+  const selected = await open({
+    directory: true,
+    multiple: false,
+    defaultPath: currentDir || undefined,
+    title: "Select Google Drive Import Folder",
+  });
+  if (!selected || Array.isArray(selected)) return null;
+  return selected;
+}
+
+export async function subscribeGDriveProgress(
+  onProgress: (evt: GDriveDownloadProgress) => void
+): Promise<UnlistenFn> {
+  if (!isTauri()) {
+    return () => {};
+  }
+  return listen<GDriveDownloadProgress>("gdrive-download-progress", (evt) => {
+    onProgress(evt.payload);
+  });
+}
+
+export async function importFromGDriveUrlCommand(
+  url: string,
+  customDestDir?: string | null,
+  onBrowserProgress?: (evt: GDriveDownloadProgress) => void
+): Promise<string[]> {
+  if (!isTauri()) {
+    onBrowserProgress?.({
+      phase: "scanning",
+      currentRoll: "Google Drive",
+      fileName: "",
+      completedFiles: 0,
+      totalFiles: 0,
+      bytesDownloaded: 0,
+    });
+    await new Promise((r) => setTimeout(r, 250));
+    const demoFiles = [
+      { roll: "Roll_01_Portra400", name: "0001.JPG", bytes: 4_200_000 },
+      { roll: "Roll_01_Portra400", name: "0002.JPG", bytes: 8_500_000 },
+      { roll: "Roll_02_FujiJapan400", name: "0001.JPG", bytes: 12_900_000 },
+    ];
+    for (let i = 0; i < demoFiles.length; i++) {
+      onBrowserProgress?.({
+        phase: "downloading",
+        currentRoll: demoFiles[i].roll,
+        fileName: demoFiles[i].name,
+        completedFiles: i,
+        totalFiles: demoFiles.length,
+        bytesDownloaded: demoFiles[i].bytes,
+      });
+      await new Promise((r) => setTimeout(r, 180));
+    }
+    onBrowserProgress?.({
+      phase: "downloading",
+      currentRoll: "Roll_02_FujiJapan400",
+      fileName: "0001.JPG",
+      completedFiles: demoFiles.length,
+      totalFiles: demoFiles.length,
+      bytesDownloaded: 12_900_000,
+    });
+    return ["__BROWSER_DEMO_FOLDERS__"];
+  }
+
+  return invoke<string[]>("import_from_gdrive_url", {
+    url,
+    customDestDir: customDestDir?.trim() || null,
+  });
+}
+
+export async function cancelGDriveImportCommand(): Promise<void> {
+  if (!isTauri()) {
+    return;
+  }
+  await invoke("cancel_gdrive_import");
 }

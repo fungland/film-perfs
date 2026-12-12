@@ -717,6 +717,38 @@ pub fn take_opened_paths(state: tauri::State<'_, OpenedPathsState>) -> Vec<Strin
     state.take_all()
 }
 
+#[tauri::command]
+pub fn get_default_gdrive_import_dir(app: AppHandle) -> Result<String, String> {
+    crate::gdrive::default_gdrive_import_dir(&app)
+        .map(|p| p.to_string_lossy().to_string())
+}
+
+#[tauri::command]
+pub async fn import_from_gdrive_url(
+    app: AppHandle,
+    state: tauri::State<'_, crate::gdrive::GDriveImportState>,
+    url: String,
+    custom_dest_dir: Option<String>,
+) -> Result<Vec<String>, String> {
+    crate::gdrive::run_gdrive_import(
+        &app,
+        &state.cancel_flag,
+        &url,
+        custom_dest_dir.as_deref(),
+    )
+    .await
+}
+
+#[tauri::command]
+pub fn cancel_gdrive_import(
+    state: tauri::State<'_, crate::gdrive::GDriveImportState>,
+) -> Result<(), String> {
+    state
+        .cancel_flag
+        .store(true, std::sync::atomic::Ordering::SeqCst);
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

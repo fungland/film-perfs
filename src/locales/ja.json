@@ -1,6 +1,8 @@
 {
   "header": {
     "addRollTooltip": "ロールフォルダを追加",
+    "addRollFolderOption": "ロールフォルダを追加…",
+    "addRollGDriveOption": "Google Drive リンクから読み込む…",
     "addPhotosTooltip": "単体写真を読み込む",
     "newSessionTooltip": "作業画面をクリア",
     "loadingRolls": "読み込み中…",
@@ -18,7 +20,8 @@
   "dropzone": {
     "title": "フィルムロールをドロップ",
     "importFolders": "フォルダ",
-    "importPhotos": "写真"
+    "importPhotos": "写真",
+    "importGDrive": "Google Drive"
   },
   "tabs": {
     "ariaLabel": "フィルムロール",
@@ -159,7 +162,10 @@
       "languageDesc": "UI表示言語を切り替えます（書き出されるEXIFタグは標準ASCII英語を維持）。",
       "behaviorTitle": "動作",
       "revealAfterExportLabel": "書き出し完了後にFinderで出力先を表示",
-      "revealAfterExportDesc": "一括書き出しが完了した際、自動的に出力先フォルダを開きます。"
+      "revealAfterExportDesc": "一括書き出しが完了した際、自動的に出力先フォルダを開きます。",
+      "gdriveImportDirLabel": "Google Drive 読み込み保存先",
+      "gdriveImportDirDesc": "共有リンクからダウンロードしたフィルムロールフォルダの保存先です。",
+      "resetDefaultDir": "リセット"
     },
     "export": {
       "destinationTitle": "デフォルト出力先フォルダ",
@@ -241,5 +247,27 @@
     "cancel": "キャンセル",
     "exportAnyway": "そのまま書き出す",
     "autoStaggerAndExport": "自動でずらして書き出す"
+  },
+  "gdriveModal": {
+    "title": "Google Drive リンクから読み込む",
+    "closeAria": "Google Drive 読み込みを閉じる",
+    "urlLabel": "共有フォルダのリンク",
+    "urlPlaceholder": "https://drive.google.com/drive/folders/…",
+    "pasteButton": "貼り付け",
+    "publicLinkNotice": "フォルダの共有設定が「リンクを知っている全員（閲覧者）」になっている必要があります。サブフォルダも自動でロール別に読み込まれます。",
+    "destinationLabel": "保存先",
+    "startImport": "ダウンロードして読み込む",
+    "cancel": "キャンセル",
+    "cancelling": "キャンセル中…",
+    "scanningStatus": "フォルダを確認中: {{roll}}",
+    "downloadingStatus": "{{roll}} · {{file}}",
+    "filesProgress": "{{completed}} / {{total}} 枚",
+    "errorInvalidUrl": "有効な Google Drive フォルダリンク（drive.google.com/drive/folders/…）を入力してください。",
+    "errorSingleFile": "単一ファイルではなく、Google Drive フォルダのリンクを入力してください。",
+    "errorPermissionDenied": "このフォルダは非公開またはログインが必要です。共有設定を「リンクを知っている全員」に変更してください。",
+    "errorNotFound": "Google Drive フォルダが見つかりません。リンクが正しいか確認してください。",
+    "errorNoImages": "対応するスキャン画像（.jpg, .tif, .png, .webp, .dng）が見つかりませんでした。",
+    "errorCancelled": "Google Drive からのダウンロードをキャンセルしました。",
+    "errorGeneric": "Google Drive からの読み込みに失敗しました。"
   }
 }

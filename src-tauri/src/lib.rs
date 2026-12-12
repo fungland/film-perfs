@@ -1,6 +1,7 @@
 pub mod catalog;
 pub mod commands;
 pub mod exif_ops;
+pub mod gdrive;
 pub mod models;
 pub mod presets;
 pub mod thumbnail;
@@ -12,6 +13,7 @@ use tauri::{Emitter, Manager};
 pub fn run() {
     let app = tauri::Builder::default()
         .manage(commands::OpenedPathsState::default())
+        .manage(gdrive::GDriveImportState::default())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_os::init())
@@ -57,6 +59,9 @@ pub fn run() {
             commands::open_external_url,
             commands::get_diagnostic_info,
             commands::take_opened_paths,
+            commands::get_default_gdrive_import_dir,
+            commands::import_from_gdrive_url,
+            commands::cancel_gdrive_import,
         ])
         .build(tauri::generate_context!())
         .expect("error while building Perfs application");

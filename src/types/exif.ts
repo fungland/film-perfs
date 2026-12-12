@@ -266,6 +266,43 @@ export interface AppPreferences {
   defaultNote: string;
   autoSyncCatalogOnLaunch: boolean;
   autoCheckUpdates: boolean;
+  gdriveImportDir: string;
+}
+
+export interface GDriveDownloadProgress {
+  phase: "scanning" | "downloading" | string;
+  currentRoll: string;
+  fileName: string;
+  completedFiles: number;
+  totalFiles: number;
+  bytesDownloaded: number;
+}
+
+export function isValidGDriveFolderInput(raw: string): {
+  valid: boolean;
+  reason?: "empty" | "single_file" | "invalid";
+} {
+  const trimmed = raw.trim();
+  if (!trimmed) return { valid: false, reason: "empty" };
+  if (
+    trimmed.includes("/file/d/") ||
+    trimmed.includes("/document/d/") ||
+    trimmed.includes("/spreadsheets/d/")
+  ) {
+    return { valid: false, reason: "single_file" };
+  }
+  if (
+    /\/drive\/(?:u\/\d+\/)?(?:mobile\/)?folders\/[A-Za-z0-9_-]{10,}/i.test(
+      trimmed
+    ) ||
+    /(?:embeddedfolderview|folderview|open)\?[^#\s]*\bid=[A-Za-z0-9_-]{10,}/i.test(
+      trimmed
+    ) ||
+    /^[A-Za-z0-9_-]{10,128}$/.test(trimmed)
+  ) {
+    return { valid: true };
+  }
+  return { valid: false, reason: "invalid" };
 }
 
 export type AppUpdaterPhase =
@@ -294,6 +331,7 @@ export const DEFAULT_APP_PREFERENCES: AppPreferences = {
   defaultNote: "",
   autoSyncCatalogOnLaunch: true,
   autoCheckUpdates: true,
+  gdriveImportDir: "",
 };
 
 export function loadAppPreferences(): AppPreferences {
@@ -335,6 +373,10 @@ export function loadAppPreferences(): AppPreferences {
         typeof parsed.autoCheckUpdates === "boolean"
           ? parsed.autoCheckUpdates
           : true,
+      gdriveImportDir:
+        typeof parsed.gdriveImportDir === "string"
+          ? parsed.gdriveImportDir
+          : "",
     };
   } catch {
     return { ...DEFAULT_APP_PREFERENCES };

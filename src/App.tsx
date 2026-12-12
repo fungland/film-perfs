@@ -10,6 +10,7 @@ import {
 } from "./components/DuplicateTimestampModal";
 import { EmptyDropzone } from "./components/EmptyDropzone";
 import { FileTable } from "./components/FileTable";
+import { GDriveImportModal } from "./components/GDriveImportModal";
 import { PresetModal } from "./components/PresetModal";
 import { ReportIssueModal } from "./components/ReportIssueModal";
 import { SettingsModal } from "./components/SettingsModal";
@@ -21,6 +22,7 @@ import {
   exportRollsCommand,
   getAppMetadataCommand,
   getCustomGearCommand,
+  getDefaultGDriveImportDirCommand,
   importPathsIntoRollsCommand,
   listPresetsCommand,
   loadGearCatalogCommand,
@@ -29,6 +31,7 @@ import {
   openExternalUrlCommand,
   persistOutputDir,
   pickBaseOutputFolder,
+  pickGDriveImportFolder,
   pickLoosePhotos,
   pickRollFolders,
   revealInFinderCommand,
@@ -114,7 +117,10 @@ export const App: React.FC = () => {
   // Presets, Offline-First Gear Catalog, Custom Gear & Persisted Output Directory
   const [presets, setPresets] = useState<ExifPreset[]>([]);
   const [isPresetModalOpen, setIsPresetModalOpen] = useState<boolean>(false);
+  const [isGDriveModalOpen, setIsGDriveModalOpen] = useState<boolean>(false);
   const [baseOutputDir, setBaseOutputDir] = useState<string>("");
+  const [defaultGDriveImportDir, setDefaultGDriveImportDir] =
+    useState<string>("~/Pictures/Perfs Imports");
   const [gearCatalog, setGearCatalog] = useState<GearCatalog>(() =>
     getBundledDefaultCatalog()
   );
@@ -334,6 +340,11 @@ export const App: React.FC = () => {
     loadInitialOutputDir()
       .then((dir) => {
         if (dir) setBaseOutputDir(dir);
+      })
+      .catch(() => { });
+    getDefaultGDriveImportDirCommand()
+      .then((dir) => {
+        if (dir) setDefaultGDriveImportDir(dir);
       })
       .catch(() => { });
     void refreshCustomGear();
@@ -839,6 +850,15 @@ export const App: React.FC = () => {
     }
   };
 
+  const handleChooseGDriveImportDir = async () => {
+    const picked = await pickGDriveImportFolder(
+      preferences.gdriveImportDir || defaultGDriveImportDir
+    );
+    if (picked) {
+      handleUpdatePreferences({ gdriveImportDir: picked });
+    }
+  };
+
   const handleFrameClick = useCallback(
     (
       framePath: string,
@@ -1069,6 +1089,7 @@ export const App: React.FC = () => {
       if (
         isSettingsOpen ||
         isPresetModalOpen ||
+        isGDriveModalOpen ||
         isReportModalOpen ||
         Boolean(pendingDuplicateExportRolls) ||
         Boolean(exportSummary)
@@ -1114,6 +1135,7 @@ export const App: React.FC = () => {
     activeRoll,
     exportSummary,
     handleClearFrameSelection,
+    isGDriveModalOpen,
     isPresetModalOpen,
     isReportModalOpen,
     isSettingsOpen,
@@ -1249,6 +1271,7 @@ export const App: React.FC = () => {
         onSelectRoll={setActiveRollId}
         onRemoveRoll={handleRemoveRollTab}
         onAddRollFolders={handleImportFolders}
+        onOpenGDriveImport={() => setIsGDriveModalOpen(true)}
       />
 
       {rolls.length === 0 ? (
@@ -1260,6 +1283,7 @@ export const App: React.FC = () => {
           onBrowserFilesDropped={handleBrowserFilesDropped}
           onImportFolders={handleImportFolders}
           onImportPhotos={handleImportLoosePhotos}
+          onImportGDrive={() => setIsGDriveModalOpen(true)}
         />
       ) : (
         activeRoll && activeRollTimestampResolution && (
@@ -1337,6 +1361,8 @@ export const App: React.FC = () => {
         onUpdatePreferences={handleUpdatePreferences}
         baseOutputDir={baseOutputDir}
         onChooseBaseOutputDir={handleChooseBaseOutputDir}
+        defaultGDriveImportDir={defaultGDriveImportDir}
+        onChooseGDriveImportDir={() => void handleChooseGDriveImportDir()}
         gearCatalog={gearCatalog}
         customGear={customGear}
         isCatalogSyncing={isCatalogSyncing}
@@ -1404,6 +1430,18 @@ export const App: React.FC = () => {
           setPendingDuplicateExportRolls(null);
           if (pending) {
             void executeRollsExport(pending);
+          }
+        }}
+      />
+
+      <GDriveImportModal
+        isOpen={isGDriveModalOpen}
+        importDir={preferences.gdriveImportDir || defaultGDriveImportDir}
+        onClose={() => setIsGDriveModalOpen(false)}
+        onImportComplete={(downloadedDirs) => {
+          setIsGDriveModalOpen(false);
+          if (downloadedDirs.length > 0) {
+            void ingestPaths(downloadedDirs);
           }
         }}
       />

@@ -1,6 +1,8 @@
 {
   "header": {
     "addRollTooltip": "Add Film Roll Folder(s)",
+    "addRollFolderOption": "Add Roll Folder(s)…",
+    "addRollGDriveOption": "Import from Google Drive Link…",
     "addPhotosTooltip": "Import Loose Photos",
     "newSessionTooltip": "Clear workspace",
     "loadingRolls": "Loading…",
@@ -18,7 +20,8 @@
   "dropzone": {
     "title": "Drop Film Roll Folders",
     "importFolders": "Folder",
-    "importPhotos": "Photos"
+    "importPhotos": "Photos",
+    "importGDrive": "Google Drive"
   },
   "tabs": {
     "ariaLabel": "Film Rolls",
@@ -159,7 +162,10 @@
       "languageDesc": "Interface language (written EXIF tags always stay standard ASCII).",
       "behaviorTitle": "Behavior",
       "revealAfterExportLabel": "Reveal exported folder in Finder after export",
-      "revealAfterExportDesc": "Automatically open the output directory when batch export finishes."
+      "revealAfterExportDesc": "Automatically open the output directory when batch export finishes.",
+      "gdriveImportDirLabel": "Google Drive Import Folder",
+      "gdriveImportDirDesc": "Local folder where shared Google Drive film roll downloads are saved.",
+      "resetDefaultDir": "Reset"
     },
     "export": {
       "destinationTitle": "Default Output Directory",
@@ -241,5 +247,27 @@
     "cancel": "Cancel",
     "exportAnyway": "Export Anyway",
     "autoStaggerAndExport": "Auto-Stagger & Export"
+  },
+  "gdriveModal": {
+    "title": "Import from Google Drive",
+    "closeAria": "Close Google Drive Importer",
+    "urlLabel": "Shared Folder Link",
+    "urlPlaceholder": "https://drive.google.com/drive/folders/…",
+    "pasteButton": "Paste",
+    "publicLinkNotice": "Folder sharing must be set to \"Anyone with the link can view\". Nested roll subfolders are imported automatically.",
+    "destinationLabel": "Saving to",
+    "startImport": "Download & Import",
+    "cancel": "Cancel",
+    "cancelling": "Cancelling…",
+    "scanningStatus": "Scanning folder: {{roll}}",
+    "downloadingStatus": "{{roll}} · {{file}}",
+    "filesProgress": "{{completed}} / {{total}} files",
+    "errorInvalidUrl": "Please enter a valid Google Drive folder link (drive.google.com/drive/folders/…).",
+    "errorSingleFile": "Please paste a Google Drive folder link rather than a single file link.",
+    "errorPermissionDenied": "This folder is private or requires sign-in. Change its Google Drive sharing setting to \"Anyone with the link\".",
+    "errorNotFound": "Google Drive folder not found. Please check that the link is correct and still shared.",
+    "errorNoImages": "No supported film scan images (.jpg, .tif, .png, .webp, .dng) were found inside this folder.",
+    "errorCancelled": "Google Drive download cancelled.",
+    "errorGeneric": "Failed to import from Google Drive."
   }
 }

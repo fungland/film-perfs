@@ -39,6 +39,8 @@ When film rolls come back from a lab—scanned on a **Noritsu**, **Fujifilm Fron
 ### 1. Import & Auto-Group by Roll
 - Drag and drop lab scan folders directly into Perfs (or open via Finder **Open With → Perfs**).
 - Each subfolder automatically becomes its own **film roll tab** in a visual darkroom contact sheet (supporting **Light**, **Darkroom**, and **System** themes), with loose scan files also supported.
+- **Google Drive public link import (zero setup):** Click **Google Drive** on the start screen (or the `+` button in the Roll Tabs bar) and paste any public Google Drive folder link (**"Anyone with the link can view"**)—no API key or Google account login required.
+- **Automatic roll splitting & high-res streaming:** Recursively downloads nested lab-delivery subfolders (up to 3 levels deep) into separate **film roll tabs** locally (saved under `~/Pictures/Perfs Imports/`, configurable in **Settings → General**) and streams high-resolution `.jpg` and `.tif` scans directly to disk with live progress tracking and cancellation.
 
 ### 2. Strictly Analog Gear & Film Catalog
 - **Offline-ready catalog:** Ships with **140 film cameras** (35mm, Half-Frame, 120 medium format, and Disposable cameras), **66 manual/analog lenses**, and **54 film stocks**—digital bodies are strictly filtered out.
@@ -89,12 +91,13 @@ Your film scans stay on your Mac—always.
 
 ### Transparent & Optional Network Activity
 
-Perfs works **100% offline** out of the box. The only two network requests in the entire application are optional, contain zero personal or photo data, and can both be disabled in **Settings (`⌘,`)** for a completely air-gapped workflow:
+Perfs works **100% offline** out of the box. The only network requests in the entire application are optional or strictly user-initiated, require no accounts or API keys, contain zero personal or telemetry data, and can be disabled or left unused in **Settings (`⌘,`)** for a completely air-gapped workflow:
 
 | Feature | Destination | What Is Sent / Checked | How to Disable |
 | :--- | :--- | :--- | :--- |
 | **Optional Gear Catalog Sync** | `query.wikidata.org` & `raw.githubusercontent.com/lensfun/lensfun` | Read-only public queries to fetch additional film cameras and lenses (no user or photo data). | **Settings → Catalog** → turn off auto-sync on launch |
 | **Optional Auto-Update Check** | `github.com/fungland/film-perfs/releases/latest/download/latest.json` | Checks the public release manifest for newer versions; downloads are verified via cryptographic `minisign` signature. | **Settings → About** → turn off automatic background updates |
+| **Google Drive Public Link Import (On-Demand)** | `drive.google.com` & `drive.usercontent.google.com` | Read-only fetch of public shared folders and scan files only when you paste a link (no API key, no Google sign-in). | Never runs automatically; only triggered when you import a link |
 
 ---
 

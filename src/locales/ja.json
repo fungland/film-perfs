@@ -108,6 +108,10 @@
   "exportBar": {
     "chooseFolder": "出力先を選択…",
     "changeFolderTooltip": "出力先: {{path}}",
+    "applePhotosToggle": "Apple 写真",
+    "applePhotosToggleTooltip": "書き出し後にロール名のアルバムを作成して Apple 写真へ自動読み込み",
+    "exportingProgress": "書き出し中 {{completed}}/{{total}}…",
+    "importingToApplePhotos": "Apple 写真へ読み込み中…",
     "exportSingle": "ロールを書き出し",
     "exportAll": "一括書き出し（{{count}} ロール）"
   },
@@ -133,6 +137,8 @@
     "failedFrames_other": "{{count}} 枚の書き出し失敗",
     "openedInFinder": "Finder で表示しました。",
     "showInFinder": "Finderで表示",
+    "applePhotosImported_one": "Apple 写真へ読み込み完了（{{count}} アルバム · {{photos}} 枚）",
+    "applePhotosImported_other": "Apple 写真へ読み込み完了（{{count}} アルバム · {{photos}} 枚）",
     "doneAndReset": "完了して次へ",
     "closeTooltip": "閉じる"
   },
@@ -163,6 +169,8 @@
       "behaviorTitle": "動作",
       "revealAfterExportLabel": "書き出し完了後にFinderで出力先を表示",
       "revealAfterExportDesc": "一括書き出しが完了した際、自動的に出力先フォルダを開きます。",
+      "importApplePhotosLabel": "書き出し後に Apple 写真のアルバムへ自動読み込み",
+      "importApplePhotosDesc": "フィルムロールごとに同名のアルバムを Apple 写真に作成し、書き出した画像を自動で読み込みます。",
       "gdriveImportDirLabel": "Google Drive 読み込み保存先",
       "gdriveImportDirDesc": "共有リンクからダウンロードしたフィルムロールフォルダの保存先です。",
       "resetDefaultDir": "リセット"
@@ -269,5 +277,10 @@
     "errorNoImages": "対応するスキャン画像（.jpg, .tif, .png, .webp, .dng）が見つかりませんでした。",
     "errorCancelled": "Google Drive からのダウンロードをキャンセルしました。",
     "errorGeneric": "Google Drive からの読み込みに失敗しました。"
+  },
+  "applePhotos": {
+    "permissionDeniedTitle": "Apple 写真へのオートメーション権限が必要です",
+    "permissionDeniedHint": "画像はローカルフォルダへ正常に書き出されましたが、macOS により Apple 写真の自動操作がブロックされました。「システム設定 → プライバシーとセキュリティ → オートメーション → 写真」で Perfs を許可してから再度お試しください。",
+    "importFailedTitle": "Apple 写真へ読み込めませんでした"
   }
 }

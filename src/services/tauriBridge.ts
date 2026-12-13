@@ -3,9 +3,11 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { open, save } from "@tauri-apps/plugin-dialog";
+import { platform } from "@tauri-apps/plugin-os";
 import {
   type AddCustomGearInput,
   type AppMetadata,
+  type ApplePhotosImportResult,
   type AppSettings,
   type BatchProgressEvent,
   type CatalogCamera,
@@ -18,6 +20,7 @@ import {
   type CustomGearStore,
   type DiagnosticInfo,
   type ExifPreset,
+  type ExportedRollFiles,
   type ExportPreferences,
   extractLensOpticsFromModel,
   type GDriveDownloadProgress,
@@ -103,6 +106,17 @@ function overlayBrowserCustomGear(base: GearCatalog): GearCatalog {
 }
 
 export const runningInTauri = (): boolean => isTauri();
+
+export function isMacOSPlatform(): boolean {
+  try {
+    if (isTauri()) {
+      return platform() === "macos";
+    }
+    return /Mac/i.test(navigator.platform || navigator.userAgent);
+  } catch {
+    return false;
+  }
+}
 
 function svgFilmFrameThumb(
   c1: string,
@@ -711,23 +725,34 @@ export async function exportRollsCommand(
     const totalFrames = rolls.reduce((acc, r) => acc + r.framePaths.length, 0);
     let completed = 0;
     const rollSubfolders: string[] = [];
+    const exportedRolls: ExportedRollFiles[] = [];
+    const baseClean = baseOutputDir.replace(/\/$/, "");
 
     for (const r of rolls) {
+      const rollOutDir = createSubfolders
+        ? `${baseClean}/${r.folderName}`
+        : baseClean;
       if (createSubfolders) {
-        rollSubfolders.push(
-          `${baseOutputDir.replace(/\/$/, "")}/${r.folderName}`
-        );
+        rollSubfolders.push(rollOutDir);
       }
+      const exportedPaths: string[] = [];
       for (const fp of r.framePaths) {
         await new Promise((res) => setTimeout(res, 35));
         completed++;
+        const fileName = fp.split("/").pop() ?? fp;
+        exportedPaths.push(`${rollOutDir}/${fileName}`);
         onBrowserProgress?.({
           phase: "exporting",
           completed,
           total: totalFrames,
-          currentFile: fp.split("/").pop() ?? fp,
+          currentFile: fileName,
         });
       }
+      exportedRolls.push({
+        rollId: r.rollId,
+        rollName: r.folderName,
+        exportedPaths,
+      });
     }
 
     return {
@@ -737,6 +762,7 @@ export async function exportRollsCommand(
       failedFrames: 0,
       outputDir: baseOutputDir,
       rollSubfolders,
+      exportedRolls,
       failures: [],
     };
   }
@@ -940,4 +966,21 @@ export async function cancelGDriveImportCommand(): Promise<void> {
     return;
   }
   await invoke("cancel_gdrive_import");
+}
+
+export async function importRollToApplePhotosCommand(
+  albumName: string,
+  filePaths: string[]
+): Promise<ApplePhotosImportResult> {
+  if (!isTauri()) {
+    await new Promise((r) => setTimeout(r, 250));
+    return {
+      albumName,
+      importedCount: filePaths.length,
+    };
+  }
+  return invoke<ApplePhotosImportResult>("import_roll_to_apple_photos", {
+    albumName,
+    filePaths,
+  });
 }

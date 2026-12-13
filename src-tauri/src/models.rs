@@ -199,6 +199,14 @@ pub struct BatchFileFailure {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct ExportedRollFiles {
+    pub roll_id: String,
+    pub roll_name: String,
+    pub exported_paths: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct RollExportSummary {
     pub rolls_processed: usize,
     pub total_frames: usize,
@@ -206,6 +214,7 @@ pub struct RollExportSummary {
     pub failed_frames: usize,
     pub output_dir: String,
     pub roll_subfolders: Vec<String>,
+    pub exported_rolls: Vec<ExportedRollFiles>,
     pub failures: Vec<BatchFileFailure>,
 }
 

@@ -24,6 +24,8 @@ import {
   getCustomGearCommand,
   getDefaultGDriveImportDirCommand,
   importPathsIntoRollsCommand,
+  importRollToApplePhotosCommand,
+  isMacOSPlatform,
   listPresetsCommand,
   loadGearCatalogCommand,
   loadInitialOutputDir,
@@ -93,6 +95,7 @@ interface PersistedRelaunchSession {
 export const App: React.FC = () => {
   const { t } = useTranslation();
   const isNative = runningInTauri();
+  const isMacOS = useMemo(() => isMacOSPlatform(), []);
 
   const [preferences, setPreferences] = useState<AppPreferences>(() =>
     loadAppPreferences()
@@ -136,6 +139,9 @@ export const App: React.FC = () => {
   // Async Execution, Completion Modal & Toast State
   const [isBusy, setIsBusy] = useState<boolean>(false);
   const [progress, setProgress] = useState<BatchProgressEvent | null>(null);
+  const [applePhotosStatus, setApplePhotosStatus] = useState<string | null>(
+    null
+  );
   const [exportSummary, setExportSummary] = useState<RollExportSummary | null>(
     null
   );
@@ -1203,6 +1209,7 @@ export const App: React.FC = () => {
 
     setIsBusy(true);
     setErrorMessage(null);
+    setApplePhotosStatus(null);
     try {
       const summary = await exportRollsCommand(
         targetDir,
@@ -1214,6 +1221,59 @@ export const App: React.FC = () => {
         },
         (evt) => setProgress(evt)
       );
+
+      if (
+        isMacOS &&
+        preferences.importToApplePhotosAfterExport &&
+        summary.succeededFrames > 0
+      ) {
+        const albumTitleByRollId = new Map<string, string>();
+        for (const r of targetRolls) {
+          const title = r.isLoose
+            ? t("tabs.looseRollDisplayName", { index: r.looseIndex ?? 1 })
+            : r.folderName;
+          albumTitleByRollId.set(r.id, title);
+        }
+
+        const importedAlbums: string[] = [];
+        let importedCount = 0;
+        let permissionDenied = false;
+        let photosError: string | null = null;
+
+        for (const rollFiles of summary.exportedRolls ?? []) {
+          if (rollFiles.exportedPaths.length === 0) continue;
+          const albumName =
+            albumTitleByRollId.get(rollFiles.rollId) ?? rollFiles.rollName;
+          setApplePhotosStatus(t("exportBar.importingToApplePhotos"));
+          try {
+            const res = await importRollToApplePhotosCommand(
+              albumName,
+              rollFiles.exportedPaths
+            );
+            if (res.importedCount > 0) {
+              importedAlbums.push(res.albumName);
+              importedCount += res.importedCount;
+            }
+          } catch (photosErr) {
+            const msg = String(photosErr);
+            if (msg.includes("APPLE_PHOTOS_PERMISSION_DENIED")) {
+              permissionDenied = true;
+            } else {
+              photosError = msg.replace(/^APPLE_PHOTOS_IMPORT_FAILED:\s*/, "");
+            }
+            break;
+          }
+        }
+
+        summary.applePhotos = {
+          attempted: true,
+          importedAlbums,
+          importedCount,
+          permissionDenied,
+          errorMessage: photosError,
+        };
+      }
+
       setExportSummary(summary);
       if (preferences.revealInFinderAfterExport) {
         await revealInFinderCommand(summary.outputDir).catch(() => { });
@@ -1223,6 +1283,7 @@ export const App: React.FC = () => {
     } finally {
       setIsBusy(false);
       setProgress(null);
+      setApplePhotosStatus(null);
     }
   };
 
@@ -1337,6 +1398,23 @@ export const App: React.FC = () => {
               baseOutputDir={baseOutputDir}
               totalRollsCount={rolls.length}
               isBusy={isBusy}
+              isMacOS={isMacOS}
+              importToApplePhotos={preferences.importToApplePhotosAfterExport}
+              busyStatusLabel={
+                applePhotosStatus ??
+                (progress?.phase === "exporting" && progress.total > 0
+                  ? t("exportBar.exportingProgress", {
+                      completed: progress.completed,
+                      total: progress.total,
+                    })
+                  : null)
+              }
+              onToggleImportToApplePhotos={() =>
+                handleUpdatePreferences({
+                  importToApplePhotosAfterExport:
+                    !preferences.importToApplePhotosAfterExport,
+                })
+              }
               onChooseBaseOutputDir={handleChooseBaseOutputDir}
               onPrimaryExport={() => void runRollsExport(rolls)}
             />
@@ -1357,6 +1435,7 @@ export const App: React.FC = () => {
       <SettingsModal
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
+        isMacOS={isMacOS}
         preferences={preferences}
         onUpdatePreferences={handleUpdatePreferences}
         baseOutputDir={baseOutputDir}

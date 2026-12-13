@@ -11,8 +11,8 @@ use crate::exif_ops::{
 };
 use crate::models::{
     AppMetadata, AppSettings, BatchFileFailure, BatchProgressEvent, DiagnosticCatalogStats,
-    DiagnosticInfo, ExifPreset, ExportPreferences, ImageItem, ImportedRollGroup, RollExifConfig,
-    RollExportInput, RollExportSummary,
+    DiagnosticInfo, ExifPreset, ExportPreferences, ExportedRollFiles, ImageItem, ImportedRollGroup,
+    RollExifConfig, RollExportInput, RollExportSummary,
 };
 use crate::presets::{
     delete_preset_from_dir, load_presets_from_dir, load_settings_from_dir, save_preset_to_dir,
@@ -188,6 +188,7 @@ pub async fn import_paths_into_rolls(
 }
 
 struct FrameExportJob {
+    roll_index: usize,
     roll_name: String,
     roll_output_dir: PathBuf,
     dest_file_prefix: Option<String>,
@@ -229,7 +230,16 @@ pub async fn export_rolls(
         let mut used_subfolder_names: HashSet<String> = HashSet::new();
         let multi_roll_flat = !prefs.create_roll_subfolders && rolls.len() > 1;
 
-        for roll in &rolls {
+        let mut exported_rolls: Vec<ExportedRollFiles> = rolls
+            .iter()
+            .map(|r| ExportedRollFiles {
+                roll_id: r.roll_id.clone(),
+                roll_name: r.folder_name.clone(),
+                exported_paths: Vec::new(),
+            })
+            .collect();
+
+        for (roll_index, roll) in rolls.iter().enumerate() {
             let base_sub = sanitize_roll_subfolder_name(&roll.folder_name);
             let mut sub_name = base_sub.clone();
             let mut suffix = 2usize;
@@ -277,6 +287,7 @@ pub async fn export_rolls(
                     roll.frame_timestamps.get(&raw_path).map(String::as_str),
                 );
                 jobs.push(FrameExportJob {
+                    roll_index,
                     roll_name: roll.folder_name.clone(),
                     roll_output_dir: roll_out_dir.clone(),
                     dest_file_prefix: file_prefix.clone(),
@@ -290,7 +301,7 @@ pub async fn export_rolls(
         let total = jobs.len();
         let completed = AtomicUsize::new(0);
 
-        let results: Vec<Result<(), BatchFileFailure>> = jobs
+        let results: Vec<Result<(usize, String), BatchFileFailure>> = jobs
             .par_iter()
             .map(|job| {
                 let file_name = job
@@ -308,7 +319,7 @@ pub async fn export_rolls(
                     &job.config,
                     &prefs,
                 )
-                .map(|_| ())
+                .map(|dest_path| (job.roll_index, dest_path.to_string_lossy().to_string()))
                 .map_err(|reason| BatchFileFailure {
                     roll_name: job.roll_name.clone(),
                     path: job.source_path.to_string_lossy().to_string(),
@@ -335,7 +346,12 @@ pub async fn export_rolls(
         let mut failures = Vec::new();
         for r in results {
             match r {
-                Ok(()) => succeeded_frames += 1,
+                Ok((roll_idx, dest_path)) => {
+                    succeeded_frames += 1;
+                    if let Some(roll_files) = exported_rolls.get_mut(roll_idx) {
+                        roll_files.exported_paths.push(dest_path);
+                    }
+                }
                 Err(f) => failures.push(f),
             }
         }
@@ -347,6 +363,7 @@ pub async fn export_rolls(
             failed_frames: failures.len(),
             output_dir: base_output_dir,
             roll_subfolders,
+            exported_rolls,
             failures,
         })
     })
@@ -747,6 +764,18 @@ pub fn cancel_gdrive_import(
         .cancel_flag
         .store(true, std::sync::atomic::Ordering::SeqCst);
     Ok(())
+}
+
+#[tauri::command]
+pub async fn import_roll_to_apple_photos(
+    album_name: String,
+    file_paths: Vec<String>,
+) -> Result<crate::apple_photos::ApplePhotosImportResult, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        crate::apple_photos::import_roll_to_apple_photos_blocking(album_name, file_paths)
+    })
+    .await
+    .map_err(|e| format!("Task join error while importing to Apple Photos: {e}"))?
 }
 
 #[cfg(test)]

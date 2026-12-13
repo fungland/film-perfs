@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   FolderOpen,
+  Images,
   RotateCcw,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -84,6 +85,68 @@ export const CompletionModal: React.FC<CompletionModalProps> = ({
                   </li>
                 ))}
               </ul>
+            </div>
+          )}
+
+          {summary.applePhotos?.attempted && (
+            <div className="space-y-2">
+              {summary.applePhotos.importedAlbums.length > 0 && (
+                <div
+                  data-testid="apple-photos-success-badge"
+                  className="rounded-lg border border-emerald-500/35 bg-emerald-50/75 dark:bg-emerald-950/30 p-3 space-y-2"
+                >
+                  <div className="flex items-center gap-2 font-semibold text-emerald-800 dark:text-emerald-300">
+                    <Images className="w-4 h-4 shrink-0" />
+                    <span>
+                      {t("completionModal.applePhotosImported", {
+                        count: summary.applePhotos.importedAlbums.length,
+                        photos: summary.applePhotos.importedCount,
+                      })}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {summary.applePhotos.importedAlbums.map((album) => (
+                      <span
+                        key={album}
+                        className="inline-flex items-center px-2 py-0.5 rounded-md text-[0.6875rem] font-medium bg-white/85 dark:bg-zinc-900/80 border border-emerald-500/30 text-emerald-900 dark:text-emerald-200"
+                      >
+                        {album}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {summary.applePhotos.permissionDenied && (
+                <div
+                  data-testid="apple-photos-permission-warning"
+                  className="rounded-lg border border-amber-400/60 dark:border-amber-700/70 bg-amber-50 dark:bg-amber-950/40 p-3 space-y-1 text-amber-900 dark:text-amber-200"
+                >
+                  <div className="font-semibold flex items-center gap-1.5">
+                    <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+                    <span>{t("applePhotos.permissionDeniedTitle")}</span>
+                  </div>
+                  <p className="text-[0.6875rem] leading-relaxed text-amber-800 dark:text-amber-300">
+                    {t("applePhotos.permissionDeniedHint")}
+                  </p>
+                </div>
+              )}
+
+              {summary.applePhotos.errorMessage &&
+                !summary.applePhotos.permissionDenied && (
+                  <div
+                    data-testid="apple-photos-error-warning"
+                    className="rounded-lg border border-amber-400/60 dark:border-amber-700/70 bg-amber-50 dark:bg-amber-950/40 p-3 space-y-1 text-amber-900 dark:text-amber-200"
+                  >
+                    <div className="font-semibold flex items-center gap-1.5">
+                      <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+                      <span>{t("applePhotos.importFailedTitle")}</span>
+                    </div>
+                    <p className="text-[0.6875rem] break-words text-amber-800 dark:text-amber-300">
+                      {summary.applePhotos.errorMessage}
+                    </p>
+                  </div>
+                )}
             </div>
           )}
 

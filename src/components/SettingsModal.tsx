@@ -52,6 +52,7 @@ interface SettingsModalProps {
   isOpen: boolean;
   initialTab?: SettingsTabId;
   onClose: () => void;
+  isMacOS: boolean;
   preferences: AppPreferences;
   onUpdatePreferences: (patch: Partial<AppPreferences>) => void;
   baseOutputDir: string;
@@ -122,6 +123,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   isOpen,
   initialTab = "general",
   onClose,
+  isMacOS,
   preferences,
   onUpdatePreferences,
   baseOutputDir,
@@ -512,6 +514,29 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         }
                       />
                     </div>
+
+                    {isMacOS && (
+                      <div className="p-3.5 flex items-center justify-between gap-4">
+                        <div className="min-w-0">
+                          <div className="font-medium text-[#2C2218] dark:text-zinc-100">
+                            {t("settings.general.importApplePhotosLabel")}
+                          </div>
+                          <p className="text-[0.6875rem] text-[#6E563D] dark:text-zinc-400 mt-0.5">
+                            {t("settings.general.importApplePhotosDesc")}
+                          </p>
+                        </div>
+                        <SwitchToggle
+                          checked={preferences.importToApplePhotosAfterExport}
+                          ariaLabel={t("settings.general.importApplePhotosLabel")}
+                          testId="toggle-import-apple-photos"
+                          onChange={(next) =>
+                            onUpdatePreferences({
+                              importToApplePhotosAfterExport: next,
+                            })
+                          }
+                        />
+                      </div>
+                    )}
 
                     <div className="p-3.5 flex items-center justify-between gap-3">
                       <div className="min-w-0 flex-1">

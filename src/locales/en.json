@@ -108,6 +108,10 @@
   "exportBar": {
     "chooseFolder": "Choose Export Folder…",
     "changeFolderTooltip": "Output folder: {{path}}",
+    "applePhotosToggle": "Apple Photos",
+    "applePhotosToggleTooltip": "Automatically create an album and import exported photos into Apple Photos",
+    "exportingProgress": "Exporting {{completed}}/{{total}}…",
+    "importingToApplePhotos": "Importing into Apple Photos…",
     "exportSingle": "Export Roll",
     "exportAll": "Export All ({{count}} Rolls)"
   },
@@ -133,6 +137,8 @@
     "failedFrames_other": "{{count}} photos failed",
     "openedInFinder": "Opened in Finder.",
     "showInFinder": "Show in Finder",
+    "applePhotosImported_one": "Imported {{photos}} photos into Apple Photos ({{count}} album)",
+    "applePhotosImported_other": "Imported {{photos}} photos into Apple Photos ({{count}} albums)",
     "doneAndReset": "Done & Next Batch",
     "closeTooltip": "Close"
   },
@@ -163,6 +169,8 @@
       "behaviorTitle": "Behavior",
       "revealAfterExportLabel": "Reveal exported folder in Finder after export",
       "revealAfterExportDesc": "Automatically open the output directory when batch export finishes.",
+      "importApplePhotosLabel": "Import to Apple Photos album after export",
+      "importApplePhotosDesc": "Automatically create an album for each film roll and import exported photos into Apple Photos.",
       "gdriveImportDirLabel": "Google Drive Import Folder",
       "gdriveImportDirDesc": "Local folder where shared Google Drive film roll downloads are saved.",
       "resetDefaultDir": "Reset"
@@ -269,5 +277,10 @@
     "errorNoImages": "No supported film scan images (.jpg, .tif, .png, .webp, .dng) were found inside this folder.",
     "errorCancelled": "Google Drive download cancelled.",
     "errorGeneric": "Failed to import from Google Drive."
+  },
+  "applePhotos": {
+    "permissionDeniedTitle": "Apple Photos permission required",
+    "permissionDeniedHint": "Your files were exported safely, but macOS blocked Apple Photos automation. Enable Perfs in System Settings → Privacy & Security → Automation → Photos, then try again.",
+    "importFailedTitle": "Could not import into Apple Photos"
   }
 }

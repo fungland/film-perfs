@@ -108,6 +108,10 @@
   "exportBar": {
     "chooseFolder": "揀選輸出資料夾…",
     "changeFolderTooltip": "輸出路徑：{{path}}",
+    "applePhotosToggle": "Apple Photos 相簿",
+    "applePhotosToggleTooltip": "匯出後自動建立以菲林筒命名嘅相簿並匯入 Apple Photos",
+    "exportingProgress": "匯出緊 {{completed}}/{{total}}…",
+    "importingToApplePhotos": "正在匯入 Apple Photos…",
     "exportSingle": "匯出菲林筒",
     "exportAll": "匯出全部（{{count}} 筒菲林）"
   },
@@ -133,6 +137,8 @@
     "failedFrames_other": "{{count}} 張相片失敗",
     "openedInFinder": "已喺 Finder 顯示。",
     "showInFinder": "喺 Finder 顯示",
+    "applePhotosImported_one": "已匯入 Apple Photos 相簿（{{count}} 個相簿 · {{photos}} 張相片）",
+    "applePhotosImported_other": "已匯入 Apple Photos 相簿（{{count}} 個相簿 · {{photos}} 張相片）",
     "doneAndReset": "完成並開始下一批",
     "closeTooltip": "關閉"
   },
@@ -163,6 +169,8 @@
       "behaviorTitle": "匯出行為",
       "revealAfterExportLabel": "匯出完成後自動喺 Finder 顯示輸出資料夾",
       "revealAfterExportDesc": "批次匯出菲林掃描相片完成時自動打開輸出目錄。",
+      "importApplePhotosLabel": "匯出後自動建立相簿並匯入 Apple Photos",
+      "importApplePhotosDesc": "為每筒菲林自動喺 Apple Photos 建立同名相簿，並匯入已寫入 EXIF 嘅相片。",
       "gdriveImportDirLabel": "Google Drive 匯入儲存位置",
       "gdriveImportDirDesc": "儲存從公開 Google Drive 連結下載嘅菲林筒資料夾及掃描相片。",
       "resetDefaultDir": "重設預設"
@@ -269,5 +277,10 @@
     "errorNoImages": "呢個資料夾入面搵唔到支援嘅菲林掃描相片（.jpg、.tif、.png、.webp、.dng）。",
     "errorCancelled": "已取消從 Google Drive 下載。",
     "errorGeneric": "從 Google Drive 匯入失敗。"
+  },
+  "applePhotos": {
+    "permissionDeniedTitle": "需要 Apple Photos 自動化權限",
+    "permissionDeniedHint": "相片已安全匯出至本機資料夾，但 macOS 阻擋咗 Apple Photos 自動化連線。請前往「系統設定 → 私隱與保安 → 自動化 → 相片」允許 Perfs 存取，然後再試。",
+    "importFailedTitle": "無法匯入至 Apple Photos"
   }
 }

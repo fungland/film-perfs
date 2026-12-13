@@ -122,6 +122,25 @@ export interface BatchFileFailure {
   reason: string;
 }
 
+export interface ExportedRollFiles {
+  rollId: string;
+  rollName: string;
+  exportedPaths: string[];
+}
+
+export interface ApplePhotosImportResult {
+  albumName: string;
+  importedCount: number;
+}
+
+export interface ApplePhotosExportSummary {
+  attempted: boolean;
+  importedAlbums: string[];
+  importedCount: number;
+  permissionDenied: boolean;
+  errorMessage: string | null;
+}
+
 export interface RollExportSummary {
   rollsProcessed: number;
   totalFrames: number;
@@ -129,6 +148,8 @@ export interface RollExportSummary {
   failedFrames: number;
   outputDir: string;
   rollSubfolders: string[];
+  exportedRolls?: ExportedRollFiles[];
+  applePhotos?: ApplePhotosExportSummary;
   failures: BatchFileFailure[];
 }
 
@@ -260,6 +281,7 @@ export interface ExportPreferences {
 export interface AppPreferences {
   themeMode: ThemeMode;
   revealInFinderAfterExport: boolean;
+  importToApplePhotosAfterExport: boolean;
   createRollSubfolders: boolean;
   incrementStepSeconds: TimeIncrementStepSeconds;
   scannerExifMode: ScannerExifMode;
@@ -325,6 +347,7 @@ export const APP_PREFERENCES_STORAGE_KEY = "perfs_app_preferences_v1";
 export const DEFAULT_APP_PREFERENCES: AppPreferences = {
   themeMode: "dark",
   revealInFinderAfterExport: false,
+  importToApplePhotosAfterExport: false,
   createRollSubfolders: true,
   incrementStepSeconds: 60,
   scannerExifMode: "replace",
@@ -357,6 +380,9 @@ export function loadAppPreferences(): AppPreferences {
     return {
       themeMode: theme,
       revealInFinderAfterExport: Boolean(parsed.revealInFinderAfterExport),
+      importToApplePhotosAfterExport: Boolean(
+        parsed.importToApplePhotosAfterExport
+      ),
       createRollSubfolders:
         typeof parsed.createRollSubfolders === "boolean"
           ? parsed.createRollSubfolders

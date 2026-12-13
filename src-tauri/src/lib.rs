@@ -1,3 +1,4 @@
+pub mod apple_photos;
 pub mod catalog;
 pub mod commands;
 pub mod exif_ops;
@@ -62,6 +63,7 @@ pub fn run() {
             commands::get_default_gdrive_import_dir,
             commands::import_from_gdrive_url,
             commands::cancel_gdrive_import,
+            commands::import_roll_to_apple_photos,
         ])
         .build(tauri::generate_context!())
         .expect("error while building Perfs application");

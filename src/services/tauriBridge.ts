@@ -8,6 +8,7 @@ import {
   type AddCustomGearInput,
   type AppMetadata,
   type ApplePhotosImportResult,
+  type ApplePhotosPermissionStatus,
   type AppSettings,
   type BatchProgressEvent,
   type CatalogCamera,
@@ -966,6 +967,17 @@ export async function cancelGDriveImportCommand(): Promise<void> {
     return;
   }
   await invoke("cancel_gdrive_import");
+}
+
+export async function checkApplePhotosPermissionCommand(): Promise<ApplePhotosPermissionStatus> {
+  if (!isTauri()) {
+    return isMacOSPlatform() ? "authorized" : "unsupported";
+  }
+  const status = await invoke<string>("check_apple_photos_permission");
+  if (status === "authorized" || status === "denied" || status === "unsupported") {
+    return status;
+  }
+  return "authorized";
 }
 
 export async function importRollToApplePhotosCommand(

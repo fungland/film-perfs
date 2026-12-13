@@ -10,7 +10,7 @@ pub struct ApplePhotosImportResult {
 
 pub fn build_photos_import_script() -> &'static str {
     r#"on run argv
-  if (count of argv) < 2 then return "OK:0"
+  if (count of argv) < 2 then return "OK:0:0"
   set albumName to item 1 of argv
   set fileList to {}
   repeat with i from 2 to count of argv
@@ -23,21 +23,38 @@ pub fn build_photos_import_script() -> &'static str {
         make new album named albumName
       end if
       set targetAlbum to album albumName
-      import fileList into targetAlbum skip check duplicates no
+      set importedItems to import fileList into targetAlbum skip check duplicates no
+      set importedCount to 0
+      try
+        if importedItems is not missing value then
+          if class of importedItems is list then
+            set importedCount to count of importedItems
+          else
+            set importedCount to 1
+          end if
+        end if
+      end try
+      set albumCount to 0
+      try
+        set albumCount to count of media items of targetAlbum
+      end try
     end tell
   end timeout
-  return "OK:" & (count of fileList)
+  return "OK:" & importedCount & ":" & albumCount
 end run"#
 }
 
-pub fn classify_osascript_error(stderr: &str, exit_code: Option<i32>) -> String {
+pub fn is_permission_denied_stderr(stderr: &str) -> bool {
     let lower = stderr.to_lowercase();
-    if lower.contains("-1743")
-        || lower.contains("not authorized to send apple events")
+    lower.contains("-1743")
+        || lower.contains("not authorized")
+        || lower.contains("not permitted")
         || lower.contains("erraeeventnotpermitted")
-        || lower.contains("not permitted to send apple events")
-    {
-        return "APPLE_PHOTOS_PERMISSION_DENIED".to_string();
+}
+
+pub fn classify_osascript_error(stderr: &str, exit_code: Option<i32>) -> String {
+    if is_permission_denied_stderr(stderr) {
+        return "PHOTOS_PERMISSION_DENIED".to_string();
     }
 
     let trimmed = stderr.trim();
@@ -48,6 +65,50 @@ pub fn classify_osascript_error(stderr: &str, exit_code: Option<i32>) -> String 
     match exit_code {
         Some(code) => format!("APPLE_PHOTOS_IMPORT_FAILED: osascript exited with code {code}"),
         None => "APPLE_PHOTOS_IMPORT_FAILED: osascript terminated unexpectedly".to_string(),
+    }
+}
+
+pub fn parse_import_stdout(stdout: &str) -> Option<(usize, usize)> {
+    let trimmed = stdout.trim();
+    let rest = trimmed.strip_prefix("OK:")?;
+    let mut parts = rest.split(':');
+    let imported = parts.next()?.trim().parse::<usize>().ok()?;
+    let album_count = parts.next()?.trim().parse::<usize>().ok()?;
+    if parts.next().is_some() {
+        return None;
+    }
+    Some((imported, album_count))
+}
+
+pub fn check_apple_photos_permission_blocking() -> Result<String, String> {
+    #[cfg(target_os = "macos")]
+    {
+        let output = std::process::Command::new("osascript")
+            .arg("-e")
+            .arg(r#"tell application "Photos" to get name"#)
+            .output()
+            .map_err(|e| format!("Failed to launch osascript: {e}"))?;
+
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        if is_permission_denied_stderr(&stderr) {
+            return Ok("denied".to_string());
+        }
+
+        if output.status.success() {
+            return Ok("authorized".to_string());
+        }
+
+        let trimmed = stderr.trim();
+        if trimmed.is_empty() {
+            Ok("denied".to_string())
+        } else {
+            Err(format!("Failed to check Apple Photos permission: {trimmed}"))
+        }
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    {
+        Ok("unsupported".to_string())
     }
 }
 
@@ -84,14 +145,41 @@ pub fn import_roll_to_apple_photos_blocking(
             .output()
             .map_err(|e| format!("APPLE_PHOTOS_IMPORT_FAILED: Failed to launch osascript: {e}"))?;
 
-        if !output.status.success() {
-            let stderr = String::from_utf8_lossy(&output.stderr);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        let stdout = String::from_utf8_lossy(&output.stdout);
+
+        if !output.status.success() || is_permission_denied_stderr(&stderr) {
             return Err(classify_osascript_error(&stderr, output.status.code()));
+        }
+
+        let Some((imported_count, album_count)) = parse_import_stdout(&stdout) else {
+            let trimmed_err = stderr.trim();
+            if !trimmed_err.is_empty() {
+                return Err(classify_osascript_error(trimmed_err, output.status.code()));
+            }
+            return Err(format!(
+                "APPLE_PHOTOS_IMPORT_FAILED: Unexpected response from Apple Photos: {}",
+                stdout.trim()
+            ));
+        };
+
+        if imported_count == 0 && album_count == 0 {
+            if !stderr.trim().is_empty() {
+                return Err(classify_osascript_error(&stderr, output.status.code()));
+            }
+            return Err(
+                "APPLE_PHOTOS_IMPORT_FAILED: Apple Photos did not confirm importing any items into the target album."
+                    .to_string(),
+            );
         }
 
         Ok(ApplePhotosImportResult {
             album_name: trimmed_album,
-            imported_count: valid_paths.len(),
+            imported_count: if imported_count > 0 {
+                imported_count
+            } else {
+                valid_paths.len()
+            },
         })
     }
 
@@ -112,7 +200,11 @@ mod tests {
         assert!(script.contains("on run argv"));
         assert!(script.contains("exists album albumName"));
         assert!(script.contains("make new album named albumName"));
-        assert!(script.contains("import fileList into targetAlbum skip check duplicates no"));
+        assert!(
+            script.contains("set importedItems to import fileList into targetAlbum skip check duplicates no")
+        );
+        assert!(script.contains("count of media items of targetAlbum"));
+        assert!(script.contains("\"OK:\""));
     }
 
     #[test]
@@ -122,16 +214,29 @@ mod tests {
                 "execution error: Not authorized to send Apple events to Photos. (-1743)",
                 Some(1)
             ),
-            "APPLE_PHOTOS_PERMISSION_DENIED"
+            "PHOTOS_PERMISSION_DENIED"
         );
         assert_eq!(
             classify_osascript_error("errAEEventNotPermitted", Some(1)),
-            "APPLE_PHOTOS_PERMISSION_DENIED"
+            "PHOTOS_PERMISSION_DENIED"
+        );
+        assert_eq!(
+            classify_osascript_error("Application is not permitted to send Apple events", Some(1)),
+            "PHOTOS_PERMISSION_DENIED"
         );
         assert_eq!(
             classify_osascript_error("Photos got an error: AppleEvent timed out.", Some(1)),
             "APPLE_PHOTOS_IMPORT_FAILED: Photos got an error: AppleEvent timed out."
         );
+    }
+
+    #[test]
+    fn test_parse_import_stdout_validates_format() {
+        assert_eq!(parse_import_stdout("OK:12:12\n"), Some((12, 12)));
+        assert_eq!(parse_import_stdout("OK:0:3"), Some((0, 3)));
+        assert_eq!(parse_import_stdout(""), None);
+        assert_eq!(parse_import_stdout("OK:abc:1"), None);
+        assert_eq!(parse_import_stdout("ERR:1:1"), None);
     }
 
     #[test]

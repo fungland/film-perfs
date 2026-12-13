@@ -183,7 +183,11 @@
       "importApplePhotosLabel": "書き出し後に Apple 写真のアルバムへ自動読み込み",
       "importApplePhotosDesc": "フィルムロールごとにアルバムを Apple 写真に作成し、書き出した画像を自動で読み込みます。",
       "applePhotosPermissionNotice": "初回書き出し時に、Perfs から「写真」を制御する許可を求める macOS のシステムダイアログが表示されます（システム設定 → プライバシーとセキュリティ → オートメーション → Perfs → 写真）。",
+      "applePhotosRevokedTitle": "Apple 写真のオートメーション権限がオフになっています",
+      "applePhotosRevokedDesc": "現在システム設定で「写真」へのオートメーション許可が無効になっており、macOS から確認ダイアログは再表示されません。オートメーション設定で Perfs の「写真」をオンにしてから戻ってください。",
       "openAutomationSettings": "オートメーション設定を開く",
+      "recheckPermission": "再確認",
+      "applePhotosAuthorizedBadge": "許可済み",
       "albumTemplateLabel": "アルバム命名フォーマット",
       "albumTemplatePlaceholder": "{roll}",
       "albumTemplateTokensHint": "使用可能なトークン:",
@@ -287,7 +291,8 @@
   },
   "applePhotos": {
     "permissionDeniedTitle": "Apple 写真へのオートメーション権限が必要です",
-    "permissionDeniedHint": "画像はローカルフォルダへ正常に書き出されましたが、macOS により Apple 写真の自動操作がブロックされました。「システム設定 → プライバシーとセキュリティ → オートメーション → 写真」で Perfs を許可してから再度お試しください。",
+    "permissionDeniedHint": "EXIF を書き込んだ画像はローカルフォルダへ正常に保存されましたが、macOS のプライバシー設定により Apple 写真への読み込みがブロックされました。「システム設定 → プライバシーとセキュリティ → オートメーション → Perfs」で「写真」を許可してから再度お試しください。",
+    "openSystemSettings": "システム設定を開く",
     "importFailedTitle": "Apple 写真へ読み込めませんでした"
   }
 }

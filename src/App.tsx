@@ -1268,7 +1268,7 @@ export const App: React.FC = () => {
             }
           } catch (photosErr) {
             const msg = String(photosErr);
-            if (msg.includes("APPLE_PHOTOS_PERMISSION_DENIED")) {
+            if (msg.includes("PHOTOS_PERMISSION_DENIED")) {
               permissionDenied = true;
             } else {
               photosError = msg.replace(/^APPLE_PHOTOS_IMPORT_FAILED:\s*/, "");

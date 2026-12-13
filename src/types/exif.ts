@@ -133,6 +133,11 @@ export interface ApplePhotosImportResult {
   importedCount: number;
 }
 
+export type ApplePhotosPermissionStatus =
+  | "authorized"
+  | "denied"
+  | "unsupported";
+
 export interface ApplePhotosExportSummary {
   attempted: boolean;
   importedAlbums: string[];

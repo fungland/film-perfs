@@ -63,6 +63,7 @@ pub fn run() {
             commands::get_default_gdrive_import_dir,
             commands::import_from_gdrive_url,
             commands::cancel_gdrive_import,
+            commands::check_apple_photos_permission,
             commands::import_roll_to_apple_photos,
         ])
         .build(tauri::generate_context!())

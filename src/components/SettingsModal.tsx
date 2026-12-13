@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowUpCircle,
   Bookmark,
@@ -35,6 +35,7 @@ import {
   APPLE_PHOTOS_ALBUM_PRESETS,
   APPLE_PHOTOS_ALBUM_TOKENS,
   APPLE_PHOTOS_AUTOMATION_SETTINGS_URL,
+  type ApplePhotosPermissionStatus,
   type AppMetadata,
   type AppPreferences,
   type AppUpdateState,
@@ -49,6 +50,7 @@ import {
   type ThemeMode,
   type TimeIncrementStepSeconds,
 } from "../types/exif";
+import { checkApplePhotosPermissionCommand } from "../services/tauriBridge";
 import { PerfsLogo } from "./PerfsLogo";
 
 export type SettingsTabId = "general" | "export" | "catalog" | "about";
@@ -158,7 +160,69 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [localePref, setLocalePref] = useState<LocalePreference>(() =>
     getCurrentLocalePreference()
   );
+  const [photosPermissionStatus, setPhotosPermissionStatus] = useState<
+    ApplePhotosPermissionStatus | "idle"
+  >("idle");
+  const [isCheckingPhotosPermission, setIsCheckingPhotosPermission] =
+    useState<boolean>(false);
   const jsonInputRef = useRef<HTMLInputElement | null>(null);
+
+  const runPhotosPermissionCheck = useCallback(async () => {
+    if (!isMacOS) {
+      setPhotosPermissionStatus("unsupported");
+      return;
+    }
+    setIsCheckingPhotosPermission(true);
+    try {
+      const status = await checkApplePhotosPermissionCommand();
+      setPhotosPermissionStatus(status);
+    } catch {
+      // Do not falsely mark as denied on transient launch errors
+    } finally {
+      setIsCheckingPhotosPermission(false);
+    }
+  }, [isMacOS]);
+
+  useEffect(() => {
+    if (
+      isOpen &&
+      activeTab === "export" &&
+      isMacOS &&
+      preferences.importToApplePhotosAfterExport
+    ) {
+      void runPhotosPermissionCheck();
+    } else if (!preferences.importToApplePhotosAfterExport) {
+      setPhotosPermissionStatus("idle");
+    }
+  }, [
+    activeTab,
+    isMacOS,
+    isOpen,
+    preferences.importToApplePhotosAfterExport,
+    runPhotosPermissionCheck,
+  ]);
+
+  useEffect(() => {
+    if (
+      !isOpen ||
+      activeTab !== "export" ||
+      !isMacOS ||
+      !preferences.importToApplePhotosAfterExport
+    ) {
+      return;
+    }
+    const onWindowFocus = () => {
+      void runPhotosPermissionCheck();
+    };
+    window.addEventListener("focus", onWindowFocus);
+    return () => window.removeEventListener("focus", onWindowFocus);
+  }, [
+    activeTab,
+    isMacOS,
+    isOpen,
+    preferences.importToApplePhotosAfterExport,
+    runPhotosPermissionCheck,
+  ]);
 
   useEffect(() => {
     return subscribeLocalePreference(setLocalePref);
@@ -654,33 +718,102 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                       {preferences.importToApplePhotosAfterExport && (
                         <div className="p-3.5 space-y-3.5">
-                          {/* macOS Automation Permission Notice */}
-                          <div
-                            data-testid="apple-photos-permission-notice"
-                            className="rounded-lg border border-amber-500/35 bg-amber-500/10 p-3 space-y-2"
-                          >
-                            <div className="flex items-start gap-2 text-[0.6875rem] leading-relaxed text-[#5C4936] dark:text-amber-200/90">
-                              <ShieldAlert className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                              <span>
-                                {t("settings.export.applePhotosPermissionNotice")}
-                              </span>
-                            </div>
-                            <button
-                              type="button"
-                              data-testid="open-automation-settings-btn"
-                              onClick={() =>
-                                onOpenExternalUrl(
-                                  APPLE_PHOTOS_AUTOMATION_SETTINGS_URL
-                                )
-                              }
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[0.6875rem] font-semibold border border-amber-600/40 dark:border-amber-500/40 bg-white/80 dark:bg-zinc-900/80 text-amber-900 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-zinc-800 transition"
+                          {/* Permission Revoked Banner vs Normal Notice */}
+                          {photosPermissionStatus === "denied" ? (
+                            <div
+                              data-testid="apple-photos-permission-revoked-banner"
+                              className="rounded-lg border border-rose-500/45 bg-rose-500/10 dark:bg-rose-950/35 p-3 space-y-2.5"
                             >
-                              <ExternalLink className="w-3 h-3 shrink-0" />
-                              <span>
-                                {t("settings.export.openAutomationSettings")}
-                              </span>
-                            </button>
-                          </div>
+                              <div className="flex items-start gap-2 text-rose-900 dark:text-rose-200">
+                                <ShieldAlert className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
+                                <div className="space-y-1 min-w-0">
+                                  <div className="text-xs font-semibold">
+                                    {t("settings.export.applePhotosRevokedTitle")}
+                                  </div>
+                                  <p className="text-[0.6875rem] leading-relaxed text-rose-800 dark:text-rose-200/90">
+                                    {t("settings.export.applePhotosRevokedDesc")}
+                                  </p>
+                                </div>
+                              </div>
+                              <div className="flex flex-wrap items-center gap-2">
+                                <button
+                                  type="button"
+                                  data-testid="open-automation-settings-btn"
+                                  onClick={() =>
+                                    onOpenExternalUrl(
+                                      APPLE_PHOTOS_AUTOMATION_SETTINGS_URL
+                                    )
+                                  }
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[0.6875rem] font-semibold bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-zinc-950 shadow-sm transition"
+                                >
+                                  <ExternalLink className="w-3 h-3 shrink-0" />
+                                  <span>
+                                    {t("settings.export.openAutomationSettings")}
+                                  </span>
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={isCheckingPhotosPermission}
+                                  data-testid="recheck-apple-photos-permission-btn"
+                                  onClick={() => void runPhotosPermissionCheck()}
+                                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-[0.6875rem] font-semibold border border-[#B89F82] dark:border-zinc-700 bg-white/90 dark:bg-zinc-900 text-[#2C2218] dark:text-zinc-200 hover:bg-[#FAF7F2] dark:hover:bg-zinc-800 transition disabled:opacity-50"
+                                >
+                                  <RefreshCw
+                                    className={`w-3 h-3 shrink-0 ${
+                                      isCheckingPhotosPermission
+                                        ? "animate-spin"
+                                        : ""
+                                    }`}
+                                  />
+                                  <span>
+                                    {t("settings.export.recheckPermission")}
+                                  </span>
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <div
+                              data-testid="apple-photos-permission-notice"
+                              className="rounded-lg border border-amber-500/35 bg-amber-500/10 p-3 space-y-2"
+                            >
+                              <div className="flex items-start gap-2 text-[0.6875rem] leading-relaxed text-[#5C4936] dark:text-amber-200/90">
+                                <ShieldAlert className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                                <span>
+                                  {t(
+                                    "settings.export.applePhotosPermissionNotice"
+                                  )}
+                                </span>
+                              </div>
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <button
+                                  type="button"
+                                  data-testid="open-automation-settings-btn"
+                                  onClick={() =>
+                                    onOpenExternalUrl(
+                                      APPLE_PHOTOS_AUTOMATION_SETTINGS_URL
+                                    )
+                                  }
+                                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[0.6875rem] font-semibold border border-amber-600/40 dark:border-amber-500/40 bg-white/80 dark:bg-zinc-900/80 text-amber-900 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-zinc-800 transition"
+                                >
+                                  <ExternalLink className="w-3 h-3 shrink-0" />
+                                  <span>
+                                    {t("settings.export.openAutomationSettings")}
+                                  </span>
+                                </button>
+                                {photosPermissionStatus === "authorized" && (
+                                  <span
+                                    data-testid="apple-photos-authorized-badge"
+                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[0.625rem] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30"
+                                  >
+                                    <CheckCircle2 className="w-3 h-3 shrink-0" />
+                                    {t(
+                                      "settings.export.applePhotosAuthorizedBadge"
+                                    )}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          )}
 
                           {/* Customizable Album Naming Format */}
                           <div

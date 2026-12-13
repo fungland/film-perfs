@@ -135,11 +135,12 @@ export const CompletionModal: React.FC<CompletionModalProps> = ({
                   {onOpenAutomationSettings && (
                     <button
                       type="button"
+                      data-testid="completion-open-system-settings-btn"
                       onClick={onOpenAutomationSettings}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[0.6875rem] font-semibold border border-amber-600/40 dark:border-amber-500/40 bg-white/80 dark:bg-zinc-900/80 text-amber-900 dark:text-amber-300 hover:bg-amber-100/80 dark:hover:bg-zinc-800 transition"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[0.6875rem] font-semibold bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-zinc-950 shadow-sm transition"
                     >
                       <ExternalLink className="w-3 h-3 shrink-0" />
-                      <span>{t("settings.export.openAutomationSettings")}</span>
+                      <span>{t("applePhotos.openSystemSettings")}</span>
                     </button>
                   )}
                 </div>

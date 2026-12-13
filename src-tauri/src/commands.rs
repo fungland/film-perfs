@@ -779,6 +779,15 @@ pub fn cancel_gdrive_import(
 }
 
 #[tauri::command]
+pub async fn check_apple_photos_permission() -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(
+        crate::apple_photos::check_apple_photos_permission_blocking,
+    )
+    .await
+    .map_err(|e| format!("Task join error while checking Apple Photos permission: {e}"))?
+}
+
+#[tauri::command]
 pub async fn import_roll_to_apple_photos(
     album_name: String,
     file_paths: Vec<String>,

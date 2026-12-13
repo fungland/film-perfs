@@ -183,7 +183,11 @@
       "importApplePhotosLabel": "匯出後自動建立相簿並匯入 Apple Photos",
       "importApplePhotosDesc": "為每捲底片自動在 Apple Photos 建立相簿，並匯入已寫入 EXIF 的照片。",
       "applePhotosPermissionNotice": "首次匯出時，macOS 會跳出系統提示詢問是否允許 Perfs 控制「照片」（系統設定 → 隱私權與安全性 → 自動化 → Perfs → 照片）。若曾不小心按到拒絕，可點擊下方按鈕直接前往開啟。",
+      "applePhotosRevokedTitle": "Apple Photos 自動化權限已被關閉",
+      "applePhotosRevokedDesc": "系統設定中「照片」的自動化權限目前已關閉，macOS 不會再次自動跳出詢問視窗。請前往自動化設定重新開啟 Perfs 下方的「照片」權限，然後返回此畫面。",
       "openAutomationSettings": "開啟自動化設定",
+      "recheckPermission": "重新檢查",
+      "applePhotosAuthorizedBadge": "已授權",
       "albumTemplateLabel": "相簿命名格式",
       "albumTemplatePlaceholder": "{roll}",
       "albumTemplateTokensHint": "可用變數：",
@@ -287,7 +291,8 @@
   },
   "applePhotos": {
     "permissionDeniedTitle": "需要 Apple Photos 自動化權限",
-    "permissionDeniedHint": "照片已安全匯出至本機資料夾，但 macOS 封鎖了 Apple Photos 自動化控制。請前往「系統設定 → 隱私權與安全性 → 自動化 → 照片」允許 Perfs 存取，然後再試。",
+    "permissionDeniedHint": "照片已成功寫入 EXIF 並匯出至本機資料夾，但 Apple Photos 匯入遭 macOS 隱私權權限封鎖。請前往「系統設定 → 隱私權與安全性 → 自動化 → Perfs」開啟「照片」權限，然後再試。",
+    "openSystemSettings": "開啟系統設定",
     "importFailedTitle": "無法匯入至 Apple Photos"
   }
 }

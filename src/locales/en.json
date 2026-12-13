@@ -183,7 +183,11 @@
       "importApplePhotosLabel": "Import to Apple Photos album after export",
       "importApplePhotosDesc": "Automatically create an album for each film roll and import exported photos into Apple Photos.",
       "applePhotosPermissionNotice": "First-time export will trigger a macOS system prompt asking permission for Perfs to control Photos (System Settings → Privacy & Security → Automation → Perfs → Photos).",
+      "applePhotosRevokedTitle": "Apple Photos Automation Permission Turned Off",
+      "applePhotosRevokedDesc": "macOS Automation access to Photos is currently disabled in System Settings, and macOS will not re-prompt automatically. Turn on Photos under Perfs in Automation Settings, then return here.",
       "openAutomationSettings": "Open Automation Settings",
+      "recheckPermission": "Re-check",
+      "applePhotosAuthorizedBadge": "Authorized",
       "albumTemplateLabel": "Album Naming Format",
       "albumTemplatePlaceholder": "{roll}",
       "albumTemplateTokensHint": "Tokens:",
@@ -287,7 +291,8 @@
   },
   "applePhotos": {
     "permissionDeniedTitle": "Apple Photos permission required",
-    "permissionDeniedHint": "Your files were exported safely, but macOS blocked Apple Photos automation. Enable Perfs in System Settings → Privacy & Security → Automation → Photos, then try again.",
+    "permissionDeniedHint": "Your files were exported safely with EXIF, but Apple Photos import was blocked by macOS Privacy permissions. Enable Photos under Perfs in System Settings → Privacy & Security → Automation, then try again.",
+    "openSystemSettings": "Open System Settings",
     "importFailedTitle": "Could not import into Apple Photos"
   }
 }

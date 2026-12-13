@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowUpCircle,
   Bookmark,
@@ -50,7 +50,6 @@ import {
   type ThemeMode,
   type TimeIncrementStepSeconds,
 } from "../types/exif";
-import { checkApplePhotosPermissionCommand } from "../services/tauriBridge";
 import { PerfsLogo } from "./PerfsLogo";
 
 export type SettingsTabId = "general" | "export" | "catalog" | "about";
@@ -60,6 +59,9 @@ interface SettingsModalProps {
   initialTab?: SettingsTabId;
   onClose: () => void;
   isMacOS: boolean;
+  applePhotosPermissionStatus: ApplePhotosPermissionStatus | "idle";
+  isCheckingPhotosPermission: boolean;
+  onRecheckApplePhotosPermission: () => void;
   preferences: AppPreferences;
   onUpdatePreferences: (patch: Partial<AppPreferences>) => void;
   baseOutputDir: string;
@@ -131,6 +133,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   initialTab = "general",
   onClose,
   isMacOS,
+  applePhotosPermissionStatus,
+  isCheckingPhotosPermission,
+  onRecheckApplePhotosPermission,
   preferences,
   onUpdatePreferences,
   baseOutputDir,
@@ -160,28 +165,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [localePref, setLocalePref] = useState<LocalePreference>(() =>
     getCurrentLocalePreference()
   );
-  const [photosPermissionStatus, setPhotosPermissionStatus] = useState<
-    ApplePhotosPermissionStatus | "idle"
-  >("idle");
-  const [isCheckingPhotosPermission, setIsCheckingPhotosPermission] =
-    useState<boolean>(false);
   const jsonInputRef = useRef<HTMLInputElement | null>(null);
-
-  const runPhotosPermissionCheck = useCallback(async () => {
-    if (!isMacOS) {
-      setPhotosPermissionStatus("unsupported");
-      return;
-    }
-    setIsCheckingPhotosPermission(true);
-    try {
-      const status = await checkApplePhotosPermissionCommand();
-      setPhotosPermissionStatus(status);
-    } catch {
-      // Do not falsely mark as denied on transient launch errors
-    } finally {
-      setIsCheckingPhotosPermission(false);
-    }
-  }, [isMacOS]);
 
   useEffect(() => {
     if (
@@ -190,38 +174,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       isMacOS &&
       preferences.importToApplePhotosAfterExport
     ) {
-      void runPhotosPermissionCheck();
-    } else if (!preferences.importToApplePhotosAfterExport) {
-      setPhotosPermissionStatus("idle");
+      onRecheckApplePhotosPermission();
     }
   }, [
     activeTab,
     isMacOS,
     isOpen,
+    onRecheckApplePhotosPermission,
     preferences.importToApplePhotosAfterExport,
-    runPhotosPermissionCheck,
-  ]);
-
-  useEffect(() => {
-    if (
-      !isOpen ||
-      activeTab !== "export" ||
-      !isMacOS ||
-      !preferences.importToApplePhotosAfterExport
-    ) {
-      return;
-    }
-    const onWindowFocus = () => {
-      void runPhotosPermissionCheck();
-    };
-    window.addEventListener("focus", onWindowFocus);
-    return () => window.removeEventListener("focus", onWindowFocus);
-  }, [
-    activeTab,
-    isMacOS,
-    isOpen,
-    preferences.importToApplePhotosAfterExport,
-    runPhotosPermissionCheck,
   ]);
 
   useEffect(() => {
@@ -718,8 +678,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                       {preferences.importToApplePhotosAfterExport && (
                         <div className="p-3.5 space-y-3.5">
-                          {/* Permission Revoked Banner vs Normal Notice */}
-                          {photosPermissionStatus === "denied" ? (
+                          {/* Permission Revoked/Unconfirmed Banner vs Normal Notice */}
+                          {applePhotosPermissionStatus === "denied" ||
+                          applePhotosPermissionStatus === "unknown" ? (
                             <div
                               data-testid="apple-photos-permission-revoked-banner"
                               className="rounded-lg border border-rose-500/45 bg-rose-500/10 dark:bg-rose-950/35 p-3 space-y-2.5"
@@ -755,7 +716,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                   type="button"
                                   disabled={isCheckingPhotosPermission}
                                   data-testid="recheck-apple-photos-permission-btn"
-                                  onClick={() => void runPhotosPermissionCheck()}
+                                  onClick={onRecheckApplePhotosPermission}
                                   className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-[0.6875rem] font-semibold border border-[#B89F82] dark:border-zinc-700 bg-white/90 dark:bg-zinc-900 text-[#2C2218] dark:text-zinc-200 hover:bg-[#FAF7F2] dark:hover:bg-zinc-800 transition disabled:opacity-50"
                                 >
                                   <RefreshCw
@@ -800,7 +761,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                     {t("settings.export.openAutomationSettings")}
                                   </span>
                                 </button>
-                                {photosPermissionStatus === "authorized" && (
+                                {applePhotosPermissionStatus === "authorized" && (
                                   <span
                                     data-testid="apple-photos-authorized-badge"
                                     className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[0.625rem] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30"

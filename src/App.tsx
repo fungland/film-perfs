@@ -13,10 +13,11 @@ import { FileTable } from "./components/FileTable";
 import { GDriveImportModal } from "./components/GDriveImportModal";
 import { PresetModal } from "./components/PresetModal";
 import { ReportIssueModal } from "./components/ReportIssueModal";
-import { SettingsModal } from "./components/SettingsModal";
+import { SettingsModal, type SettingsTabId } from "./components/SettingsModal";
 import { TopToolbar } from "./components/TopToolbar";
 import {
   addCustomGearItemCommand,
+  checkApplePhotosPermissionCommand,
   deleteCustomGearItemCommand,
   deletePresetCommand,
   exportRollsCommand,
@@ -55,6 +56,7 @@ import {
   APPLE_PHOTOS_AUTOMATION_SETTINGS_URL,
   type AddCustomGearInput,
   type AppMetadata,
+  type ApplePhotosPermissionStatus,
   type AppPreferences,
   type AppUpdateState,
   type AppWorkflowState,
@@ -104,6 +106,12 @@ export const App: React.FC = () => {
     loadAppPreferences()
   );
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
+  const [settingsInitialTab, setSettingsInitialTab] =
+    useState<SettingsTabId>("general");
+  const [applePhotosPermissionStatus, setApplePhotosPermissionStatus] =
+    useState<ApplePhotosPermissionStatus | "idle">("idle");
+  const [isCheckingPhotosPermission, setIsCheckingPhotosPermission] =
+    useState<boolean>(false);
   const [isReportModalOpen, setIsReportModalOpen] = useState<boolean>(false);
   const [reportInitialError, setReportInitialError] = useState<string | null>(
     null
@@ -180,12 +188,64 @@ export const App: React.FC = () => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === ",") {
         e.preventDefault();
+        setSettingsInitialTab("general");
         setIsSettingsOpen((open) => !open);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
+
+  const recheckApplePhotosPermission = useCallback(async () => {
+    if (!isMacOS) {
+      setApplePhotosPermissionStatus("unsupported");
+      return;
+    }
+    setIsCheckingPhotosPermission(true);
+    try {
+      const status = await checkApplePhotosPermissionCommand();
+      setApplePhotosPermissionStatus(status);
+    } catch {
+      setApplePhotosPermissionStatus("unknown");
+    } finally {
+      setIsCheckingPhotosPermission(false);
+    }
+  }, [isMacOS]);
+
+  // Check macOS Apple Photos permission on mount / toggle ON, and refresh on window focus
+  useEffect(() => {
+    if (!isMacOS) return;
+    if (preferences.importToApplePhotosAfterExport) {
+      void recheckApplePhotosPermission();
+    } else {
+      setApplePhotosPermissionStatus("idle");
+    }
+  }, [
+    isMacOS,
+    preferences.importToApplePhotosAfterExport,
+    recheckApplePhotosPermission,
+  ]);
+
+  useEffect(() => {
+    if (!isMacOS || !preferences.importToApplePhotosAfterExport) {
+      return;
+    }
+    const onWindowFocus = () => {
+      void recheckApplePhotosPermission();
+    };
+    window.addEventListener("focus", onWindowFocus);
+    return () => window.removeEventListener("focus", onWindowFocus);
+  }, [
+    isMacOS,
+    preferences.importToApplePhotosAfterExport,
+    recheckApplePhotosPermission,
+  ]);
+
+  const openApplePhotosExportSettings = useCallback(() => {
+    setSettingsInitialTab("export");
+    setIsSettingsOpen(true);
+    void recheckApplePhotosPermission();
+  }, [recheckApplePhotosPermission]);
 
   // Adaptive dark / light class sync on <html>
   useEffect(() => {
@@ -1270,6 +1330,7 @@ export const App: React.FC = () => {
             const msg = String(photosErr);
             if (msg.includes("PHOTOS_PERMISSION_DENIED")) {
               permissionDenied = true;
+              setApplePhotosPermissionStatus("denied");
             } else {
               photosError = msg.replace(/^APPLE_PHOTOS_IMPORT_FAILED:\s*/, "");
             }
@@ -1340,7 +1401,10 @@ export const App: React.FC = () => {
         isBusy={isBusy}
         updateState={updateState}
         onRestartToUpdate={() => void handleRestartToUpdate()}
-        onOpenSettings={() => setIsSettingsOpen(true)}
+        onOpenSettings={() => {
+          setSettingsInitialTab("general");
+          setIsSettingsOpen(true);
+        }}
         onSelectRoll={setActiveRollId}
         onRemoveRoll={handleRemoveRollTab}
         onAddRollFolders={handleImportFolders}
@@ -1412,6 +1476,7 @@ export const App: React.FC = () => {
               isBusy={isBusy}
               isMacOS={isMacOS}
               importToApplePhotos={preferences.importToApplePhotosAfterExport}
+              applePhotosPermissionStatus={applePhotosPermissionStatus}
               busyStatusLabel={
                 applePhotosStatus ??
                 (progress?.phase === "exporting" && progress.total > 0
@@ -1427,6 +1492,7 @@ export const App: React.FC = () => {
                     !preferences.importToApplePhotosAfterExport,
                 })
               }
+              onOpenApplePhotosSettings={openApplePhotosExportSettings}
               onChooseBaseOutputDir={handleChooseBaseOutputDir}
               onPrimaryExport={() => void runRollsExport(rolls)}
             />
@@ -1446,8 +1512,14 @@ export const App: React.FC = () => {
 
       <SettingsModal
         isOpen={isSettingsOpen}
+        initialTab={settingsInitialTab}
         onClose={() => setIsSettingsOpen(false)}
         isMacOS={isMacOS}
+        applePhotosPermissionStatus={applePhotosPermissionStatus}
+        isCheckingPhotosPermission={isCheckingPhotosPermission}
+        onRecheckApplePhotosPermission={() =>
+          void recheckApplePhotosPermission()
+        }
         preferences={preferences}
         onUpdatePreferences={handleUpdatePreferences}
         baseOutputDir={baseOutputDir}

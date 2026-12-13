@@ -110,6 +110,8 @@
     "changeFolderTooltip": "Output folder: {{path}}",
     "applePhotosToggle": "Apple Photos",
     "applePhotosToggleTooltip": "Automatically create an album and import exported photos into Apple Photos",
+    "applePhotosPermissionWarningTooltip": "macOS Automation permission for Photos is disabled — click to open Settings",
+    "applePhotosPermissionWarningAria": "Apple Photos permission disabled — open export settings",
     "exportingProgress": "Exporting {{completed}}/{{total}}…",
     "importingToApplePhotos": "Importing into Apple Photos…",
     "exportSingle": "Export Roll",

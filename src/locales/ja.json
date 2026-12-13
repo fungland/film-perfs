@@ -110,6 +110,8 @@
     "changeFolderTooltip": "出力先: {{path}}",
     "applePhotosToggle": "Apple 写真",
     "applePhotosToggleTooltip": "書き出し後にロール名のアルバムを作成して Apple 写真へ自動読み込み",
+    "applePhotosPermissionWarningTooltip": "macOS の「写真」オートメーション権限がオフです — クリックして設定を開く",
+    "applePhotosPermissionWarningAria": "Apple 写真の権限がオフです — 書き出し設定を開く",
     "exportingProgress": "書き出し中 {{completed}}/{{total}}…",
     "importingToApplePhotos": "Apple 写真へ読み込み中…",
     "exportSingle": "ロールを書き出し",

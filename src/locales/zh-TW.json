@@ -110,6 +110,8 @@
     "changeFolderTooltip": "輸出路徑：{{path}}",
     "applePhotosToggle": "Apple Photos 相簿",
     "applePhotosToggleTooltip": "匯出後自動建立以底片捲命名的相簿並匯入 Apple Photos",
+    "applePhotosPermissionWarningTooltip": "macOS「照片」自動化權限已關閉 — 點擊開啟設定",
+    "applePhotosPermissionWarningAria": "Apple Photos 權限已關閉 — 開啟匯出設定",
     "exportingProgress": "正在匯出 {{completed}}/{{total}}…",
     "importingToApplePhotos": "正在匯入 Apple Photos…",
     "exportSingle": "匯出底片捲",

@@ -110,6 +110,8 @@
     "changeFolderTooltip": "輸出路徑：{{path}}",
     "applePhotosToggle": "Apple Photos 相簿",
     "applePhotosToggleTooltip": "匯出後自動建立以菲林筒命名嘅相簿並匯入 Apple Photos",
+    "applePhotosPermissionWarningTooltip": "macOS「相片」自動化權限已關閉 — 點擊打開設定",
+    "applePhotosPermissionWarningAria": "Apple Photos 權限已關閉 — 打開匯出設定",
     "exportingProgress": "匯出緊 {{completed}}/{{total}}…",
     "importingToApplePhotos": "正在匯入 Apple Photos…",
     "exportSingle": "匯出菲林筒",

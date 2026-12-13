@@ -136,6 +136,7 @@ export interface ApplePhotosImportResult {
 export type ApplePhotosPermissionStatus =
   | "authorized"
   | "denied"
+  | "unknown"
   | "unsupported";
 
 export interface ApplePhotosExportSummary {

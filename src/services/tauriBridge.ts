@@ -974,10 +974,15 @@ export async function checkApplePhotosPermissionCommand(): Promise<ApplePhotosPe
     return isMacOSPlatform() ? "authorized" : "unsupported";
   }
   const status = await invoke<string>("check_apple_photos_permission");
-  if (status === "authorized" || status === "denied" || status === "unsupported") {
+  if (
+    status === "authorized" ||
+    status === "denied" ||
+    status === "unknown" ||
+    status === "unsupported"
+  ) {
     return status;
   }
-  return "authorized";
+  return "unknown";
 }
 
 export async function importRollToApplePhotosCommand(

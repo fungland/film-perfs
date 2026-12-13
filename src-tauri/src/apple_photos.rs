@@ -47,9 +47,25 @@ end run"#
 pub fn is_permission_denied_stderr(stderr: &str) -> bool {
     let lower = stderr.to_lowercase();
     lower.contains("-1743")
+        || lower.contains("-1744")
         || lower.contains("not authorized")
         || lower.contains("not permitted")
         || lower.contains("erraeeventnotpermitted")
+        || lower.contains("assistive")
+}
+
+pub fn classify_permission_probe(success: bool, stderr: &str) -> &'static str {
+    if is_permission_denied_stderr(stderr) {
+        return "denied";
+    }
+    if success {
+        return "authorized";
+    }
+    let lower = stderr.to_lowercase();
+    if lower.contains("timed out") || lower.contains("-1712") || lower.contains("syntax error") {
+        return "unknown";
+    }
+    "denied"
 }
 
 pub fn classify_osascript_error(stderr: &str, exit_code: Option<i32>) -> String {
@@ -85,25 +101,12 @@ pub fn check_apple_photos_permission_blocking() -> Result<String, String> {
     {
         let output = std::process::Command::new("osascript")
             .arg("-e")
-            .arg(r#"tell application "Photos" to get name"#)
+            .arg(r#"tell application "Photos" to count of albums"#)
             .output()
             .map_err(|e| format!("Failed to launch osascript: {e}"))?;
 
         let stderr = String::from_utf8_lossy(&output.stderr);
-        if is_permission_denied_stderr(&stderr) {
-            return Ok("denied".to_string());
-        }
-
-        if output.status.success() {
-            return Ok("authorized".to_string());
-        }
-
-        let trimmed = stderr.trim();
-        if trimmed.is_empty() {
-            Ok("denied".to_string())
-        } else {
-            Err(format!("Failed to check Apple Photos permission: {trimmed}"))
-        }
+        Ok(classify_permission_probe(output.status.success(), &stderr).to_string())
     }
 
     #[cfg(not(target_os = "macos"))]
@@ -227,6 +230,31 @@ mod tests {
         assert_eq!(
             classify_osascript_error("Photos got an error: AppleEvent timed out.", Some(1)),
             "APPLE_PHOTOS_IMPORT_FAILED: Photos got an error: AppleEvent timed out."
+        );
+    }
+
+    #[test]
+    fn test_classify_permission_probe_handles_denied_unknown_and_authorized() {
+        assert_eq!(classify_permission_probe(true, ""), "authorized");
+        assert_eq!(
+            classify_permission_probe(true, "Not authorized to send Apple events (-1743)"),
+            "denied"
+        );
+        assert_eq!(
+            classify_permission_probe(false, "User consent required (-1744)"),
+            "denied"
+        );
+        assert_eq!(
+            classify_permission_probe(false, "osascript is not allowed assistive access"),
+            "denied"
+        );
+        assert_eq!(
+            classify_permission_probe(false, "Photos got an error: AppleEvent timed out. (-1712)"),
+            "unknown"
+        );
+        assert_eq!(
+            classify_permission_probe(false, "execution error"),
+            "denied"
         );
     }
 

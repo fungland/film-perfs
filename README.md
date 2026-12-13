@@ -55,6 +55,9 @@ When film rolls come back from a lab—scanned on a **Noritsu**, **Fujifilm Fron
 ### 4. Non-Destructive Export & Scanner EXIF Control
 - **Original scans stay untouched:** Perfs exports updated copies into your chosen output folder (with optional per-roll subfolders) using multi-threaded Rust processing (`rayon`).
 - **Scanner EXIF handling:** Choose whether to **replace scanner `Make` / `Model`** with your film camera, or **keep original scanner tags** while recording your camera body in the photo description.
+- **Apple Photos album auto-import (macOS):** Enable in **Settings → Export** (or toggle directly from the workspace Footer) to automatically create an **Apple Photos album** for each exported film roll and import the finished scans immediately after writing EXIF metadata.
+- **Customizable album naming templates:** Compose dynamic album titles with tokens `{roll}`, `{date}`, `{film}`, `{camera}`, and `{lab}` (e.g., `{date} - {roll}` or `{date} | {film}`) with a live preview in **Settings → Export**.
+- **macOS Automation permission:** On first use, macOS prompts you to allow **Perfs** to control **Photos** (**System Settings → Privacy & Security → Automation → Perfs → Photos**). If permission is later disabled or revoked, a red badge indicator on the Footer button links straight to **Settings → Export** to re-enable it.
 
 ### 5. Multi-Language UI + Universal ASCII EXIF
 - Localized interface in **English**, **繁體中文（香港）**, **繁體中文（台灣）**, and **日本語** with regional analog photography terminology, while written EXIF metadata always stays standard ASCII for universal compatibility across photo libraries.

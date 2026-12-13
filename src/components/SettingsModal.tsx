@@ -284,8 +284,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     appMeta?.version ??
     (typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "1.0.0");
   const resolvedBuild =
-    appMeta?.buildNumber ??
-    (typeof __APP_BUILD_NUMBER__ !== "undefined" ? __APP_BUILD_NUMBER__ : "1");
+    import.meta.env.VITE_BUILD_NUMBER ||
+    appMeta?.buildNumber ||
+    (typeof __APP_BUILD_NUMBER__ !== "undefined" ? __APP_BUILD_NUMBER__ : "dev");
   const isBeta = resolvedVersion.toLowerCase().includes("beta");
 
   if (!isOpen) return null;
@@ -1222,27 +1223,34 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </p>
 
                 {/* Auto-Update Status, Manual Check & Background Toggle */}
-                <div className="w-full max-w-md rounded-xl border border-[#B89F82]/80 dark:border-zinc-800 bg-[#FAF7F2]/80 dark:bg-zinc-900/45 divide-y divide-[#B89F82]/50 dark:divide-zinc-800/80 text-left">
+                <div className="w-full max-w-lg rounded-xl border border-[#B89F82]/80 dark:border-zinc-800 bg-[#FAF7F2]/80 dark:bg-zinc-900/45 divide-y divide-[#B89F82]/50 dark:divide-zinc-800/80 text-left">
                   <div className="p-3 flex items-center justify-between gap-3">
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex items-center">
                       {updateState.phase === "upToDate" && (
                         <span
                           data-testid="updater-up-to-date-status"
-                          className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400"
+                          className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400 whitespace-nowrap"
                         >
                           <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                           {t("settings.about.upToDate")}
                         </span>
                       )}
+                      {updateState.phase === "checking" && (
+                        <span
+                          data-testid="updater-checking-status"
+                          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#6E563D] dark:text-zinc-300 whitespace-nowrap"
+                        >
+                          <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0 text-[#8C5A1E] dark:text-amber-400" />
+                          {t("settings.about.checkingForUpdatesStatus")}
+                        </span>
+                      )}
                       {updateState.phase === "downloading" && (
                         <span
                           data-testid="updater-downloading-status"
-                          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#8C5A1E] dark:text-amber-400"
+                          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#8C5A1E] dark:text-amber-400 whitespace-nowrap"
                         >
                           <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
-                          {t("settings.about.downloadingUpdate", {
-                            version: updateState.availableVersion ?? "",
-                          })}
+                          {t("settings.about.updateAvailable")}
                           {updateState.totalBytes &&
                             updateState.totalBytes > 0 && (
                               <span className="font-mono text-[0.6875rem] opacity-80">
@@ -1259,16 +1267,26 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             )}
                         </span>
                       )}
+                      {updateState.phase === "ready" && (
+                        <span
+                          data-testid="updater-available-status"
+                          className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400 whitespace-nowrap"
+                        >
+                          <ArrowUpCircle className="w-3.5 h-3.5 shrink-0" />
+                          {t("settings.about.updateAvailable")}
+                        </span>
+                      )}
                       {updateState.phase === "error" && (
-                        <span className="text-[0.6875rem] text-[#6E563D] dark:text-zinc-400">
+                        <span className="text-xs font-medium text-[#6E563D] dark:text-zinc-400 whitespace-nowrap">
                           {t("settings.about.updateCheckFailed")}
                         </span>
                       )}
-                      {(updateState.phase === "idle" ||
-                        updateState.phase === "checking" ||
-                        updateState.phase === "ready") && (
-                        <span className="text-[0.6875rem] font-mono text-[#6E563D] dark:text-zinc-400">
-                          {t("settings.about.offlineNote")}
+                      {updateState.phase === "idle" && (
+                        <span
+                          data-testid="updater-idle-status"
+                          className="text-xs font-medium text-[#6E563D] dark:text-zinc-400 whitespace-nowrap"
+                        >
+                          {t("settings.about.updateSourceLabel")}
                         </span>
                       )}
                     </div>
@@ -1279,9 +1297,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         type="button"
                         data-testid="about-restart-update-btn"
                         onClick={onRestartToUpdate}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-zinc-950 shadow-sm transition shrink-0"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-zinc-950 shadow-sm transition shrink-0 whitespace-nowrap"
                       >
-                        <ArrowUpCircle className="w-3.5 h-3.5" />
+                        <ArrowUpCircle className="w-3.5 h-3.5 shrink-0" />
                         {t("settings.about.readyToRestart", {
                           version: updateState.availableVersion,
                         })}
@@ -1295,10 +1313,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           updateState.phase === "downloading"
                         }
                         onClick={onCheckForUpdates}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-[#B89F82] dark:border-zinc-700 bg-white dark:bg-zinc-900 text-[#2C2218] dark:text-zinc-100 hover:border-amber-600 dark:hover:border-amber-500/60 transition shrink-0 disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-[#B89F82] dark:border-zinc-700 bg-white dark:bg-zinc-900 text-[#2C2218] dark:text-zinc-100 hover:border-amber-600 dark:hover:border-amber-500/60 transition shrink-0 whitespace-nowrap disabled:opacity-50"
                       >
                         <RefreshCw
-                          className={`w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-500 ${
+                          className={`w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-500 shrink-0 ${
                             updateState.phase === "checking"
                               ? "animate-spin"
                               : ""

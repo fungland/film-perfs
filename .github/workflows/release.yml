@@ -36,6 +36,22 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
+      - name: Stamp CI build number into Info.plist & tauri.conf.json
+        env:
+          BUILD_NUM: ${{ github.run_number }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const path = "src-tauri/tauri.conf.json";
+            const conf = JSON.parse(fs.readFileSync(path, "utf8"));
+            conf.bundle = conf.bundle || {};
+            conf.bundle.macOS = conf.bundle.macOS || {};
+            conf.bundle.macOS.bundleVersion = String(process.env.BUILD_NUM || "1");
+            fs.writeFileSync(path, JSON.stringify(conf, null, 2) + "\n");
+          '
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${BUILD_NUM}" src-tauri/Info.plist 2>/dev/null || \
+          /usr/libexec/PlistBuddy -c "Add :CFBundleVersion string ${BUILD_NUM}" src-tauri/Info.plist
+
       - name: Build & Upload Tauri macOS Bundle + latest.json
         uses: tauri-apps/tauri-action@v0
         env:
@@ -43,6 +59,7 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
           APPLE_SIGNING_IDENTITY: "-"
+          VITE_BUILD_NUMBER: ${{ github.run_number }}
         with:
           tagName: v__VERSION__
           releaseName: "Perfs v__VERSION__"

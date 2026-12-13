@@ -518,77 +518,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     </div>
                   </div>
                 </section>
-
-                {/* Behavior Group */}
-                <section className="space-y-3">
-                  <h3 className="text-[0.6875rem] font-semibold uppercase tracking-wider text-[#7A634A] dark:text-zinc-500">
-                    {t("settings.general.behaviorTitle")}
-                  </h3>
-
-                  <div className="rounded-xl border border-[#B89F82]/80 dark:border-zinc-800 bg-[#FAF7F2]/80 dark:bg-zinc-900/45 divide-y divide-[#B89F82]/50 dark:divide-zinc-800/80">
-                    <div className="p-3.5 flex items-center justify-between gap-4">
-                      <div className="min-w-0">
-                        <div className="font-medium text-[#2C2218] dark:text-zinc-100">
-                          {t("settings.general.revealAfterExportLabel")}
-                        </div>
-                        <p className="text-[0.6875rem] text-[#6E563D] dark:text-zinc-400 mt-0.5">
-                          {t("settings.general.revealAfterExportDesc")}
-                        </p>
-                      </div>
-                      <SwitchToggle
-                        checked={preferences.revealInFinderAfterExport}
-                        ariaLabel={t("settings.general.revealAfterExportLabel")}
-                        testId="toggle-reveal-after-export"
-                        onChange={(next) =>
-                          onUpdatePreferences({ revealInFinderAfterExport: next })
-                        }
-                      />
-                    </div>
-
-                    <div className="p-3.5 flex items-center justify-between gap-3">
-                      <div className="min-w-0 flex-1">
-                        <div className="font-medium text-[#2C2218] dark:text-zinc-100">
-                          {t("settings.general.gdriveImportDirLabel")}
-                        </div>
-                        <p className="text-[0.6875rem] text-[#6E563D] dark:text-zinc-400 mt-0.5">
-                          {t("settings.general.gdriveImportDirDesc")}
-                        </p>
-                        <div
-                          title={
-                            preferences.gdriveImportDir ||
-                            defaultGDriveImportDir
-                          }
-                          className="mt-1.5 font-mono text-[0.6875rem] text-[#5C4936] dark:text-zinc-300 truncate"
-                        >
-                          {preferences.gdriveImportDir ||
-                            defaultGDriveImportDir ||
-                            "~/Pictures/Perfs Imports"}
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        {preferences.gdriveImportDir && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              onUpdatePreferences({ gdriveImportDir: "" })
-                            }
-                            className="px-2.5 py-1.5 rounded-lg text-xs font-medium text-[#6E563D] dark:text-zinc-400 hover:bg-[#ECE4D6] dark:hover:bg-zinc-800 transition"
-                          >
-                            {t("settings.general.resetDefaultDir")}
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          data-testid="choose-gdrive-import-dir-btn"
-                          onClick={onChooseGDriveImportDir}
-                          className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-[#B89F82] dark:border-zinc-700 bg-white dark:bg-zinc-800 text-[#2C2218] dark:text-zinc-100 hover:border-amber-600 dark:hover:border-amber-500/60 transition"
-                        >
-                          {t("settings.export.changeFolder")}
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </section>
               </>
             )}
 
@@ -641,6 +570,77 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           onUpdatePreferences({ createRollSubfolders: next })
                         }
                       />
+                    </div>
+
+                    <div className="p-3.5 flex items-center justify-between gap-4">
+                      <div className="min-w-0">
+                        <div className="font-medium text-[#2C2218] dark:text-zinc-100">
+                          {t("settings.general.revealAfterExportLabel")}
+                        </div>
+                        <p className="text-[0.6875rem] text-[#6E563D] dark:text-zinc-400 mt-0.5">
+                          {t("settings.general.revealAfterExportDesc")}
+                        </p>
+                      </div>
+                      <SwitchToggle
+                        checked={preferences.revealInFinderAfterExport}
+                        ariaLabel={t("settings.general.revealAfterExportLabel")}
+                        testId="toggle-reveal-after-export"
+                        onChange={(next) =>
+                          onUpdatePreferences({
+                            revealInFinderAfterExport: next,
+                          })
+                        }
+                      />
+                    </div>
+                  </div>
+                </section>
+
+                {/* Google Drive Import Folder */}
+                <section className="space-y-2.5">
+                  <h3 className="text-[0.6875rem] font-semibold uppercase tracking-wider text-[#7A634A] dark:text-zinc-500">
+                    {t("settings.general.gdriveImportDirLabel")}
+                  </h3>
+
+                  <div className="rounded-xl border border-[#B89F82]/80 dark:border-zinc-800 bg-[#FAF7F2]/80 dark:bg-zinc-900/45 p-3.5 flex items-center justify-between gap-3">
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <p className="text-[0.6875rem] text-[#6E563D] dark:text-zinc-400">
+                        {t("settings.general.gdriveImportDirDesc")}
+                      </p>
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Folder className="w-4 h-4 text-[#8C5A1E] dark:text-amber-500 shrink-0" />
+                        <span
+                          title={
+                            preferences.gdriveImportDir ||
+                            defaultGDriveImportDir
+                          }
+                          className="font-mono text-[0.6875rem] text-[#2C2218] dark:text-zinc-200 truncate"
+                        >
+                          {preferences.gdriveImportDir ||
+                            defaultGDriveImportDir ||
+                            "~/Pictures/Perfs Imports"}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {preferences.gdriveImportDir && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onUpdatePreferences({ gdriveImportDir: "" })
+                          }
+                          className="px-2.5 py-1.5 rounded-lg text-xs font-medium text-[#6E563D] dark:text-zinc-400 hover:bg-[#ECE4D6] dark:hover:bg-zinc-800 transition"
+                        >
+                          {t("settings.general.resetDefaultDir")}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        data-testid="choose-gdrive-import-dir-btn"
+                        onClick={onChooseGDriveImportDir}
+                        className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-[#B89F82] dark:border-zinc-700 bg-white dark:bg-zinc-800 text-[#2C2218] dark:text-zinc-100 hover:border-amber-600 dark:hover:border-amber-500/60 transition"
+                      >
+                        {t("settings.export.changeFolder")}
+                      </button>
                     </div>
                   </div>
                 </section>

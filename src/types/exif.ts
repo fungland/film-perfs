@@ -282,6 +282,7 @@ export interface AppPreferences {
   themeMode: ThemeMode;
   revealInFinderAfterExport: boolean;
   importToApplePhotosAfterExport: boolean;
+  applePhotosAlbumTemplate: string;
   createRollSubfolders: boolean;
   incrementStepSeconds: TimeIncrementStepSeconds;
   scannerExifMode: ScannerExifMode;
@@ -289,6 +290,32 @@ export interface AppPreferences {
   autoSyncCatalogOnLaunch: boolean;
   autoCheckUpdates: boolean;
   gdriveImportDir: string;
+}
+
+export const APPLE_PHOTOS_AUTOMATION_SETTINGS_URL =
+  "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation";
+
+export const APPLE_PHOTOS_ALBUM_PRESETS = [
+  "{roll}",
+  "{date} - {roll}",
+  "{date} | {film}",
+  "{film} ({camera})",
+] as const;
+
+export const APPLE_PHOTOS_ALBUM_TOKENS = [
+  "{roll}",
+  "{date}",
+  "{film}",
+  "{camera}",
+  "{lab}",
+] as const;
+
+export interface ApplePhotosAlbumTokenValues {
+  roll: string;
+  date?: string;
+  film?: string;
+  camera?: string;
+  lab?: string;
 }
 
 export interface GDriveDownloadProgress {
@@ -348,6 +375,7 @@ export const DEFAULT_APP_PREFERENCES: AppPreferences = {
   themeMode: "dark",
   revealInFinderAfterExport: false,
   importToApplePhotosAfterExport: false,
+  applePhotosAlbumTemplate: "{roll}",
   createRollSubfolders: true,
   incrementStepSeconds: 60,
   scannerExifMode: "replace",
@@ -383,6 +411,11 @@ export function loadAppPreferences(): AppPreferences {
       importToApplePhotosAfterExport: Boolean(
         parsed.importToApplePhotosAfterExport
       ),
+      applePhotosAlbumTemplate:
+        typeof parsed.applePhotosAlbumTemplate === "string" &&
+        parsed.applePhotosAlbumTemplate.trim().length > 0
+          ? parsed.applePhotosAlbumTemplate
+          : "{roll}",
       createRollSubfolders:
         typeof parsed.createRollSubfolders === "boolean"
           ? parsed.createRollSubfolders
@@ -945,4 +978,114 @@ export function sanitizeDiagnosticText(raw: string): string {
       "<redacted-path>"
     )
     .replace(/<redacted-path>\.(?=\s|$)/g, "<redacted-path>.");
+}
+
+/**
+ * Formats a customizable Apple Photos album naming template with roll metadata,
+ * gracefully collapsing empty tokens, empty parentheses, and redundant separators.
+ */
+export function formatApplePhotosAlbumName(
+  template: string,
+  values: ApplePhotosAlbumTokenValues
+): string {
+  const effectiveTemplate = template.trim() || "{roll}";
+  const tokenMap: Record<string, string> = {
+    roll: (values.roll ?? "").trim(),
+    date: (values.date ?? "").trim(),
+    film: (values.film ?? "").trim(),
+    camera: (values.camera ?? "").trim(),
+    lab: (values.lab ?? "").trim(),
+  };
+
+  let out = effectiveTemplate.replace(
+    /\{(roll|date|film|camera|lab)\}/gi,
+    (_, key: string) => tokenMap[key.toLowerCase()] ?? ""
+  );
+
+  // Clean up empty brackets/parentheses and repeated or dangling separators until stable
+  let prev = "";
+  while (out !== prev) {
+    prev = out;
+    out = out
+      .replace(/\(\s*[-|·•/—–:,]*\s*\)/g, " ")
+      .replace(/\[\s*[-|·•/—–:,]*\s*\]/g, " ")
+      .replace(/（\s*[-|·•/—–:,]*\s*）/g, " ")
+      .replace(/【\s*[-|·•/—–:,]*\s*】/g, " ")
+      // Collapse consecutive separator pairs such as " -  - " or " |  · "
+      .replace(/\s+([-|·•/—–])\s+(?=[-|·•/—–](?:\s|$))/g, " ")
+      .replace(/\s*([-|·•/—–])\s*\1\s*/g, " $1 ")
+      // Strip leading/trailing separators (with spaces)
+      .replace(/^\s*[-|·•/—–:,]+\s*/, "")
+      .replace(/\s*[-|·•/—–:,]+\s*$/, "")
+      // Normalize runs of whitespace
+      .replace(/\s{2,}/g, " ")
+      .trim();
+
+    // Unwrap lone outer parentheses if an adjacent token was empty (e.g. "(Olympus OM-10)")
+    if (
+      out.startsWith("(") &&
+      out.endsWith(")") &&
+      out.indexOf("(", 1) === -1 &&
+      out.indexOf(")") === out.length - 1
+    ) {
+      out = out.slice(1, -1).trim();
+    } else if (
+      out.startsWith("（") &&
+      out.endsWith("）") &&
+      out.indexOf("（", 1) === -1 &&
+      out.indexOf("）") === out.length - 1
+    ) {
+      out = out.slice(1, -1).trim();
+    }
+  }
+
+  return out || tokenMap.roll || "Film Roll";
+}
+
+/**
+ * Extracts roll metadata tokens for formatting the Apple Photos album title.
+ */
+export function extractRollAlbumTokenValues(
+  roll: FilmRoll,
+  rollDisplayTitle: string,
+  stepSeconds: TimeIncrementStepSeconds
+): ApplePhotosAlbumTokenValues {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  let dateStr = "";
+  const baseDt = roll.config.dateTime.baseDateTime.trim()
+    ? parseLocalDateTime(roll.config.dateTime.baseDateTime)
+    : null;
+  if (baseDt) {
+    dateStr = `${baseDt.getFullYear()}-${pad(baseDt.getMonth() + 1)}-${pad(
+      baseDt.getDate()
+    )}`;
+  } else if (roll.frames.length > 0) {
+    const resolved = resolveRollTimestamps(roll, stepSeconds);
+    const firstExif = resolved.byPath[roll.frames[0].path]?.exifTimestamp;
+    const firstParsed = firstExif ? parseLocalDateTime(firstExif) : null;
+    if (firstParsed) {
+      dateStr = `${firstParsed.getFullYear()}-${pad(
+        firstParsed.getMonth() + 1
+      )}-${pad(firstParsed.getDate())}`;
+    }
+  }
+
+  const make = roll.config.make.value.trim();
+  const model = roll.config.model.value.trim();
+  let camera = "";
+  if (make && model) {
+    camera = model.toLowerCase().startsWith(make.toLowerCase())
+      ? model
+      : `${make} ${model}`;
+  } else {
+    camera = model || make;
+  }
+
+  return {
+    roll: rollDisplayTitle.trim(),
+    date: dateStr,
+    film: roll.config.filmStock.value.trim(),
+    camera,
+    lab: roll.config.userComment.value.trim(),
+  };
 }

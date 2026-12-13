@@ -52,6 +52,7 @@ import {
   relaunchInstalledUpdate,
 } from "./services/updaterService";
 import {
+  APPLE_PHOTOS_AUTOMATION_SETTINGS_URL,
   type AddCustomGearInput,
   type AppMetadata,
   type AppPreferences,
@@ -69,7 +70,9 @@ import {
   type CustomGearCategory,
   type CustomGearStore,
   type ExifPreset,
+  extractRollAlbumTokenValues,
   type FilmRoll,
+  formatApplePhotosAlbumName,
   type FrameLensOverride,
   type GearCatalog,
   getBundledDefaultCatalog,
@@ -1229,10 +1232,19 @@ export const App: React.FC = () => {
       ) {
         const albumTitleByRollId = new Map<string, string>();
         for (const r of targetRolls) {
-          const title = r.isLoose
+          const rollDisplayTitle = r.isLoose
             ? t("tabs.looseRollDisplayName", { index: r.looseIndex ?? 1 })
             : r.folderName;
-          albumTitleByRollId.set(r.id, title);
+          const tokenValues = extractRollAlbumTokenValues(
+            r,
+            rollDisplayTitle,
+            preferences.incrementStepSeconds
+          );
+          const resolvedAlbumName = formatApplePhotosAlbumName(
+            preferences.applePhotosAlbumTemplate,
+            tokenValues
+          );
+          albumTitleByRollId.set(r.id, resolvedAlbumName);
         }
 
         const importedAlbums: string[] = [];
@@ -1528,6 +1540,11 @@ export const App: React.FC = () => {
       <CompletionModal
         summary={exportSummary}
         onShowInFinder={revealInFinderCommand}
+        onOpenAutomationSettings={() => {
+          openExternalUrlCommand(APPLE_PHOTOS_AUTOMATION_SETTINGS_URL).catch(
+            (err) => setErrorMessage(String(err))
+          );
+        }}
         onDoneAndReset={handleDoneAndResetToEmpty}
         onDismissKeepEditing={() => setExportSummary(null)}
       />

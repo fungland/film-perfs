@@ -17,6 +17,7 @@ import {
   Monitor,
   Moon,
   RefreshCw,
+  ShieldAlert,
   SlidersHorizontal,
   Sun,
   Trash2,
@@ -31,6 +32,9 @@ import {
   SUPPORTED_LANGUAGES,
 } from "../i18n";
 import {
+  APPLE_PHOTOS_ALBUM_PRESETS,
+  APPLE_PHOTOS_ALBUM_TOKENS,
+  APPLE_PHOTOS_AUTOMATION_SETTINGS_URL,
   type AppMetadata,
   type AppPreferences,
   type AppUpdateState,
@@ -38,6 +42,7 @@ import {
   type CustomGearCategory,
   type CustomGearStore,
   type ExifPreset,
+  formatApplePhotosAlbumName,
   formatStepShortLabel,
   type GearCatalog,
   type ScannerExifMode,
@@ -515,29 +520,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       />
                     </div>
 
-                    {isMacOS && (
-                      <div className="p-3.5 flex items-center justify-between gap-4">
-                        <div className="min-w-0">
-                          <div className="font-medium text-[#2C2218] dark:text-zinc-100">
-                            {t("settings.general.importApplePhotosLabel")}
-                          </div>
-                          <p className="text-[0.6875rem] text-[#6E563D] dark:text-zinc-400 mt-0.5">
-                            {t("settings.general.importApplePhotosDesc")}
-                          </p>
-                        </div>
-                        <SwitchToggle
-                          checked={preferences.importToApplePhotosAfterExport}
-                          ariaLabel={t("settings.general.importApplePhotosLabel")}
-                          testId="toggle-import-apple-photos"
-                          onChange={(next) =>
-                            onUpdatePreferences({
-                              importToApplePhotosAfterExport: next,
-                            })
-                          }
-                        />
-                      </div>
-                    )}
-
                     <div className="p-3.5 flex items-center justify-between gap-3">
                       <div className="min-w-0 flex-1">
                         <div className="font-medium text-[#2C2218] dark:text-zinc-100">
@@ -637,6 +619,173 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     </div>
                   </div>
                 </section>
+
+                {/* Apple Photos (macOS) */}
+                {isMacOS && (
+                  <section
+                    data-testid="settings-apple-photos-section"
+                    className="space-y-2.5"
+                  >
+                    <h3 className="text-[0.6875rem] font-semibold uppercase tracking-wider text-[#7A634A] dark:text-zinc-500">
+                      {t("settings.export.applePhotosTitle")}
+                    </h3>
+
+                    <div className="rounded-xl border border-[#B89F82]/80 dark:border-zinc-800 bg-[#FAF7F2]/80 dark:bg-zinc-900/45 divide-y divide-[#B89F82]/50 dark:divide-zinc-800/80">
+                      <div className="p-3.5 flex items-center justify-between gap-4">
+                        <div className="min-w-0">
+                          <div className="font-medium text-[#2C2218] dark:text-zinc-100">
+                            {t("settings.export.importApplePhotosLabel")}
+                          </div>
+                          <p className="text-[0.6875rem] text-[#6E563D] dark:text-zinc-400 mt-0.5">
+                            {t("settings.export.importApplePhotosDesc")}
+                          </p>
+                        </div>
+                        <SwitchToggle
+                          checked={preferences.importToApplePhotosAfterExport}
+                          ariaLabel={t("settings.export.importApplePhotosLabel")}
+                          testId="toggle-import-apple-photos"
+                          onChange={(next) =>
+                            onUpdatePreferences({
+                              importToApplePhotosAfterExport: next,
+                            })
+                          }
+                        />
+                      </div>
+
+                      {preferences.importToApplePhotosAfterExport && (
+                        <div className="p-3.5 space-y-3.5">
+                          {/* macOS Automation Permission Notice */}
+                          <div
+                            data-testid="apple-photos-permission-notice"
+                            className="rounded-lg border border-amber-500/35 bg-amber-500/10 p-3 space-y-2"
+                          >
+                            <div className="flex items-start gap-2 text-[0.6875rem] leading-relaxed text-[#5C4936] dark:text-amber-200/90">
+                              <ShieldAlert className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                              <span>
+                                {t("settings.export.applePhotosPermissionNotice")}
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              data-testid="open-automation-settings-btn"
+                              onClick={() =>
+                                onOpenExternalUrl(
+                                  APPLE_PHOTOS_AUTOMATION_SETTINGS_URL
+                                )
+                              }
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[0.6875rem] font-semibold border border-amber-600/40 dark:border-amber-500/40 bg-white/80 dark:bg-zinc-900/80 text-amber-900 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-zinc-800 transition"
+                            >
+                              <ExternalLink className="w-3 h-3 shrink-0" />
+                              <span>
+                                {t("settings.export.openAutomationSettings")}
+                              </span>
+                            </button>
+                          </div>
+
+                          {/* Customizable Album Naming Format */}
+                          <div
+                            data-testid="apple-photos-album-template-section"
+                            className="space-y-2"
+                          >
+                            <div className="font-medium text-[#2C2218] dark:text-zinc-100">
+                              {t("settings.export.albumTemplateLabel")}
+                            </div>
+
+                            {/* Preset Quick-Select Pills */}
+                            <div className="flex flex-wrap gap-1.5">
+                              {APPLE_PHOTOS_ALBUM_PRESETS.map((preset) => {
+                                const isActive =
+                                  (preferences.applePhotosAlbumTemplate.trim() ||
+                                    "{roll}") === preset;
+                                return (
+                                  <button
+                                    key={preset}
+                                    type="button"
+                                    onClick={() =>
+                                      onUpdatePreferences({
+                                        applePhotosAlbumTemplate: preset,
+                                      })
+                                    }
+                                    className={`px-2 py-1 rounded-md text-[0.6875rem] font-mono border transition ${
+                                      isActive
+                                        ? "bg-amber-500 text-zinc-950 border-amber-500 font-semibold shadow-sm"
+                                        : "bg-white dark:bg-zinc-900 border-[#B89F82]/80 dark:border-zinc-700 text-[#5C4936] dark:text-zinc-300 hover:border-amber-600 dark:hover:border-amber-500/50"
+                                    }`}
+                                  >
+                                    {preset}
+                                  </button>
+                                );
+                              })}
+                            </div>
+
+                            {/* Editable Template Input */}
+                            <input
+                              type="text"
+                              data-testid="apple-photos-album-template-input"
+                              value={preferences.applePhotosAlbumTemplate}
+                              placeholder={t(
+                                "settings.export.albumTemplatePlaceholder"
+                              )}
+                              onChange={(e) =>
+                                onUpdatePreferences({
+                                  applePhotosAlbumTemplate: e.target.value,
+                                })
+                              }
+                              className="w-full px-3 py-1.5 rounded-lg text-xs font-mono bg-white dark:bg-zinc-900 border border-[#B89F82]/80 dark:border-zinc-700 text-[#2C2218] dark:text-zinc-100 placeholder-[#9C856B] dark:placeholder-zinc-500 outline-none focus:border-amber-500/70"
+                            />
+
+                            {/* Clickable Token Chips */}
+                            <div className="flex flex-wrap items-center gap-1.5 text-[0.6875rem] text-[#6E563D] dark:text-zinc-400">
+                              <span>
+                                {t("settings.export.albumTemplateTokensHint")}
+                              </span>
+                              {APPLE_PHOTOS_ALBUM_TOKENS.map((token) => (
+                                <button
+                                  key={token}
+                                  type="button"
+                                  onClick={() => {
+                                    const current =
+                                      preferences.applePhotosAlbumTemplate;
+                                    const sep =
+                                      current.length === 0 ||
+                                      /[\s\-|·/([（【]$/.test(current)
+                                        ? ""
+                                        : " - ";
+                                    onUpdatePreferences({
+                                      applePhotosAlbumTemplate: `${current}${sep}${token}`,
+                                    });
+                                  }}
+                                  className="px-1.5 py-0.5 rounded bg-[#ECE4D6]/80 dark:bg-zinc-800 hover:bg-amber-500/20 text-[#2C2218] dark:text-zinc-300 font-mono transition"
+                                >
+                                  {token}
+                                </button>
+                              ))}
+                            </div>
+
+                            {/* Live Preview */}
+                            <div
+                              data-testid="apple-photos-album-preview"
+                              className="px-2.5 py-1.5 rounded-md bg-white/80 dark:bg-zinc-950/70 border border-[#B89F82]/50 dark:border-zinc-800 font-mono text-[0.6875rem] text-[#5C4936] dark:text-zinc-300 truncate"
+                            >
+                              {t("settings.export.albumTemplatePreview", {
+                                preview: formatApplePhotosAlbumName(
+                                  preferences.applePhotosAlbumTemplate,
+                                  {
+                                    roll: "Roll 01",
+                                    date: "2026-12-13",
+                                    film: "Kodak Portra 400",
+                                    camera: "Olympus OM-10",
+                                    lab: "Color Six",
+                                  }
+                                ),
+                              })}
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </section>
+                )}
 
                 {/* Sequence Timestamp Increment */}
                 <section className="space-y-2.5">

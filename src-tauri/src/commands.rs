@@ -526,11 +526,23 @@ pub async fn open_database_folder(app: AppHandle) -> Result<String, String> {
     Ok(path_str)
 }
 
+fn is_allowed_external_url(url: &str) -> bool {
+    let trimmed = url.trim();
+    if trimmed.starts_with("https://") || trimmed.starts_with("http://") {
+        return true;
+    }
+    #[cfg(target_os = "macos")]
+    if trimmed.starts_with("x-apple.systempreferences:") {
+        return true;
+    }
+    false
+}
+
 #[tauri::command]
 pub fn open_external_url(url: String) -> Result<(), String> {
     let trimmed = url.trim();
-    if !trimmed.starts_with("https://") && !trimmed.starts_with("http://") {
-        return Err("Only http/https URLs are supported.".to_string());
+    if !is_allowed_external_url(trimmed) {
+        return Err("Unsupported URL scheme.".to_string());
     }
 
     #[cfg(target_os = "macos")]
@@ -794,6 +806,16 @@ mod tests {
         let meta = get_app_metadata();
         assert!(!meta.version.is_empty());
         assert!(!meta.build_number.is_empty());
+    }
+
+    #[test]
+    fn test_is_allowed_external_url_scheme_validation() {
+        assert!(is_allowed_external_url("https://github.com/fungland/film-perfs"));
+        assert!(!is_allowed_external_url("file:///etc/passwd"));
+        #[cfg(target_os = "macos")]
+        assert!(is_allowed_external_url(
+            "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation"
+        ));
     }
 
     #[test]

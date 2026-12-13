@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
+  ExternalLink,
   FolderOpen,
   Images,
   RotateCcw,
@@ -12,6 +13,7 @@ import type { RollExportSummary } from "../types/exif";
 interface CompletionModalProps {
   summary: RollExportSummary | null;
   onShowInFinder: (path: string) => Promise<void>;
+  onOpenAutomationSettings?: () => void;
   onDoneAndReset: () => void;
   onDismissKeepEditing: () => void;
 }
@@ -19,6 +21,7 @@ interface CompletionModalProps {
 export const CompletionModal: React.FC<CompletionModalProps> = ({
   summary,
   onShowInFinder,
+  onOpenAutomationSettings,
   onDoneAndReset,
 }) => {
   const { t } = useTranslation();
@@ -120,7 +123,7 @@ export const CompletionModal: React.FC<CompletionModalProps> = ({
               {summary.applePhotos.permissionDenied && (
                 <div
                   data-testid="apple-photos-permission-warning"
-                  className="rounded-lg border border-amber-400/60 dark:border-amber-700/70 bg-amber-50 dark:bg-amber-950/40 p-3 space-y-1 text-amber-900 dark:text-amber-200"
+                  className="rounded-lg border border-amber-400/60 dark:border-amber-700/70 bg-amber-50 dark:bg-amber-950/40 p-3 space-y-2 text-amber-900 dark:text-amber-200"
                 >
                   <div className="font-semibold flex items-center gap-1.5">
                     <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
@@ -129,6 +132,16 @@ export const CompletionModal: React.FC<CompletionModalProps> = ({
                   <p className="text-[0.6875rem] leading-relaxed text-amber-800 dark:text-amber-300">
                     {t("applePhotos.permissionDeniedHint")}
                   </p>
+                  {onOpenAutomationSettings && (
+                    <button
+                      type="button"
+                      onClick={onOpenAutomationSettings}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[0.6875rem] font-semibold border border-amber-600/40 dark:border-amber-500/40 bg-white/80 dark:bg-zinc-900/80 text-amber-900 dark:text-amber-300 hover:bg-amber-100/80 dark:hover:bg-zinc-800 transition"
+                    >
+                      <ExternalLink className="w-3 h-3 shrink-0" />
+                      <span>{t("settings.export.openAutomationSettings")}</span>
+                    </button>
+                  )}
                 </div>
               )}
 

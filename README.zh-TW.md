@@ -8,7 +8,7 @@
 
 [English](README.md) · [繁體中文（香港）](README.zh-HK.md) · **繁體中文（台灣）** · [日本語](README.ja.md)
 
-[![Status: Public Beta](https://img.shields.io/badge/Status-Public_Beta_v1.0.0--beta.4-f59e0b?style=flat-square)](https://github.com/fungland/film-perfs/releases)
+[![Latest Release](https://img.shields.io/github/v/release/fungland/film-perfs?include_prereleases&style=flat-square&label=Release&color=f59e0b)](https://github.com/fungland/film-perfs/releases)
 [![Platform: macOS Universal](https://img.shields.io/badge/macOS-Apple_Silicon_%26_Intel-18181b?style=flat-square)](https://github.com/fungland/film-perfs/releases)
 [![Privacy: 100% Local](https://img.shields.io/badge/Privacy-100%25_Local_%C2%B7_Zero_Telemetry-10b981?style=flat-square)](#privacy)
 [![License: MIT](https://img.shields.io/badge/License-MIT-3f3f46?style=flat-square)](LICENSE)

@@ -1,5 +1,5 @@
 import React from "react";
-import { AlertCircle, Folder, Images, Loader2, FilePenLine } from "lucide-react";
+import { Folder, Images, Loader2, FilePenLine } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { ApplePhotosPermissionStatus } from "../types/exif";
 
@@ -73,47 +73,51 @@ export const BottomActionBar: React.FC<BottomActionBarProps> = ({
         </span>
       </button>
 
-      {/* Right: Optional macOS Apple Photos Chip + Permission Warning Badge + Primary Amber CTA */}
+      {/* Right: Optional macOS Apple Photos Chip + Primary Amber CTA */}
       <div className="flex items-center gap-2 shrink-0">
         {isMacOS && (
-          <div className="inline-flex items-center gap-1 shrink-0">
-            <button
-              type="button"
-              disabled={isBusy}
-              aria-pressed={importToApplePhotos}
-              data-testid="toggle-apple-photos-chip"
-              title={t("exportBar.applePhotosToggleTooltip")}
-              onClick={onToggleImportToApplePhotos}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition disabled:opacity-45 shrink-0 ${
+          <button
+            type="button"
+            disabled={isBusy}
+            aria-pressed={importToApplePhotos}
+            aria-label={
+              showPhotosPermissionWarning
+                ? t("exportBar.applePhotosPermissionWarningAria")
+                : undefined
+            }
+            data-testid="toggle-apple-photos-chip"
+            title={
+              showPhotosPermissionWarning
+                ? t("exportBar.applePhotosPermissionWarningTooltip")
+                : t("exportBar.applePhotosToggleTooltip")
+            }
+            onClick={
+              showPhotosPermissionWarning
+                ? onOpenApplePhotosSettings
+                : onToggleImportToApplePhotos
+            }
+            className={`relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition disabled:opacity-45 shrink-0 ${
+              importToApplePhotos
+                ? "border-amber-600 dark:border-amber-500/70 bg-amber-500/15 text-amber-900 dark:text-amber-300 shadow-sm"
+                : "border-[#B89F82] dark:border-zinc-800 bg-[#F5F0E8] dark:bg-zinc-900 text-[#5C4936] dark:text-zinc-400 hover:text-[#2C2218] dark:hover:text-zinc-200 hover:border-amber-600/60"
+            }`}
+          >
+            <Images
+              className={`w-3.5 h-3.5 shrink-0 ${
                 importToApplePhotos
-                  ? "border-amber-600 dark:border-amber-500/70 bg-amber-500/15 text-amber-900 dark:text-amber-300 shadow-sm"
-                  : "border-[#B89F82] dark:border-zinc-800 bg-[#F5F0E8] dark:bg-zinc-900 text-[#5C4936] dark:text-zinc-400 hover:text-[#2C2218] dark:hover:text-zinc-200 hover:border-amber-600/60"
+                  ? "text-amber-700 dark:text-amber-400"
+                  : "text-[#8B7355] dark:text-zinc-500"
               }`}
-            >
-              <Images
-                className={`w-3.5 h-3.5 shrink-0 ${
-                  importToApplePhotos
-                    ? "text-amber-700 dark:text-amber-400"
-                    : "text-[#8B7355] dark:text-zinc-500"
-                }`}
-              />
-              <span>{t("exportBar.applePhotosToggle")}</span>
-            </button>
-
+            />
+            <span>{t("exportBar.applePhotosToggle")}</span>
             {showPhotosPermissionWarning && (
-              <button
-                type="button"
-                disabled={isBusy}
-                data-testid="footer-apple-photos-warning-btn"
-                title={t("exportBar.applePhotosPermissionWarningTooltip")}
-                aria-label={t("exportBar.applePhotosPermissionWarningAria")}
-                onClick={onOpenApplePhotosSettings}
-                className="p-1.5 rounded-full border border-amber-500/50 bg-amber-500/15 hover:bg-amber-500/25 text-amber-600 dark:text-amber-400 transition disabled:opacity-45 shrink-0"
-              >
-                <AlertCircle className="w-3.5 h-3.5 text-amber-500" />
-              </button>
+              <span
+                data-testid="footer-apple-photos-warning-badge"
+                aria-hidden="true"
+                className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-red-500 ring-2 ring-white dark:ring-zinc-900 pointer-events-none"
+              />
             )}
-          </div>
+          </button>
         )}
 
         <button

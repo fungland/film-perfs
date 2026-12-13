@@ -1,0 +1,24 @@
+changelog:
+  exclude:
+    authors:
+      - dependabot
+      - dependabot[bot]
+      - github-actions[bot]
+  categories:
+    - title: "✨ New Features"
+      labels:
+        - enhancement
+        - feature
+        - feat
+    - title: "🐛 Bug Fixes"
+      labels:
+        - bug
+        - fix
+    - title: "🎨 UI & Localization"
+      labels:
+        - ui
+        - i18n
+        - docs
+    - title: "🔧 Maintenance & Other Changes"
+      labels:
+        - "*"

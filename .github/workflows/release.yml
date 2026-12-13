@@ -46,7 +46,7 @@ jobs:
         with:
           tagName: v__VERSION__
           releaseName: "Perfs v__VERSION__"
-          releaseBody: "See the assets below to download **Perfs v__VERSION__** for macOS (Universal `.dmg`), or update seamlessly in-app."
+          generateReleaseNotes: true
           releaseDraft: false
           prerelease: false
           args: --target universal-apple-darwin

@@ -1,0 +1,179 @@
+import type { SupportedLanguage } from "../i18n";
+
+export const ONBOARDING_COMPLETED_KEY = "perfs_has_completed_onboarding";
+export const LAST_SEEN_VERSION_KEY = "perfs_last_seen_version";
+export const MULTI_SELECT_TIP_DISMISSED_KEY = "perfs_tip_multiselect_dismissed";
+export const PERFS_TIPS_RESET_EVENT = "perfs-tips-reset";
+
+export type WhatsNewIconName =
+  | "CloudDownload"
+  | "Images"
+  | "Sparkles"
+  | "Clock"
+  | "SlidersHorizontal"
+  | "FolderOpen";
+
+export interface WhatsNewItem {
+  icon: WhatsNewIconName;
+  title: Record<SupportedLanguage, string>;
+  description: Record<SupportedLanguage, string>;
+}
+
+export interface WhatsNewRelease {
+  version: string;
+  date: string;
+  highlights: WhatsNewItem[];
+}
+
+export const WHATS_NEW_RELEASES: WhatsNewRelease[] = [
+  {
+    version: "1.0.0-beta.6",
+    date: "2026-12-14",
+    highlights: [
+      {
+        icon: "CloudDownload",
+        title: {
+          en: "Google Drive Public Link Importer",
+          "zh-HK": "Google Drive 公開連結一鍵匯入",
+          "zh-TW": "Google Drive 公開連結一鍵匯入",
+          ja: "Google Drive 公開リンク読み込み",
+        },
+        description: {
+          en: "Paste any shared lab folder link with zero API keys or sign-in—nested subfolders automatically split into separate film roll tabs.",
+          "zh-HK": "貼上沖印店分享嘅公開資料夾連結即可直接匯入（免 API Key、免登入），內層子資料夾會自動分拆成獨立菲林筒分頁。",
+          "zh-TW": "貼上沖印店分享的公開資料夾連結即可直接匯入（免 API Key、免登入），內層子資料夾會自動拆分為獨立底片捲分頁。",
+          ja: "現像所などが共有した公開フォルダリンクを貼り付けるだけで自動読み込み（API キー・ログイン不要）。サブフォルダも自動でロール別に展開します。",
+        },
+      },
+      {
+        icon: "Images",
+        title: {
+          en: "Apple Photos Album Auto-Import (macOS)",
+          "zh-HK": "匯出後自動建立 Apple Photos 相簿",
+          "zh-TW": "匯出後自動建立 Apple Photos 相簿",
+          ja: "Apple 写真アルバムへの自動読み込み（macOS）",
+        },
+        description: {
+          en: "Create dedicated Apple Photos albums after export using customizable tokens ({roll}, {date}, {film}, {camera}, {lab}) with live preview.",
+          "zh-HK": "寫入 EXIF 並匯出後自動喺 Apple Photos 建立相簿，支援 {roll}、{date}、{film}、{camera}、{lab} 自訂命名格式及即時預覽。",
+          "zh-TW": "寫入 EXIF 並匯出後自動在 Apple Photos 建立相簿，支援 {roll}、{date}、{film}、{camera}、{lab} 自訂命名格式與即時預覽。",
+          ja: "EXIF 書き出し後に Apple 写真へ専用アルバムを自動作成。{roll}・{date}・{film}・{camera}・{lab} トークンで柔軟に命名できます。",
+        },
+      },
+      {
+        icon: "Sparkles",
+        title: {
+          en: "Refined Darkroom Installer & Settings",
+          "zh-HK": "黑房主題安裝介面與設定優化",
+          "zh-TW": "暗房主題安裝介面與設定優化",
+          ja: "ダークルーム風インストーラー＆設定の洗練",
+        },
+        description: {
+          en: "Custom Retina DMG installer backdrop, reorganized Export preferences, and live macOS Automation permission checks in the footer.",
+          "zh-HK": "全新高解像黑房風格 .dmg 安裝畫面、更清晰嘅匯出設定分類，以及底部即時 macOS「相片」權限提示。",
+          "zh-TW": "全新高解析暗房風格 .dmg 安裝畫面、更清晰的匯出設定分類，以及底部即時 macOS「照片」權限提示。",
+          ja: "Retina 対応のダークルーム風 .dmg 背景、整理された書き出し設定、フッターのリアルタイム macOS 権限ステータスを追加しました。",
+        },
+      },
+    ],
+  },
+];
+
+export function getCurrentAppVersion(): string {
+  return typeof __APP_VERSION__ !== "undefined" && __APP_VERSION__.trim()
+    ? __APP_VERSION__.trim()
+    : "1.0.0";
+}
+
+export function getWhatsNewForVersion(version: string): WhatsNewRelease | null {
+  const normalized = version.trim();
+  if (!normalized) return null;
+  return (
+    WHATS_NEW_RELEASES.find((release) => release.version === normalized) ?? null
+  );
+}
+
+export function loadPromptState(): {
+  hasCompletedOnboarding: boolean;
+  lastSeenVersion: string | null;
+} {
+  try {
+    const completed =
+      localStorage.getItem(ONBOARDING_COMPLETED_KEY) === "true";
+    const lastSeenRaw = localStorage.getItem(LAST_SEEN_VERSION_KEY);
+    const lastSeen =
+      lastSeenRaw && lastSeenRaw.trim().length > 0 ? lastSeenRaw.trim() : null;
+    return {
+      hasCompletedOnboarding: completed,
+      lastSeenVersion: lastSeen,
+    };
+  } catch {
+    return {
+      hasCompletedOnboarding: false,
+      lastSeenVersion: null,
+    };
+  }
+}
+
+export function markOnboardingCompleted(version: string): void {
+  try {
+    localStorage.setItem(ONBOARDING_COMPLETED_KEY, "true");
+    if (version.trim()) {
+      localStorage.setItem(LAST_SEEN_VERSION_KEY, version.trim());
+    }
+  } catch {
+    // Ignore storage restrictions
+  }
+}
+
+export function markVersionSeen(version: string): void {
+  try {
+    if (version.trim()) {
+      localStorage.setItem(LAST_SEEN_VERSION_KEY, version.trim());
+    }
+  } catch {
+    // Ignore storage restrictions
+  }
+}
+
+export function resetOnboardingAndTips(): void {
+  try {
+    localStorage.removeItem(ONBOARDING_COMPLETED_KEY);
+    localStorage.removeItem(LAST_SEEN_VERSION_KEY);
+    localStorage.removeItem(MULTI_SELECT_TIP_DISMISSED_KEY);
+  } catch {
+    // Ignore storage restrictions
+  }
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(PERFS_TIPS_RESET_EVENT));
+  }
+}
+
+export function evaluateStartupPrompt(currentVersion: string): {
+  openOnboarding: boolean;
+  whatsNewRelease: WhatsNewRelease | null;
+} {
+  const { hasCompletedOnboarding, lastSeenVersion } = loadPromptState();
+  if (!hasCompletedOnboarding) {
+    return {
+      openOnboarding: true,
+      whatsNewRelease: null,
+    };
+  }
+
+  if (lastSeenVersion !== currentVersion) {
+    const release = getWhatsNewForVersion(currentVersion);
+    if (release) {
+      return {
+        openOnboarding: false,
+        whatsNewRelease: release,
+      };
+    }
+    markVersionSeen(currentVersion);
+  }
+
+  return {
+    openOnboarding: false,
+    whatsNewRelease: null,
+  };
+}

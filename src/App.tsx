@@ -11,10 +11,20 @@ import {
 import { EmptyDropzone } from "./components/EmptyDropzone";
 import { FileTable } from "./components/FileTable";
 import { GDriveImportModal } from "./components/GDriveImportModal";
+import { OnboardingModal } from "./components/OnboardingModal";
 import { PresetModal } from "./components/PresetModal";
 import { ReportIssueModal } from "./components/ReportIssueModal";
 import { SettingsModal, type SettingsTabId } from "./components/SettingsModal";
 import { TopToolbar } from "./components/TopToolbar";
+import { WhatsNewModal } from "./components/WhatsNewModal";
+import {
+  evaluateStartupPrompt,
+  getCurrentAppVersion,
+  markOnboardingCompleted,
+  markVersionSeen,
+  resetOnboardingAndTips,
+  type WhatsNewRelease,
+} from "./data/whatsNew";
 import {
   addCustomGearItemCommand,
   checkApplePhotosPermissionCommand,
@@ -108,6 +118,9 @@ export const App: React.FC = () => {
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
   const [settingsInitialTab, setSettingsInitialTab] =
     useState<SettingsTabId>("general");
+  const [isOnboardingOpen, setIsOnboardingOpen] = useState<boolean>(false);
+  const [whatsNewRelease, setWhatsNewRelease] =
+    useState<WhatsNewRelease | null>(null);
   const [applePhotosPermissionStatus, setApplePhotosPermissionStatus] =
     useState<ApplePhotosPermissionStatus | "idle">("idle");
   const [isCheckingPhotosPermission, setIsCheckingPhotosPermission] =
@@ -271,6 +284,36 @@ export const App: React.FC = () => {
       setToastNotice(null);
     }, 3400);
   }, []);
+
+  // Evaluate first-launch onboarding or post-update What's New on startup
+  useEffect(() => {
+    const decision = evaluateStartupPrompt(getCurrentAppVersion());
+    if (decision.openOnboarding) {
+      setIsOnboardingOpen(true);
+    } else if (decision.whatsNewRelease) {
+      setWhatsNewRelease(decision.whatsNewRelease);
+    }
+  }, []);
+
+  const handleCompleteOrSkipOnboarding = useCallback(() => {
+    markOnboardingCompleted(getCurrentAppVersion());
+    setIsOnboardingOpen(false);
+  }, []);
+
+  const handleDismissWhatsNew = useCallback(() => {
+    markVersionSeen(getCurrentAppVersion());
+    setWhatsNewRelease(null);
+  }, []);
+
+  const handleOpenOnboardingGuideFromSettings = useCallback(() => {
+    setIsSettingsOpen(false);
+    setIsOnboardingOpen(true);
+  }, []);
+
+  const handleResetOnboardingAndTips = useCallback(() => {
+    resetOnboardingAndTips();
+    showTimedToast(t("settings.general.resetTipsToast"));
+  }, [showTimedToast, t]);
 
   const refreshCustomGear = useCallback(async () => {
     try {
@@ -1157,6 +1200,8 @@ export const App: React.FC = () => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (
         isSettingsOpen ||
+        isOnboardingOpen ||
+        Boolean(whatsNewRelease) ||
         isPresetModalOpen ||
         isGDriveModalOpen ||
         isReportModalOpen ||
@@ -1205,10 +1250,12 @@ export const App: React.FC = () => {
     exportSummary,
     handleClearFrameSelection,
     isGDriveModalOpen,
+    isOnboardingOpen,
     isPresetModalOpen,
     isReportModalOpen,
     isSettingsOpen,
     pendingDuplicateExportRolls,
+    whatsNewRelease,
   ]);
 
   const pendingDuplicateInfo = useMemo(() => {
@@ -1552,6 +1599,19 @@ export const App: React.FC = () => {
             setErrorMessage(String(err))
           );
         }}
+        onOpenOnboardingGuide={handleOpenOnboardingGuideFromSettings}
+        onResetOnboardingAndTips={handleResetOnboardingAndTips}
+      />
+
+      <OnboardingModal
+        isOpen={isOnboardingOpen}
+        onComplete={handleCompleteOrSkipOnboarding}
+        onSkip={handleCompleteOrSkipOnboarding}
+      />
+
+      <WhatsNewModal
+        release={whatsNewRelease}
+        onDismiss={handleDismissWhatsNew}
       />
 
       <ReportIssueModal

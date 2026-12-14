@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowUpCircle,
   Bookmark,
+  BookOpen,
   Bug,
   CheckCircle2,
   ChevronDown,
@@ -17,6 +18,7 @@ import {
   Monitor,
   Moon,
   RefreshCw,
+  RotateCcw,
   ShieldAlert,
   SlidersHorizontal,
   Sun,
@@ -89,6 +91,8 @@ interface SettingsModalProps {
   onRestartToUpdate: () => void;
   onOpenReportIssue: () => void;
   onOpenExternalUrl: (url: string) => void;
+  onOpenOnboardingGuide: () => void;
+  onResetOnboardingAndTips: () => void;
 }
 
 const STEP_OPTIONS: TimeIncrementStepSeconds[] = [10, 30, 60, 120, 300];
@@ -159,13 +163,25 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onRestartToUpdate,
   onOpenReportIssue,
   onOpenExternalUrl,
+  onOpenOnboardingGuide,
+  onResetOnboardingAndTips,
 }) => {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<SettingsTabId>(initialTab);
   const [localePref, setLocalePref] = useState<LocalePreference>(() =>
     getCurrentLocalePreference()
   );
+  const [tipsResetConfirm, setTipsResetConfirm] = useState<boolean>(false);
   const jsonInputRef = useRef<HTMLInputElement | null>(null);
+  const tipsResetTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (tipsResetTimerRef.current != null) {
+        window.clearTimeout(tipsResetTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (
@@ -514,6 +530,78 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             </option>
                           ))}
                         </select>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                {/* Help & Guide */}
+                <section
+                  data-testid="settings-help-guide-section"
+                  className="space-y-3"
+                >
+                  <h3 className="text-[0.6875rem] font-semibold uppercase tracking-wider text-[#7A634A] dark:text-zinc-500">
+                    {t("settings.general.helpAndGuideTitle")}
+                  </h3>
+
+                  <div className="rounded-xl border border-[#B89F82]/80 dark:border-zinc-800 bg-[#FAF7F2]/80 dark:bg-zinc-900/45 divide-y divide-[#B89F82]/50 dark:divide-zinc-800/80">
+                    <div className="p-3.5 flex items-center justify-between gap-4">
+                      <div className="min-w-0">
+                        <div className="font-medium text-[#2C2218] dark:text-zinc-100">
+                          {t("settings.general.walkthroughLabel")}
+                        </div>
+                        <p className="text-[0.6875rem] text-[#6E563D] dark:text-zinc-400 mt-0.5">
+                          {t("settings.general.walkthroughDesc")}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        data-testid="settings-view-guide-btn"
+                        onClick={onOpenOnboardingGuide}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-[#B89F82] dark:border-zinc-700 bg-white dark:bg-zinc-800 text-[#2C2218] dark:text-zinc-100 hover:border-amber-600 dark:hover:border-amber-500/60 transition shrink-0 whitespace-nowrap"
+                      >
+                        <BookOpen className="w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-500 shrink-0" />
+                        <span>{t("settings.general.viewGuideButton")}</span>
+                      </button>
+                    </div>
+
+                    <div className="p-3.5 flex items-center justify-between gap-4">
+                      <div className="min-w-0">
+                        <div className="font-medium text-[#2C2218] dark:text-zinc-100">
+                          {t("settings.general.resetTipsLabel")}
+                        </div>
+                        <p className="text-[0.6875rem] text-[#6E563D] dark:text-zinc-400 mt-0.5">
+                          {t("settings.general.resetTipsDesc")}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        {tipsResetConfirm && (
+                          <span
+                            data-testid="settings-reset-tips-confirm"
+                            className="inline-flex items-center gap-1 text-[0.6875rem] font-medium text-emerald-700 dark:text-emerald-400 whitespace-nowrap"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                            {t("settings.general.resetTipsDone")}
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          data-testid="settings-reset-tips-btn"
+                          onClick={() => {
+                            onResetOnboardingAndTips();
+                            setTipsResetConfirm(true);
+                            if (tipsResetTimerRef.current != null) {
+                              window.clearTimeout(tipsResetTimerRef.current);
+                            }
+                            tipsResetTimerRef.current = window.setTimeout(() => {
+                              setTipsResetConfirm(false);
+                            }, 2500);
+                          }}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-[#B89F82] dark:border-zinc-700 bg-white dark:bg-zinc-800 text-[#2C2218] dark:text-zinc-100 hover:border-amber-600 dark:hover:border-amber-500/60 transition shrink-0 whitespace-nowrap"
+                        >
+                          <RotateCcw className="w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-500 shrink-0" />
+                          <span>{t("settings.general.resetTipsButton")}</span>
+                        </button>
                       </div>
                     </div>
                   </div>

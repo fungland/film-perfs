@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
   AlertTriangle,
@@ -17,6 +17,10 @@ import {
   X,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import {
+  MULTI_SELECT_TIP_DISMISSED_KEY,
+  PERFS_TIPS_RESET_EVENT,
+} from "../data/whatsNew";
 import {
   type FilmRoll,
   formatFrameOffsetBadge,
@@ -40,8 +44,6 @@ interface FileTableProps {
   ) => void;
   onClearSelection: () => void;
 }
-
-const MULTI_SELECT_TIP_DISMISSED_KEY = "perfs_tip_multiselect_dismissed";
 
 function renderTipWithKeycaps(text: string): React.ReactNode {
   const parts = text.split(/(Shift|Cmd)/g);
@@ -126,6 +128,12 @@ export const FileTable: React.FC<FileTableProps> = ({
         return false;
       }
     });
+
+  useEffect(() => {
+    const onTipsReset = () => setHasDismissedMultiSelectTip(false);
+    window.addEventListener(PERFS_TIPS_RESET_EVENT, onTipsReset);
+    return () => window.removeEventListener(PERFS_TIPS_RESET_EVENT, onTipsReset);
+  }, []);
 
   const showMultiSelectTip =
     selectedFrameIds.length === 1 && !hasDismissedMultiSelectTip;

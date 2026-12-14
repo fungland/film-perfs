@@ -1,5 +1,6 @@
 pub mod apple_photos;
 pub mod catalog;
+pub mod cloud_import;
 pub mod commands;
 pub mod exif_ops;
 pub mod gdrive;
@@ -7,20 +8,24 @@ pub mod models;
 pub mod presets;
 pub mod thumbnail;
 
+use tauri::Manager;
 #[cfg(any(target_os = "macos", target_os = "ios"))]
-use tauri::{Emitter, Manager};
+use tauri::Emitter;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let app = tauri::Builder::default()
         .manage(commands::OpenedPathsState::default())
         .manage(gdrive::GDriveImportState::default())
+        .manage(cloud_import::TempZipCacheState::default())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_os::init())
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|_app| {
+            cloud_import::TempZipCacheState::cleanup_stale_startup_cache();
+
             #[cfg(all(target_os = "macos", debug_assertions))]
             {
                 use objc2::{AnyThread, MainThreadMarker};
@@ -62,7 +67,9 @@ pub fn run() {
             commands::take_opened_paths,
             commands::get_default_gdrive_import_dir,
             commands::import_from_gdrive_url,
+            commands::import_from_cloud_url,
             commands::cancel_gdrive_import,
+            commands::cleanup_temp_zip_cache,
             commands::check_apple_photos_permission,
             commands::import_roll_to_apple_photos,
         ])
@@ -70,8 +77,11 @@ pub fn run() {
         .expect("error while building Perfs application");
 
     app.run(|app_handle, event| {
-        #[cfg(not(any(target_os = "macos", target_os = "ios")))]
-        let _ = (app_handle, event);
+        if let tauri::RunEvent::Exit = event {
+            if let Some(zip_cache) = app_handle.try_state::<cloud_import::TempZipCacheState>() {
+                zip_cache.cleanup_all();
+            }
+        }
 
         #[cfg(any(target_os = "macos", target_os = "ios"))]
         if let tauri::RunEvent::Opened { urls } = event {

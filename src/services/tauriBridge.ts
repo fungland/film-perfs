@@ -672,11 +672,11 @@ export async function pickLoosePhotos(): Promise<string[]> {
   const selected = await open({
     directory: false,
     multiple: true,
-    title: "Select Loose Film Scan Images",
+    title: "Select Film Scans or ZIP Archives",
     filters: [
       {
-        name: "Film Scans",
-        extensions: ["jpg", "jpeg", "tif", "tiff", "webp", "png", "dng"],
+        name: "Film Scans & ZIP Archives",
+        extensions: ["jpg", "jpeg", "tif", "tiff", "webp", "png", "dng", "zip"],
       },
     ],
   });
@@ -897,7 +897,7 @@ export async function pickGDriveImportFolder(
     directory: true,
     multiple: false,
     defaultPath: currentDir || undefined,
-    title: "Select Google Drive Import Folder",
+    title: "Select Cloud Import Folder",
   });
   if (!selected || Array.isArray(selected)) return null;
   return selected;
@@ -920,15 +920,65 @@ export async function importFromGDriveUrlCommand(
   onBrowserProgress?: (evt: GDriveDownloadProgress) => void
 ): Promise<string[]> {
   if (!isTauri()) {
+    const isZipArchiveProvider =
+      /dropbox\.com|\/s\/[A-Za-z0-9_-]+|\.zip(?:$|[?#&])|format=zip/i.test(url);
+    const providerTitle = /dropbox\.com/i.test(url)
+      ? "Dropbox"
+      : /\/s\/[A-Za-z0-9_-]+/i.test(url)
+      ? "Nextcloud"
+      : isZipArchiveProvider
+      ? "Cloud ZIP"
+      : "Google Drive";
+
     onBrowserProgress?.({
       phase: "scanning",
-      currentRoll: "Google Drive",
+      currentRoll: providerTitle,
       fileName: "",
       completedFiles: 0,
       totalFiles: 0,
       bytesDownloaded: 0,
+      totalBytes: null,
     });
-    await new Promise((r) => setTimeout(r, 250));
+    await new Promise((r) => setTimeout(r, 220));
+
+    if (isZipArchiveProvider) {
+      const totalBytes = 42_000_000;
+      const steps = [10_500_000, 24_000_000, totalBytes];
+      for (const downloaded of steps) {
+        onBrowserProgress?.({
+          phase: "downloading",
+          currentRoll: providerTitle,
+          fileName: "Lab_Scans_Batch.zip",
+          completedFiles: 0,
+          totalFiles: 0,
+          bytesDownloaded: downloaded,
+          totalBytes,
+        });
+        await new Promise((r) => setTimeout(r, 180));
+      }
+      onBrowserProgress?.({
+        phase: "extracting",
+        currentRoll: "Roll_01_Portra400",
+        fileName: "0001.JPG",
+        completedFiles: 6,
+        totalFiles: 12,
+        bytesDownloaded: totalBytes,
+        totalBytes,
+      });
+      await new Promise((r) => setTimeout(r, 200));
+      onBrowserProgress?.({
+        phase: "extracting",
+        currentRoll: "Roll_02_FujiJapan400",
+        fileName: "0004.JPG",
+        completedFiles: 12,
+        totalFiles: 12,
+        bytesDownloaded: totalBytes,
+        totalBytes,
+      });
+      await new Promise((r) => setTimeout(r, 140));
+      return ["__BROWSER_DEMO_FOLDERS__"];
+    }
+
     const demoFiles = [
       { roll: "Roll_01_Portra400", name: "0001.JPG", bytes: 4_200_000 },
       { roll: "Roll_01_Portra400", name: "0002.JPG", bytes: 8_500_000 },
@@ -942,6 +992,7 @@ export async function importFromGDriveUrlCommand(
         completedFiles: i,
         totalFiles: demoFiles.length,
         bytesDownloaded: demoFiles[i].bytes,
+        totalBytes: null,
       });
       await new Promise((r) => setTimeout(r, 180));
     }
@@ -952,21 +1003,31 @@ export async function importFromGDriveUrlCommand(
       completedFiles: demoFiles.length,
       totalFiles: demoFiles.length,
       bytesDownloaded: 12_900_000,
+      totalBytes: null,
     });
     return ["__BROWSER_DEMO_FOLDERS__"];
   }
 
-  return invoke<string[]>("import_from_gdrive_url", {
+  return invoke<string[]>("import_from_cloud_url", {
     url,
     customDestDir: customDestDir?.trim() || null,
   });
 }
+
+export const importFromCloudUrlCommand = importFromGDriveUrlCommand;
 
 export async function cancelGDriveImportCommand(): Promise<void> {
   if (!isTauri()) {
     return;
   }
   await invoke("cancel_gdrive_import");
+}
+
+export async function cleanupTempZipCacheCommand(): Promise<void> {
+  if (!isTauri()) {
+    return;
+  }
+  await invoke("cleanup_temp_zip_cache");
 }
 
 export async function checkApplePhotosPermissionCommand(): Promise<ApplePhotosPermissionStatus> {

@@ -52,6 +52,23 @@
         <string>dng</string>
       </array>
     </dict>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>ZIP Archive</string>
+      <key>CFBundleTypeRole</key>
+      <string>Viewer</string>
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+      <key>LSItemContentTypes</key>
+      <array>
+        <string>public.zip-archive</string>
+        <string>com.pkware.zip-archive</string>
+      </array>
+      <key>CFBundleTypeExtensions</key>
+      <array>
+        <string>zip</string>
+      </array>
+    </dict>
   </array>
 </dict>
 </plist>

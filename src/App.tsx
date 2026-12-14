@@ -28,6 +28,7 @@ import {
 import {
   addCustomGearItemCommand,
   checkApplePhotosPermissionCommand,
+  cleanupTempZipCacheCommand,
   deleteCustomGearItemCommand,
   deletePresetCommand,
   exportRollsCommand,
@@ -555,7 +556,16 @@ export const App: React.FC = () => {
           mergeImportedRollGroups(groups);
         }
       } catch (err) {
-        setErrorMessage(String(err));
+        const msg = String(err);
+        if (msg.includes("CLOUD_ZIP_ENCRYPTED")) {
+          setErrorMessage(t("gdriveModal.errorZipEncrypted"));
+        } else if (msg.includes("CLOUD_INVALID_ARCHIVE")) {
+          setErrorMessage(t("gdriveModal.errorInvalidArchive"));
+        } else if (msg.includes("CLOUD_NO_IMAGES")) {
+          setErrorMessage(t("gdriveModal.errorNoImages"));
+        } else {
+          setErrorMessage(msg);
+        }
       } finally {
         setIsBusy(false);
         setProgress(null);
@@ -1431,6 +1441,7 @@ export const App: React.FC = () => {
     setExportSummary(null);
     setProgress(null);
     setErrorMessage(null);
+    void cleanupTempZipCacheCommand().catch(() => {});
   }, []);
 
   const activePresetName = activeRoll
@@ -1661,6 +1672,11 @@ export const App: React.FC = () => {
         isOpen={isGDriveModalOpen}
         importDir={preferences.gdriveImportDir || defaultGDriveImportDir}
         onClose={() => setIsGDriveModalOpen(false)}
+        onOpenExternalUrl={(url) => {
+          openExternalUrlCommand(url).catch((err) =>
+            setErrorMessage(String(err))
+          );
+        }}
         onImportComplete={(downloadedDirs) => {
           setIsGDriveModalOpen(false);
           if (downloadedDirs.length > 0) {

@@ -28,6 +28,8 @@ pub struct GDriveDownloadProgress {
     pub completed_files: usize,
     pub total_files: usize,
     pub bytes_downloaded: u64,
+    #[serde(default)]
+    pub total_bytes: Option<u64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -380,7 +382,7 @@ pub fn default_gdrive_import_dir(app: &AppHandle) -> Result<PathBuf, String> {
     Err("Failed to resolve default Pictures import directory".to_string())
 }
 
-fn emit_progress(app: &AppHandle, progress: GDriveDownloadProgress) {
+pub fn emit_progress(app: &AppHandle, progress: GDriveDownloadProgress) {
     let _ = app.emit("gdrive-download-progress", progress);
 }
 
@@ -393,7 +395,7 @@ fn build_embedded_view_url(folder_id: &str, resource_key: Option<&str>) -> Strin
     }
 }
 
-fn is_response_html(resp: &reqwest::Response) -> bool {
+pub fn is_response_html(resp: &reqwest::Response) -> bool {
     resp.headers()
         .get(reqwest::header::CONTENT_TYPE)
         .and_then(|v| v.to_str().ok())
@@ -561,6 +563,7 @@ async fn stream_response_to_disk(
                     completed_files,
                     total_files,
                     bytes_downloaded: *total_bytes_so_far,
+                    total_bytes: None,
                 },
             );
             bytes_since_emit = 0;
@@ -636,6 +639,7 @@ pub async fn run_gdrive_import(
                 completed_files: 0,
                 total_files: 0,
                 bytes_downloaded: 0,
+                total_bytes: None,
             },
         );
 
@@ -760,6 +764,7 @@ pub async fn run_gdrive_import(
                 completed_files: idx,
                 total_files,
                 bytes_downloaded,
+                total_bytes: None,
             },
         );
 
@@ -802,6 +807,7 @@ pub async fn run_gdrive_import(
                 completed_files: idx + 1,
                 total_files,
                 bytes_downloaded,
+                total_bytes: None,
             },
         );
     }

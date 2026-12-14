@@ -3,7 +3,9 @@ import {
   AlertTriangle,
   ClipboardPaste,
   CloudDownload,
+  ExternalLink,
   Folder,
+  FolderArchive,
   Link2,
   Loader2,
   X,
@@ -11,20 +13,32 @@ import {
 import { useTranslation } from "react-i18next";
 import {
   cancelGDriveImportCommand,
-  importFromGDriveUrlCommand,
+  importFromCloudUrlCommand,
   subscribeGDriveProgress,
 } from "../services/tauriBridge";
 import {
+  type CloudProviderId,
   type GDriveDownloadProgress,
-  isValidGDriveFolderInput,
+  inspectCloudLinkInput,
 } from "../types/exif";
 
 interface GDriveImportModalProps {
   isOpen: boolean;
   importDir: string;
   onClose: () => void;
+  onOpenExternalUrl: (url: string) => void;
   onImportComplete: (downloadedPaths: string[]) => void;
 }
+
+const PROVIDER_DISPLAY_NAMES: Record<CloudProviderId, string> = {
+  gdrive: "Google Drive",
+  dropbox: "Dropbox",
+  nextcloud: "Nextcloud",
+  direct_zip: "ZIP",
+  wetransfer: "WeTransfer",
+  onedrive: "OneDrive",
+  unknown: "",
+};
 
 function formatDownloadBytes(bytes: number): string {
   if (bytes <= 0) return "0 B";
@@ -39,6 +53,7 @@ export const GDriveImportModal: React.FC<GDriveImportModalProps> = ({
   isOpen,
   importDir,
   onClose,
+  onOpenExternalUrl,
   onImportComplete,
 }) => {
   const { t } = useTranslation();
@@ -96,26 +111,48 @@ export const GDriveImportModal: React.FC<GDriveImportModalProps> = ({
     if (msg.includes("GDRIVE_SINGLE_FILE")) {
       return t("gdriveModal.errorSingleFile");
     }
-    if (msg.includes("GDRIVE_INVALID_URL")) {
+    if (
+      msg.includes("GDRIVE_INVALID_URL") ||
+      msg.includes("CLOUD_INVALID_URL")
+    ) {
       return t("gdriveModal.errorInvalidUrl");
     }
-    if (msg.includes("GDRIVE_PERMISSION_DENIED")) {
+    if (
+      msg.includes("GDRIVE_PERMISSION_DENIED") ||
+      msg.includes("CLOUD_PERMISSION_DENIED")
+    ) {
       return t("gdriveModal.errorPermissionDenied");
     }
-    if (msg.includes("GDRIVE_NOT_FOUND")) {
+    if (msg.includes("GDRIVE_NOT_FOUND") || msg.includes("CLOUD_NOT_FOUND")) {
       return t("gdriveModal.errorNotFound");
     }
-    if (msg.includes("GDRIVE_NO_IMAGES")) {
+    if (msg.includes("GDRIVE_NO_IMAGES") || msg.includes("CLOUD_NO_IMAGES")) {
       return t("gdriveModal.errorNoImages");
     }
-    if (msg.includes("GDRIVE_CANCELLED")) {
+    if (msg.includes("GDRIVE_CANCELLED") || msg.includes("CLOUD_CANCELLED")) {
       return t("gdriveModal.errorCancelled");
+    }
+    if (msg.includes("CLOUD_ZIP_ENCRYPTED")) {
+      return t("gdriveModal.errorZipEncrypted");
+    }
+    if (msg.includes("CLOUD_INVALID_ARCHIVE")) {
+      return t("gdriveModal.errorInvalidArchive");
+    }
+    if (msg.includes("CLOUD_NOT_ARCHIVE")) {
+      return t("gdriveModal.errorNotArchive");
+    }
+    if (msg.includes("CLOUD_BROWSER_REQUIRED")) {
+      return t("gdriveModal.browserRequiredDesc", {
+        service: msg.includes("ONEDRIVE") ? "OneDrive" : "WeTransfer",
+      });
     }
     const clean = msg.replace(/^Error:\s*/i, "").trim();
     return clean || t("gdriveModal.errorGeneric");
   };
 
-  const validation = isValidGDriveFolderInput(url);
+  const inspection = inspectCloudLinkInput(url);
+  const detectedProviderLabel = PROVIDER_DISPLAY_NAMES[inspection.provider];
+  const isBrowserRequired = inspection.status === "browser_required";
 
   const handlePasteClipboard = async () => {
     try {
@@ -131,11 +168,11 @@ export const GDriveImportModal: React.FC<GDriveImportModalProps> = ({
 
   const handleStartImport = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isDownloading) return;
+    if (isDownloading || isBrowserRequired) return;
 
-    if (!validation.valid) {
+    if (inspection.status !== "valid") {
       setErrorText(
-        validation.reason === "single_file"
+        inspection.reason === "gdrive_single_file"
           ? t("gdriveModal.errorSingleFile")
           : t("gdriveModal.errorInvalidUrl")
       );
@@ -147,15 +184,16 @@ export const GDriveImportModal: React.FC<GDriveImportModalProps> = ({
     setIsCancelling(false);
     setProgress({
       phase: "scanning",
-      currentRoll: "Google Drive",
+      currentRoll: detectedProviderLabel || "Cloud",
       fileName: "",
       completedFiles: 0,
       totalFiles: 0,
       bytesDownloaded: 0,
+      totalBytes: null,
     });
 
     try {
-      const downloadedDirs = await importFromGDriveUrlCommand(
+      const downloadedDirs = await importFromCloudUrlCommand(
         url.trim(),
         importDir || null,
         (evt) => setProgress(evt)
@@ -185,11 +223,20 @@ export const GDriveImportModal: React.FC<GDriveImportModalProps> = ({
     }
   };
 
+  const hasFileProgress = Boolean(progress && progress.totalFiles > 0);
+  const hasByteProgress = Boolean(
+    progress && !hasFileProgress && progress.totalBytes && progress.totalBytes > 0
+  );
   const pct =
-    progress && progress.totalFiles > 0
+    hasFileProgress && progress
       ? Math.min(
           100,
           Math.round((progress.completedFiles / progress.totalFiles) * 100)
+        )
+      : hasByteProgress && progress && progress.totalBytes
+      ? Math.min(
+          100,
+          Math.round((progress.bytesDownloaded / progress.totalBytes) * 100)
         )
       : 0;
 
@@ -230,9 +277,25 @@ export const GDriveImportModal: React.FC<GDriveImportModalProps> = ({
           className="flex-1 min-h-0 overflow-y-auto p-4 space-y-3.5 text-xs"
         >
           <div className="space-y-1.5">
-            <label className="block text-[0.6875rem] font-semibold uppercase tracking-wider text-[#8B7355] dark:text-[#786D61]">
-              {t("gdriveModal.urlLabel")}
-            </label>
+            <div className="flex items-center justify-between gap-2">
+              <label className="block text-[0.6875rem] font-semibold uppercase tracking-wider text-[#8B7355] dark:text-[#786D61]">
+                {t("gdriveModal.urlLabel")}
+              </label>
+
+              {detectedProviderLabel && (
+                <span
+                  data-testid="cloud-provider-badge"
+                  className={`inline-flex items-center px-2 py-0.5 rounded-full text-[0.625rem] font-mono font-semibold ${
+                    isBrowserRequired
+                      ? "bg-amber-500/15 text-[#8C5A1E] dark:text-amber-300"
+                      : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                  }`}
+                >
+                  {detectedProviderLabel}
+                </span>
+              )}
+            </div>
+
             <div className="flex items-center gap-2">
               <div className="relative flex-1 min-w-0 flex items-center">
                 <Link2 className="w-3.5 h-3.5 text-[#8B7355] dark:text-[#786D61] absolute left-3 pointer-events-none" />
@@ -261,10 +324,47 @@ export const GDriveImportModal: React.FC<GDriveImportModalProps> = ({
                 <span>{t("gdriveModal.pasteButton")}</span>
               </button>
             </div>
+
             <p className="text-[0.6875rem] leading-relaxed text-[#6E563D] dark:text-[#A89C8E]">
               {t("gdriveModal.publicLinkNotice")}
             </p>
+            <p className="text-[0.625rem] font-mono text-[#8B7355] dark:text-[#786D61]">
+              {t("gdriveModal.supportedProvidersHint")}
+            </p>
           </div>
+
+          {/* Friendly Browser-Required Guidance for WeTransfer & OneDrive */}
+          {isBrowserRequired && (
+            <div
+              data-testid="cloud-browser-guidance"
+              className="rounded-r-lg border-l-2 border-amber-500 bg-amber-500/10 dark:bg-amber-500/15 px-3.5 py-3 space-y-2.5"
+            >
+              <div className="space-y-1">
+                <div className="font-semibold text-[#7A4B14] dark:text-amber-200 flex items-center gap-1.5">
+                  <FolderArchive className="w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-400 shrink-0" />
+                  <span>
+                    {t("gdriveModal.browserRequiredTitle", {
+                      service: detectedProviderLabel,
+                    })}
+                  </span>
+                </div>
+                <p className="text-[0.6875rem] leading-relaxed text-[#6E563D] dark:text-amber-200/90">
+                  {t("gdriveModal.browserRequiredDesc", {
+                    service: detectedProviderLabel,
+                  })}
+                </p>
+              </div>
+              <button
+                type="button"
+                data-testid="cloud-open-in-browser-btn"
+                onClick={() => onOpenExternalUrl(inspection.normalizedUrl)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[0.6875rem] font-semibold bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-zinc-950 shadow-sm transition-colors"
+              >
+                <ExternalLink className="w-3 h-3 shrink-0" />
+                <span>{t("gdriveModal.openInBrowser")}</span>
+              </button>
+            </div>
+          )}
 
           {/* Local Save Destination */}
           <div className="rounded-xl bg-[#FAF7F2] dark:bg-[#1D1915] px-3 py-2 flex items-center gap-2">
@@ -280,7 +380,7 @@ export const GDriveImportModal: React.FC<GDriveImportModalProps> = ({
             </span>
           </div>
 
-          {/* Live Download Progress */}
+          {/* Live Download & Extraction Progress */}
           {isDownloading && progress && (
             <div
               data-testid="gdrive-progress-box"
@@ -294,13 +394,22 @@ export const GDriveImportModal: React.FC<GDriveImportModalProps> = ({
                       ? t("gdriveModal.scanningStatus", {
                           roll: progress.currentRoll,
                         })
-                      : t("gdriveModal.downloadingStatus", {
+                      : progress.phase === "extracting"
+                      ? t("gdriveModal.extractingStatus", {
+                          roll: progress.currentRoll,
+                        })
+                      : progress.totalFiles > 0
+                      ? t("gdriveModal.downloadingStatus", {
                           roll: progress.currentRoll,
                           file: progress.fileName,
+                        })
+                      : t("gdriveModal.downloadingArchiveStatus", {
+                          roll: progress.currentRoll,
+                          file: progress.fileName || "archive.zip",
                         })}
                   </span>
                 </span>
-                {progress.totalFiles > 0 && (
+                {hasFileProgress && (
                   <span className="font-mono tabular-nums text-[#8C5A1E] dark:text-amber-400 shrink-0">
                     {t("gdriveModal.filesProgress", {
                       completed: progress.completedFiles,
@@ -311,7 +420,8 @@ export const GDriveImportModal: React.FC<GDriveImportModalProps> = ({
               </div>
 
               <div className="h-2 w-full rounded-full bg-[#EFE8DC] dark:bg-[#2C2621] overflow-hidden">
-                {progress.phase === "scanning" || progress.totalFiles === 0 ? (
+                {progress.phase === "scanning" ||
+                (!hasFileProgress && !hasByteProgress) ? (
                   <div className="h-full w-1/3 rounded-full bg-amber-500 animate-pulse" />
                 ) : (
                   <div
@@ -323,7 +433,11 @@ export const GDriveImportModal: React.FC<GDriveImportModalProps> = ({
 
               {progress.bytesDownloaded > 0 && (
                 <div className="text-right font-mono text-[0.625rem] tabular-nums text-[#8B7355] dark:text-[#A89C8E]">
-                  {formatDownloadBytes(progress.bytesDownloaded)}
+                  {progress.totalBytes && progress.totalBytes > 0
+                    ? `${formatDownloadBytes(
+                        progress.bytesDownloaded
+                      )} / ${formatDownloadBytes(progress.totalBytes)}`
+                    : formatDownloadBytes(progress.bytesDownloaded)}
                 </div>
               )}
             </div>
@@ -333,7 +447,7 @@ export const GDriveImportModal: React.FC<GDriveImportModalProps> = ({
           {errorText && (
             <div
               data-testid="gdrive-error-alert"
-              className="rounded-r-lg border-l-2 border-amber-500 bg-amber-500/[0.08] dark:bg-amber-500/[0.12] px-3.5 py-2.5 flex items-start gap-2 text-[0.6875rem] text-[#7A4B14] dark:text-amber-200"
+              className="rounded-r-lg border-l-2 border-amber-500 bg-amber-500/10 dark:bg-amber-500/15 px-3.5 py-2.5 flex items-start gap-2 text-[0.6875rem] text-[#7A4B14] dark:text-amber-200"
             >
               <AlertTriangle className="w-4 h-4 text-[#8C5A1E] dark:text-amber-400 shrink-0 mt-0.5" />
               <span className="leading-snug">{errorText}</span>
@@ -355,7 +469,7 @@ export const GDriveImportModal: React.FC<GDriveImportModalProps> = ({
             <button
               type="submit"
               data-testid="gdrive-start-btn"
-              disabled={isDownloading || !url.trim()}
+              disabled={isDownloading || !url.trim() || isBrowserRequired}
               className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-zinc-950 shadow-sm transition-colors disabled:opacity-45"
             >
               {isDownloading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}

@@ -37,10 +37,10 @@ When film rolls come back from a lab—scanned on a **Noritsu**, **Fujifilm Fron
 ## ✨ Analog Film Workflow & Features
 
 ### 1. Import & Auto-Group by Roll
-- Drag and drop lab scan folders directly into Perfs (or open via Finder **Open With → Perfs**).
-- Each subfolder automatically becomes its own **film roll tab** in a visual darkroom contact sheet (supporting **Light**, **Darkroom**, and **System** themes), with loose scan files also supported.
-- **Google Drive public link import (zero setup):** Click **Google Drive** on the start screen (or the `+` button in the Roll Tabs bar) and paste any public Google Drive folder link (**"Anyone with the link can view"**)—no API key or Google account login required.
-- **Automatic roll splitting & high-res streaming:** Recursively downloads nested lab-delivery subfolders (up to 3 levels deep) into separate **film roll tabs** locally (saved under `~/Pictures/Perfs Imports/`, configurable in **Settings → General**) and streams high-resolution `.jpg` and `.tif` scans directly to disk with live progress tracking and cancellation.
+- Drag and drop lab scan folders or `.zip` archives directly into Perfs (or open folders, images, and `.zip` files via Finder **Open With → Perfs** or by dropping onto the Dock icon).
+- Each subfolder (including nested folders inside `.zip` archives, extracted into temporary cache and auto-cleaned on reset/quit) automatically becomes its own **film roll tab** in a visual darkroom contact sheet (supporting **Light**, **Darkroom**, and **System** themes), with loose scan files also supported.
+- **Zero-setup Cloud Link import (Google Drive, Dropbox, Nextcloud & `.zip`):** Click **Cloud Link** on the start screen (or the `+` button in the Roll Tabs bar) and paste a public share link (**"Anyone with the link can view"**) from **Google Drive**, **Dropbox**, **Nextcloud**, or a **direct `.zip` download URL**—no API key or account sign-in required. *(Links from WeTransfer or OneDrive provide a one-click **Open in Browser** prompt so you can download the `.zip` and drop it straight into Perfs.)*
+- **Automatic roll splitting & high-res streaming:** Recursively downloads nested lab-delivery subfolders or streams cloud `.zip` archives directly into separate **film roll tabs** locally (saved under `~/Pictures/Perfs Imports/`, configurable in **Settings → Export**, with downloaded `.zip` caches removed automatically), supporting high-resolution `.jpg` and `.tif` scans with live progress tracking and cancellation.
 
 ### 2. Strictly Analog Gear & Film Catalog
 - **Offline-ready catalog:** Ships with **140 film cameras** (35mm, Half-Frame, 120 medium format, and Disposable cameras), **66 manual/analog lenses**, and **54 film stocks**—digital bodies are strictly filtered out.
@@ -100,7 +100,7 @@ Perfs works **100% offline** out of the box. The only network requests in the en
 | :--- | :--- | :--- | :--- |
 | **Optional Gear Catalog Sync** | `query.wikidata.org` & `raw.githubusercontent.com/lensfun/lensfun` | Read-only public queries to fetch additional film cameras and lenses (no user or photo data). | **Settings → Catalog** → turn off auto-sync on launch |
 | **Optional Auto-Update Check** | `github.com/fungland/film-perfs/releases/latest/download/latest.json` | Checks the public release manifest for newer versions; downloads are verified via cryptographic `minisign` signature. | **Settings → About** → turn off automatic background updates |
-| **Google Drive Public Link Import (On-Demand)** | `drive.google.com` & `drive.usercontent.google.com` | Read-only fetch of public shared folders and scan files only when you paste a link (no API key, no Google sign-in). | Never runs automatically; only triggered when you import a link |
+| **Cloud Link Import (On-Demand)** | User-provided public link (`drive.google.com`, `dropbox.com`, Nextcloud `/s/`, or direct `.zip`) | Read-only fetch of public shared folders or scan `.zip` archives only when you paste a link (no API key or sign-in). | Never runs automatically; only triggered when you import a link |
 
 ---
 

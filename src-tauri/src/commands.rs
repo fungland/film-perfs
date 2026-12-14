@@ -123,13 +123,61 @@ fn discover_roll_groups(raw_paths: &[String]) -> Vec<DiscoveredGroup> {
     groups
 }
 
+fn is_zip_file(path: &Path) -> bool {
+    path.is_file()
+        && path
+            .extension()
+            .and_then(|e| e.to_str())
+            .map(|ext| ext.eq_ignore_ascii_case("zip"))
+            .unwrap_or(false)
+}
+
+fn expand_input_paths_with_zips(
+    raw_paths: &[String],
+    zip_cache: &crate::cloud_import::TempZipCacheState,
+) -> Result<Vec<String>, String> {
+    let mut expanded: Vec<String> = Vec::with_capacity(raw_paths.len());
+    let mut first_zip_err: Option<String> = None;
+
+    for raw in raw_paths {
+        let p = PathBuf::from(raw);
+        if is_zip_file(&p) {
+            match crate::cloud_import::extract_local_zip_to_temp(&p, zip_cache) {
+                Ok(dirs) => {
+                    for d in dirs {
+                        expanded.push(d.to_string_lossy().to_string());
+                    }
+                }
+                Err(err) => {
+                    if first_zip_err.is_none() {
+                        first_zip_err = Some(err);
+                    }
+                }
+            }
+        } else {
+            expanded.push(raw.clone());
+        }
+    }
+
+    if expanded.is_empty() {
+        if let Some(err) = first_zip_err {
+            return Err(err);
+        }
+    }
+
+    Ok(expanded)
+}
+
 #[tauri::command]
 pub async fn import_paths_into_rolls(
     app: AppHandle,
+    zip_cache: tauri::State<'_, crate::cloud_import::TempZipCacheState>,
     paths: Vec<String>,
 ) -> Result<Vec<ImportedRollGroup>, String> {
+    let cache_handle = crate::cloud_import::TempZipCacheState(std::sync::Arc::clone(&zip_cache.inner().0));
     tauri::async_runtime::spawn_blocking(move || {
-        let discovered = discover_roll_groups(&paths);
+        let expanded_paths = expand_input_paths_with_zips(&paths, &cache_handle)?;
+        let discovered = discover_roll_groups(&expanded_paths);
         let total: usize = discovered.iter().map(|g| g.files.len()).sum();
         if total == 0 {
             return Ok(Vec::new());
@@ -759,7 +807,23 @@ pub async fn import_from_gdrive_url(
     url: String,
     custom_dest_dir: Option<String>,
 ) -> Result<Vec<String>, String> {
-    crate::gdrive::run_gdrive_import(
+    crate::cloud_import::run_cloud_import(
+        &app,
+        &state.cancel_flag,
+        &url,
+        custom_dest_dir.as_deref(),
+    )
+    .await
+}
+
+#[tauri::command]
+pub async fn import_from_cloud_url(
+    app: AppHandle,
+    state: tauri::State<'_, crate::gdrive::GDriveImportState>,
+    url: String,
+    custom_dest_dir: Option<String>,
+) -> Result<Vec<String>, String> {
+    crate::cloud_import::run_cloud_import(
         &app,
         &state.cancel_flag,
         &url,
@@ -775,6 +839,14 @@ pub fn cancel_gdrive_import(
     state
         .cancel_flag
         .store(true, std::sync::atomic::Ordering::SeqCst);
+    Ok(())
+}
+
+#[tauri::command]
+pub fn cleanup_temp_zip_cache(
+    state: tauri::State<'_, crate::cloud_import::TempZipCacheState>,
+) -> Result<(), String> {
+    state.cleanup_all();
     Ok(())
 }
 
@@ -991,6 +1063,50 @@ mod tests {
                 assert_eq!(exif.exposure_time.as_deref(), Some("1/250"));
             }
         }
+    }
+
+    #[test]
+    fn test_expand_input_paths_with_zips_splits_rolls_and_cleans_up() {
+        use std::io::Write;
+        use zip::write::SimpleFileOptions;
+        use zip::ZipWriter;
+
+        let dir = tempdir().unwrap();
+        let zip_path = dir.path().join("Lab_Rolls.zip");
+        let jpg_a = dir.path().join("a.jpg");
+        let jpg_b = dir.path().join("b.jpg");
+        make_jpg(&jpg_a);
+        make_jpg(&jpg_b);
+        let bytes_a = std::fs::read(&jpg_a).unwrap();
+        let bytes_b = std::fs::read(&jpg_b).unwrap();
+
+        {
+            let f = std::fs::File::create(&zip_path).unwrap();
+            let mut writer = ZipWriter::new(f);
+            let opts = SimpleFileOptions::default();
+            writer.start_file("Order_01/Roll_A/0001.jpg", opts).unwrap();
+            writer.write_all(&bytes_a).unwrap();
+            writer.start_file("Order_01/Roll_B/0001.jpg", opts).unwrap();
+            writer.write_all(&bytes_b).unwrap();
+            writer.finish().unwrap();
+        }
+
+        let cache = crate::cloud_import::TempZipCacheState::default();
+        let expanded =
+            expand_input_paths_with_zips(&[zip_path.to_string_lossy().to_string()], &cache)
+                .unwrap();
+        assert_eq!(expanded.len(), 2);
+
+        let groups = discover_roll_groups(&expanded);
+        assert_eq!(groups.len(), 2);
+        assert_eq!(groups[0].folder_name, "Roll_A");
+        assert_eq!(groups[1].folder_name, "Roll_B");
+
+        let extracted_path = PathBuf::from(&expanded[0]);
+        assert!(extracted_path.exists());
+        cache.cleanup_all();
+        assert!(!extracted_path.exists());
+        assert!(zip_path.exists());
     }
 
     impl DiscoveredGroup {

@@ -324,28 +324,86 @@ export interface ApplePhotosAlbumTokenValues {
   lab?: string;
 }
 
+export type CloudProviderId =
+  | "gdrive"
+  | "dropbox"
+  | "nextcloud"
+  | "direct_zip"
+  | "wetransfer"
+  | "onedrive"
+  | "unknown";
+
+export interface CloudLinkInspection {
+  status: "valid" | "browser_required" | "invalid";
+  provider: CloudProviderId;
+  normalizedUrl: string;
+  reason?: "empty" | "gdrive_single_file" | "browser_required" | "invalid";
+}
+
 export interface GDriveDownloadProgress {
-  phase: "scanning" | "downloading" | string;
+  phase: "scanning" | "downloading" | "extracting" | string;
   currentRoll: string;
   fileName: string;
   completedFiles: number;
   totalFiles: number;
   bytesDownloaded: number;
+  totalBytes?: number | null;
 }
 
-export function isValidGDriveFolderInput(raw: string): {
-  valid: boolean;
-  reason?: "empty" | "single_file" | "invalid";
-} {
+export type CloudDownloadProgress = GDriveDownloadProgress;
+
+export function inspectCloudLinkInput(raw: string): CloudLinkInspection {
   const trimmed = raw.trim();
-  if (!trimmed) return { valid: false, reason: "empty" };
+  if (!trimmed) {
+    return {
+      status: "invalid",
+      provider: "unknown",
+      normalizedUrl: "",
+      reason: "empty",
+    };
+  }
+
+  const lower = trimmed.toLowerCase();
+
+  if (lower.includes("we.tl/") || lower.includes("wetransfer.com/")) {
+    return {
+      status: "browser_required",
+      provider: "wetransfer",
+      normalizedUrl: /^https?:\/\//i.test(trimmed)
+        ? trimmed
+        : `https://${trimmed}`,
+      reason: "browser_required",
+    };
+  }
+
+  if (
+    lower.includes("1drv.ms/") ||
+    lower.includes("onedrive.live.com/") ||
+    lower.includes("sharepoint.com/")
+  ) {
+    return {
+      status: "browser_required",
+      provider: "onedrive",
+      normalizedUrl: /^https?:\/\//i.test(trimmed)
+        ? trimmed
+        : `https://${trimmed}`,
+      reason: "browser_required",
+    };
+  }
+
   if (
     trimmed.includes("/file/d/") ||
     trimmed.includes("/document/d/") ||
     trimmed.includes("/spreadsheets/d/")
   ) {
-    return { valid: false, reason: "single_file" };
+    return {
+      status: "invalid",
+      provider: "gdrive",
+      normalizedUrl: trimmed,
+      reason: "gdrive_single_file",
+    };
   }
+
   if (
     /\/drive\/(?:u\/\d+\/)?(?:mobile\/)?folders\/[A-Za-z0-9_-]{10,}/i.test(
       trimmed
@@ -353,9 +411,71 @@ export function isValidGDriveFolderInput(raw: string): {
     /(?:embeddedfolderview|folderview|open)\?[^#\s]*\bid=[A-Za-z0-9_-]{10,}/i.test(
       trimmed
     ) ||
-    /^[A-Za-z0-9_-]{10,128}$/.test(trimmed)
+    /^[A-Za-z0-9_-]{15,64}$/.test(trimmed)
   ) {
-    return { valid: true };
+    return {
+      status: "valid",
+      provider: "gdrive",
+      normalizedUrl: trimmed,
+    };
+  }
+
+  if (
+    /^https?:\/\/(?:www\.|dl\.)?dropbox(?:usercontent)?\.com\/(?:scl\/fo|scl\/fi|sh|s)\//i.test(
+      trimmed
+    )
+  ) {
+    return {
+      status: "valid",
+      provider: "dropbox",
+      normalizedUrl: trimmed,
+    };
+  }
+
+  if (
+    /^https?:\/\/[^/]+(?:\/[^?#]*?)?\/(?:index\.php\/)?s\/[A-Za-z0-9_-]+(?:\/download)?\/?(?:\?[^#]*)?(?:#.*)?$/i.test(
+      trimmed
+    )
+  ) {
+    return {
+      status: "valid",
+      provider: "nextcloud",
+      normalizedUrl: trimmed,
+    };
+  }
+
+  const noFrag = trimmed.split("#")[0] ?? trimmed;
+  const pathPart = noFrag.split("?")[0] ?? "";
+  if (
+    /^https?:\/\//i.test(trimmed) &&
+    (pathPart.toLowerCase().endsWith(".zip") ||
+      lower.includes("format=zip") ||
+      lower.includes(".zip&"))
+  ) {
+    return {
+      status: "valid",
+      provider: "direct_zip",
+      normalizedUrl: trimmed,
+    };
+  }
+
+  return {
+    status: "invalid",
+    provider: "unknown",
+    normalizedUrl: trimmed,
+    reason: "invalid",
+  };
+}
+
+export function isValidGDriveFolderInput(raw: string): {
+  valid: boolean;
+  reason?: "empty" | "single_file" | "invalid";
+} {
+  const inspected = inspectCloudLinkInput(raw);
+  if (inspected.status === "valid") return { valid: true };
+  if (inspected.reason === "empty") return { valid: false, reason: "empty" };
+  if (inspected.reason === "gdrive_single_file") {
+    return { valid: false, reason: "single_file" };
   }
   return { valid: false, reason: "invalid" };
 }

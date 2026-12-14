@@ -65,7 +65,7 @@ export const EmptyDropzone: React.FC<EmptyDropzoneProps> = ({
         ref={fileInputRef}
         type="file"
         multiple
-        accept=".jpg,.jpeg,.tif,.tiff,.webp,.png,.dng,image/*"
+        accept=".jpg,.jpeg,.tif,.tiff,.webp,.png,.dng,.zip,image/*,application/zip"
         className="hidden"
         onChange={(e) => {
           if (e.target.files && e.target.files.length > 0) {

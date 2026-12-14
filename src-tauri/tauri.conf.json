@@ -70,6 +70,18 @@
         ],
         "role": "Viewer",
         "rank": "Alternate"
+      },
+      {
+        "name": "ZIP Archive",
+        "ext": [
+          "zip"
+        ],
+        "contentTypes": [
+          "public.zip-archive",
+          "com.pkware.zip-archive"
+        ],
+        "role": "Viewer",
+        "rank": "Alternate"
       }
     ],
     "macOS": {

@@ -27,6 +27,57 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW_RELEASES: WhatsNewRelease[] = [
   {
+    version: "1.0.0-beta.7",
+    date: "2026-12-14",
+    highlights: [
+      {
+        icon: "Sparkles",
+        title: {
+          en: "First-Launch Guide & What's New Highlights",
+          "zh-HK": "首次啟動導覽與版本更新摘要",
+          "zh-TW": "首次啟動導覽與版本更新摘要",
+          ja: "初回ガイド＆新機能ハイライト",
+        },
+        description: {
+          en: "Added a 3-step onboarding walkthrough, post-update feature highlights, and quick Replay / Reset controls under Settings → General.",
+          "zh-HK": "新增三步菲林掃描整理導覽、更新後新功能摘要，並可於「設定 → 一般」隨時重溫導覽或重設相片選取提示。",
+          "zh-TW": "新增三步驟底片掃描整理導覽、更新後新功能摘要，並可於「設定 → 一般」隨時重溫導覽或重設照片選取提示。",
+          ja: "3 ステップの操作ガイド、アップデート後の新機能ハイライト、設定 → 一般からのガイド再表示・リセット機能を追加しました。",
+        },
+      },
+      {
+        icon: "SlidersHorizontal",
+        title: {
+          en: "Streamlined Export & About Settings",
+          "zh-HK": "匯出資料夾與關於分頁優化",
+          "zh-TW": "匯出資料夾與關於分頁優化",
+          ja: "書き出し・情報設定のレイアウト改善",
+        },
+        description: {
+          en: "Organized Finder reveal and Google Drive import folder settings into Export, with single-line update status and automated build metadata in About.",
+          "zh-HK": "將匯出後喺 Finder 顯示及 Google Drive 資料夾設定整合至「匯出」分頁，「關於」頁面加入單行更新狀態同組建編號。",
+          "zh-TW": "將匯出後在 Finder 中顯示及 Google Drive 資料夾設定整合至「匯出」分頁，「關於」頁面加入單行更新狀態與組建編號。",
+          ja: "Finder 表示と Google Drive 読み込み先を「書き出し」タブに整理し、「情報」タブのアップデート表示とビルド番号を自動化しました。",
+        },
+      },
+      {
+        icon: "Images",
+        title: {
+          en: "Refreshed App Icons & Release Notes",
+          "zh-HK": "全新應用程式圖示與發佈體驗",
+          "zh-TW": "全新應用程式圖示與發佈體驗",
+          ja: "アプリアイコン刷新＆リリースノート対応",
+        },
+        description: {
+          en: "Updated Perfs macOS icon assets across all resolutions alongside dynamic release badges and categorized GitHub release notes.",
+          "zh-HK": "全面更新 Perfs 各解像度嘅 macOS 圖示，並完善 Apple Photos 相簿匯入與 GitHub 更新日誌分類。",
+          "zh-TW": "全面更新 Perfs 各解析度的 macOS 圖示，並完善 Apple Photos 相簿匯入與 GitHub 更新日誌分類。",
+          ja: "各解像度の macOS アイコンを刷新し、Apple 写真アルバム連携や GitHub リリースノートの自動分類に対応しました。",
+        },
+      },
+    ],
+  },
+  {
     version: "1.0.0-beta.6",
     date: "2026-12-14",
     highlights: [

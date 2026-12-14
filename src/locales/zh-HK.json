@@ -19,6 +19,7 @@
   },
   "dropzone": {
     "title": "拖放菲林資料夾",
+    "releaseToImport": "放開以載入菲林筒",
     "importFolders": "資料夾",
     "importPhotos": "相片",
     "importGDrive": "Google Drive"

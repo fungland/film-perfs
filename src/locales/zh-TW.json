@@ -19,6 +19,7 @@
   },
   "dropzone": {
     "title": "拖放底片資料夾",
+    "releaseToImport": "放開以載入底片捲",
     "importFolders": "資料夾",
     "importPhotos": "照片",
     "importGDrive": "Google Drive"

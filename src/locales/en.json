@@ -19,6 +19,7 @@
   },
   "dropzone": {
     "title": "Drop Film Roll Folders",
+    "releaseToImport": "Release to load film rolls",
     "importFolders": "Folder",
     "importPhotos": "Photos",
     "importGDrive": "Google Drive"

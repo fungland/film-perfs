@@ -27,6 +27,57 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW_RELEASES: WhatsNewRelease[] = [
   {
+    version: "1.0.0-beta.8",
+    date: "2026-12-15",
+    highlights: [
+      {
+        icon: "CloudDownload",
+        title: {
+          en: "Multi-Cloud Links & ZIP Archive Import",
+          "zh-HK": "多雲端連結與 ZIP 壓縮檔匯入",
+          "zh-TW": "多雲端連結與 ZIP 壓縮檔匯入",
+          ja: "マルチクラウド＆ZIP 書庫読み込み",
+        },
+        description: {
+          en: "Import lab scans from Google Drive, Dropbox, and Nextcloud public links or .zip archives (via drop or Finder), auto-splitting subfolders into roll tabs.",
+          "zh-HK": "支援從 Google Drive、Dropbox、Nextcloud 公開連結或本機 .zip 壓縮檔匯入掃描相片，自動將子資料夾分拆成獨立菲林筒分頁。",
+          "zh-TW": "支援從 Google Drive、Dropbox、Nextcloud 公開連結或本機 .zip 壓縮檔匯入掃描照片，自動將子資料夾拆分為獨立底片捲分頁。",
+          ja: "Google Drive・Dropbox・Nextcloud の公開リンクや .zip 書庫からスキャン画像を読み込み、サブフォルダを自動でロール別に展開します。",
+        },
+      },
+      {
+        icon: "Sparkles",
+        title: {
+          en: "Viewfinder Dropzone & Geometric Guide",
+          "zh-HK": "取景器拖放區與幾何導覽視覺圖",
+          "zh-TW": "觀景窗拖放區與幾何導覽視覺圖",
+          ja: "ファインダー風ドロップ画面＆幾何学ガイド",
+        },
+        description: {
+          en: "Redesigned the start screen with a minimalist optical viewfinder reticle and added custom geometric analog-film artwork across onboarding.",
+          "zh-HK": "以極簡光學取景器刻線重新設計起始拖放畫面，並為三步新手導覽加入專屬菲林幾何視覺圖。",
+          "zh-TW": "以極簡光學觀景窗刻線重新設計起始拖放畫面，並為三步驟新手導覽加入專屬底片幾何視覺圖。",
+          ja: "スタート画面をミニマルな光学ファインダー風に刷新し、3 ステップの初回ガイドにフィルム幾何学イラストを追加しました。",
+        },
+      },
+      {
+        icon: "SlidersHorizontal",
+        title: {
+          en: "Refined Color Palette & UI Polish",
+          "zh-HK": "黑房與淺色主題色彩細節打磨",
+          "zh-TW": "暗房與淺色主題色彩細節打磨",
+          ja: "カラーパレット＆UI コントラストの調整",
+        },
+        description: {
+          en: "Harmonized surface contrast, borders, and darkroom/light theme styling across the contact sheet, inspector, and settings modals.",
+          "zh-HK": "全面統一黑房索引紙、右側參數欄同各設定視窗喺深淺色模式下嘅對比度同邊框層次。",
+          "zh-TW": "全面統一索引紙、右側參數欄與各設定視窗在深淺色模式下的對比度與邊框層次。",
+          ja: "コンタクトシート、インスペクタ、各種モーダル全体の明暗コントラストとボーダー表現を統一し視認性を向上しました。",
+        },
+      },
+    ],
+  },
+  {
     version: "1.0.0-beta.7",
     date: "2026-12-14",
     highlights: [

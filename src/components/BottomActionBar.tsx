@@ -54,7 +54,7 @@ export const BottomActionBar: React.FC<BottomActionBarProps> = ({
         : t("exportBar.exportAll", { count: totalRollsCount });
 
   return (
-    <footer className="shrink-0 min-h-[2.6rem] py-1.5 border-t border-[#B89F82] dark:border-zinc-800/90 bg-[#FAF7F2]/50 dark:bg-zinc-950/95 backdrop-blur-md px-4 flex items-center justify-between gap-3 min-h-14">
+    <footer className="shrink-0 min-h-[2.6rem] py-1.5 border-t border-[#8B7355]/20 dark:border-[#2C2621] bg-[#FAF7F2]/90 dark:bg-[#161310]/90 backdrop-blur-md px-4 flex items-center justify-between gap-3 min-h-14">
       {/* Left: Compact Clickable Folder Pill */}
       <button
         type="button"
@@ -65,7 +65,7 @@ export const BottomActionBar: React.FC<BottomActionBarProps> = ({
             ? t("exportBar.changeFolderTooltip", { path: baseOutputDir })
             : t("exportBar.chooseFolder")
         }
-        className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium border border-[#B89F82] dark:border-zinc-800 bg-[#F5F0E8] dark:bg-zinc-900 text-[#2C2218] dark:text-zinc-200 hover:border-amber-600 dark:hover:border-amber-500/50 hover:bg-[#ECE4D6] dark:hover:text-white transition max-w-[50%] min-w-0 disabled:opacity-50"
+        className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium bg-[#EFE8DC]/70 dark:bg-[#1D1915] hover:bg-[#E8DFCF] dark:hover:bg-[#25201B] text-[#2C2218] dark:text-[#F4EFE6] transition-colors max-w-[50%] min-w-0 disabled:opacity-50"
       >
         <Folder className="w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-500 shrink-0" />
         <span className="truncate">
@@ -96,17 +96,17 @@ export const BottomActionBar: React.FC<BottomActionBarProps> = ({
                 ? onOpenApplePhotosSettings
                 : onToggleImportToApplePhotos
             }
-            className={`relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition disabled:opacity-45 shrink-0 ${
+            className={`relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors disabled:opacity-45 shrink-0 ${
               importToApplePhotos
-                ? "border-amber-600 dark:border-amber-500/70 bg-amber-500/15 text-amber-900 dark:text-amber-300 shadow-sm"
-                : "border-[#B89F82] dark:border-zinc-800 bg-[#F5F0E8] dark:bg-zinc-900 text-[#5C4936] dark:text-zinc-400 hover:text-[#2C2218] dark:hover:text-zinc-200 hover:border-amber-600/60"
+                ? "bg-amber-500/15 dark:bg-amber-500/20 text-[#8C5A1E] dark:text-amber-300 ring-1 ring-amber-500/35"
+                : "bg-[#EFE8DC]/70 dark:bg-[#1D1915] text-[#6E563D] dark:text-[#A89C8E] hover:text-[#2C2218] dark:hover:text-[#F4EFE6] hover:bg-[#E8DFCF] dark:hover:bg-[#25201B]"
             }`}
           >
             <Images
               className={`w-3.5 h-3.5 shrink-0 ${
                 importToApplePhotos
-                  ? "text-amber-700 dark:text-amber-400"
-                  : "text-[#8B7355] dark:text-zinc-500"
+                  ? "text-[#8C5A1E] dark:text-amber-400"
+                  : "text-[#8B7355] dark:text-[#786D61]"
               }`}
             />
             <span>{t("exportBar.applePhotosToggle")}</span>
@@ -114,7 +114,7 @@ export const BottomActionBar: React.FC<BottomActionBarProps> = ({
               <span
                 data-testid="footer-apple-photos-warning-badge"
                 aria-hidden="true"
-                className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-red-500 ring-2 ring-white dark:ring-zinc-900 pointer-events-none"
+                className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-red-500 ring-2 ring-[#FAF7F2] dark:ring-[#161310] pointer-events-none"
               />
             )}
           </button>

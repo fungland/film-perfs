@@ -1440,7 +1440,7 @@ export const App: React.FC = () => {
   return (
     <div
       data-workflow-state={workflowState}
-      className="h-screen w-screen flex flex-col overflow-hidden bg-white text-[#2C2218] dark:bg-zinc-950 dark:text-zinc-100"
+      className="h-screen w-screen flex flex-col overflow-hidden bg-[#F7F2E9] text-[#2C2218] dark:bg-[#0F0D0B] dark:text-[#F4EFE6]"
     >
       <TopToolbar
         rolls={rolls}
@@ -1684,7 +1684,7 @@ export const App: React.FC = () => {
       {toastNotice && (
         <div
           data-testid="catalog-saved-toast"
-          className="fixed bottom-14 right-5 z-50 max-w-sm rounded-full border border-emerald-500/40 bg-zinc-900/95 text-zinc-100 backdrop-blur-md shadow-xl px-3.5 py-2 text-xs flex items-center gap-2"
+          className="fixed bottom-14 right-5 z-50 max-w-sm rounded-full border border-emerald-500/35 bg-[#2C2218]/95 dark:bg-[#1D1915]/95 text-[#F4EFE6] backdrop-blur-md shadow-xl px-3.5 py-2 text-xs flex items-center gap-2"
         >
           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
           <span className="truncate">{toastNotice}</span>
@@ -1692,7 +1692,7 @@ export const App: React.FC = () => {
             type="button"
             onClick={() => setToastNotice(null)}
             aria-label={t("notifications.dismiss")}
-            className="p-0.5 text-zinc-400 hover:text-zinc-200 shrink-0"
+            className="p-0.5 text-[#A89C8E] hover:text-[#F4EFE6] transition-colors shrink-0"
           >
             <X className="w-3 h-3" />
           </button>
@@ -1702,11 +1702,11 @@ export const App: React.FC = () => {
       {errorMessage && (
         <div
           data-testid="error-toast"
-          className="fixed bottom-14 right-5 z-50 max-w-md rounded-xl border border-amber-400/50 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md shadow-xl px-3.5 py-2.5 text-xs flex items-start justify-between gap-2.5"
+          className="fixed bottom-14 right-5 z-50 max-w-md rounded-xl border border-amber-500/35 bg-white/95 dark:bg-[#1D1915]/95 backdrop-blur-md shadow-xl px-3.5 py-2.5 text-xs flex items-start justify-between gap-2.5"
         >
           <div className="flex items-start gap-2 min-w-0">
             <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
-            <p className="text-zinc-700 dark:text-zinc-200 break-words">
+            <p className="text-[#2C2218] dark:text-[#F4EFE6] break-words">
               {errorMessage}
             </p>
           </div>
@@ -1718,7 +1718,7 @@ export const App: React.FC = () => {
                 setReportInitialError(errorMessage);
                 setIsReportModalOpen(true);
               }}
-              className="px-2 py-0.5 rounded-md text-[0.6875rem] font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-800 dark:text-amber-300 border border-[#B89F82] dark:border-amber-500/35 transition"
+              className="px-2 py-0.5 rounded-md text-[0.6875rem] font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-[#8C5A1E] dark:text-amber-300 border-0 transition-colors"
             >
               {t("notifications.reportAction")}
             </button>
@@ -1726,7 +1726,7 @@ export const App: React.FC = () => {
               type="button"
               onClick={() => setErrorMessage(null)}
               aria-label={t("notifications.dismiss")}
-              className="p-0.5 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200"
+              className="p-0.5 text-[#8B7355] hover:text-[#2C2218] dark:text-[#A89C8E] dark:hover:text-[#F4EFE6] transition-colors"
             >
               <X className="w-3.5 h-3.5" />
             </button>

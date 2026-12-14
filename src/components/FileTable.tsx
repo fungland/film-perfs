@@ -52,7 +52,7 @@ function renderTipWithKeycaps(text: string): React.ReactNode {
       return (
         <kbd
           key={idx}
-          className="inline-flex items-center px-1.5 py-0.5 mx-0.5 rounded-md bg-[#F5F0E8] dark:bg-zinc-800 border border-[#B89F82]/80 dark:border-zinc-700/90 text-[0.6875rem] font-mono font-medium text-[#6E4A22] dark:text-amber-300 shadow-sm leading-none"
+          className="inline-flex items-center px-1.5 py-0.5 mx-0.5 rounded-md bg-[#EFE8DC] dark:bg-[#2A241E] border border-[#8B7355]/20 dark:border-white/[0.08] text-[0.6875rem] font-mono font-medium text-[#6E4A22] dark:text-amber-300 shadow-sm leading-none"
         >
           ⇧ Shift
         </kbd>
@@ -62,7 +62,7 @@ function renderTipWithKeycaps(text: string): React.ReactNode {
       return (
         <kbd
           key={idx}
-          className="inline-flex items-center px-1.5 py-0.5 mx-0.5 rounded-md bg-[#F5F0E8] dark:bg-zinc-800 border border-[#B89F82]/80 dark:border-zinc-700/90 text-[0.6875rem] font-mono font-medium text-[#6E4A22] dark:text-amber-300 shadow-sm leading-none"
+          className="inline-flex items-center px-1.5 py-0.5 mx-0.5 rounded-md bg-[#EFE8DC] dark:bg-[#2A241E] border border-[#8B7355]/20 dark:border-white/[0.08] text-[0.6875rem] font-mono font-medium text-[#6E4A22] dark:text-amber-300 shadow-sm leading-none"
         >
           ⌘ Cmd
         </kbd>
@@ -203,52 +203,85 @@ export const FileTable: React.FC<FileTableProps> = ({
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
       onClick={() => setOpenInfoPath(null)}
-      className="relative flex-1 min-h-0 flex flex-col bg-white dark:bg-zinc-950 overflow-hidden"
+      className="relative flex-1 min-h-0 flex flex-col bg-[#F7F2E9] dark:bg-[#0F0D0B] overflow-hidden"
     >
       {isDragHovering && (
-        <div className="absolute inset-3 z-30 rounded-2xl border-2 border-dashed border-amber-500 bg-amber-500/10 dark:bg-amber-500/15 backdrop-blur-[2px] flex flex-col items-center justify-center pointer-events-none">
+        <div className="absolute inset-4 z-30 rounded-2xl bg-[#F7F2E9]/85 dark:bg-[#0F0D0B]/85 backdrop-blur-sm flex flex-col items-center justify-center pointer-events-none">
+          <span aria-hidden="true" className="absolute top-3 left-3 w-7 h-7 border-t-2 border-l-2 border-amber-500 rounded-tl-md" />
+          <span aria-hidden="true" className="absolute top-3 right-3 w-7 h-7 border-t-2 border-r-2 border-amber-500 rounded-tr-md" />
+          <span aria-hidden="true" className="absolute bottom-3 left-3 w-7 h-7 border-b-2 border-l-2 border-amber-500 rounded-bl-md" />
+          <span aria-hidden="true" className="absolute bottom-3 right-3 w-7 h-7 border-b-2 border-r-2 border-amber-500 rounded-br-md" />
           <UploadCloud className="w-9 h-9 text-amber-500 mb-2" />
-          <p className="text-xs font-semibold text-amber-900 dark:text-amber-100">
+          <p className="text-xs font-semibold text-[#2C2218] dark:text-[#F4EFE6]">
             {t("contactSheet.dropOverlay")}
           </p>
         </div>
       )}
 
-      {/* Roll Visual Summary Strip (Single-Row Gear Pills) */}
-      <div className="shrink-0 px-4 py-2 border-b border-[#B89F82] dark:border-zinc-800/90 bg-[#FAF7F2]/50 dark:bg-zinc-900/60 backdrop-blur-sm flex items-center justify-between gap-2 min-h-14">
-        <div className="flex items-center gap-2 flex-wrap min-w-0">
-          {/* Camera Pill */}
+      {/* Roll Visual Summary Strip (Borderless Typographic Optical Readout) */}
+      <div className="shrink-0 px-5 py-2 border-b border-[#8B7355]/20 dark:border-[#2C2621] bg-[#FAF7F2]/80 dark:bg-[#161310]/80 backdrop-blur-sm flex items-center justify-between gap-3 min-h-14">
+        <div className="flex items-center gap-2.5 flex-wrap min-w-0 text-xs">
+          {/* Camera Readout */}
           <span
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border transition ${cameraSummary
-              ? "bg-white dark:bg-zinc-800/90 border-[#B89F82]/80 dark:border-zinc-700 text-[#2C2218] dark:text-zinc-100 font-medium"
-              : "bg-[#F5F0E8]/80 dark:bg-zinc-900/50 border-[#B89F82]/50 dark:border-zinc-800 text-[#7A634A] dark:text-zinc-500"
-              }`}
+            className={`inline-flex items-center gap-1.5 transition-colors ${
+              cameraSummary
+                ? "text-[#2C2218] dark:text-[#F4EFE6] font-medium"
+                : "text-[#8B7355]/85 dark:text-[#786D61]"
+            }`}
           >
-            <Camera className="w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-400 shrink-0" />
+            <Camera
+              className={`w-3.5 h-3.5 shrink-0 ${
+                cameraSummary
+                  ? "text-[#8C5A1E] dark:text-amber-400"
+                  : "text-[#8B7355]/75 dark:text-[#786D61]"
+              }`}
+            />
             <span className="truncate max-w-[10rem]">
               {cameraSummary || t("contactSheet.cameraUnset")}
             </span>
           </span>
 
-          {/* Lens Pill */}
           <span
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border transition ${lensSummary
-              ? "bg-white dark:bg-zinc-800/90 border-[#B89F82]/80 dark:border-zinc-700 text-[#2C2218] dark:text-zinc-100 font-medium"
-              : "bg-[#F5F0E8]/80 dark:bg-zinc-900/50 border-[#B89F82]/50 dark:border-zinc-800 text-[#7A634A] dark:text-zinc-500"
-              }`}
+            aria-hidden="true"
+            className="text-[#8B7355]/35 dark:text-[#786D61]/45 select-none"
           >
-            <Aperture className="w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-400 shrink-0" />
+            ·
+          </span>
+
+          {/* Lens Readout */}
+          <span
+            className={`inline-flex items-center gap-1.5 transition-colors ${
+              lensSummary
+                ? "text-[#2C2218] dark:text-[#F4EFE6] font-medium"
+                : "text-[#8B7355]/85 dark:text-[#786D61]"
+            }`}
+          >
+            <Aperture
+              className={`w-3.5 h-3.5 shrink-0 ${
+                lensSummary
+                  ? "text-[#8C5A1E] dark:text-amber-400"
+                  : "text-[#8B7355]/75 dark:text-[#786D61]"
+              }`}
+            />
             <span className="truncate max-w-[12.5rem]">
               {lensSummary || t("contactSheet.lensUnset")}
             </span>
           </span>
 
-          {/* Film Stock Pill */}
           <span
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border transition ${filmSummary
-              ? "bg-white dark:bg-zinc-800/90 border-[#B89F82]/80 dark:border-zinc-700 text-[#2C2218] dark:text-zinc-100 font-medium"
-              : "bg-[#F5F0E8]/80 dark:bg-zinc-900/50 border-[#B89F82]/50 dark:border-zinc-800 text-[#7A634A] dark:text-zinc-500"
-              }`}
+            aria-hidden="true"
+            className="text-[#8B7355]/35 dark:text-[#786D61]/45 select-none"
+          >
+            ·
+          </span>
+
+          {/* Film Stock Readout */}
+          <span
+            className={`inline-flex items-center gap-1.5 transition-colors ${
+              filmSummary
+                ? "text-[#2C2218] dark:text-[#F4EFE6] font-medium"
+                : "text-[#8B7355]/85 dark:text-[#786D61]"
+            }`}
           >
             {filmName ? (
               <span
@@ -257,7 +290,7 @@ export const FileTable: React.FC<FileTableProps> = ({
                 )}`}
               />
             ) : (
-              <Film className="w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-400 shrink-0" />
+              <Film className="w-3.5 h-3.5 text-[#8B7355]/75 dark:text-[#786D61] shrink-0" />
             )}
             <span className="truncate max-w-[12.5rem]">
               {filmSummary || t("contactSheet.filmUnset")}
@@ -267,7 +300,7 @@ export const FileTable: React.FC<FileTableProps> = ({
 
         {/* Right: Minimal Utility Icons (Add Loose Photos / Clear Session) */}
         <div className="flex items-center gap-1.5 shrink-0">
-          <span className="text-[0.6875rem] font-mono tabular-nums text-[#7A634A] dark:text-zinc-500 px-1.5">
+          <span className="text-[0.6875rem] font-mono tabular-nums text-[#8B7355] dark:text-[#786D61] px-1.5">
             {t("contactSheet.framesBadge", { count: frames.length })}
           </span>
           <button
@@ -275,7 +308,7 @@ export const FileTable: React.FC<FileTableProps> = ({
             onClick={onAddLoosePhotos}
             title={t("header.addPhotosTooltip")}
             aria-label={t("header.addPhotosTooltip")}
-            className="p-1.5 rounded-lg text-[#7A634A] hover:text-[#2C2218] dark:text-zinc-400 dark:hover:text-zinc-200 hover:bg-[#ECE4D6] dark:hover:bg-zinc-800 transition"
+            className="p-1.5 rounded-lg text-[#6E563D] hover:text-[#2C2218] dark:text-[#A89C8E] dark:hover:text-[#F4EFE6] hover:bg-[#EFE8DC] dark:hover:bg-[#25201B] transition-colors"
           >
             <ImagePlus className="w-3.5 h-3.5" />
           </button>
@@ -284,14 +317,14 @@ export const FileTable: React.FC<FileTableProps> = ({
             onClick={onResetSession}
             title={t("header.newSessionTooltip")}
             aria-label={t("header.newSessionTooltip")}
-            className="p-1.5 rounded-lg text-[#7A634A] hover:text-rose-600 dark:text-zinc-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition"
+            className="p-1.5 rounded-lg text-[#6E563D] hover:text-rose-600 dark:text-[#A89C8E] dark:hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
           >
             <RotateCcw className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>
 
-      {/* 35mm Contact Sheet Grid */}
+      {/* 35mm Contact Sheet Grid (Borderless Editorial Proof Frames) */}
       <div
         data-testid="contact-sheet-grid"
         onClick={(e) => {
@@ -300,7 +333,7 @@ export const FileTable: React.FC<FileTableProps> = ({
             onClearSelection();
           }
         }}
-        className="flex-1 min-h-0 overflow-y-auto p-4 grid grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3.5 content-start shadow-inner shadow-gray-200 dark:shadow-zinc-800/50"
+        className="flex-1 min-h-0 overflow-y-auto p-5 grid grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-x-5 gap-y-5 content-start"
       >
         {frames.map((item, frameIndex) => {
           const frameNo = String(frameIndex + 1).padStart(2, "0");
@@ -334,38 +367,168 @@ export const FileTable: React.FC<FileTableProps> = ({
                   shiftKey: e.shiftKey,
                 });
               }}
-              className={`group relative rounded-xl p-1.5 shadow-sm transition select-none cursor-pointer ${isSelected
-                ? "bg-white dark:bg-zinc-900 border border-amber-500 ring-2 ring-amber-500"
-                : "bg-white dark:bg-zinc-900/95 border border-[#B89F82] dark:border-zinc-800/90 hover:border-amber-600/80 dark:hover:border-amber-500/60"
-                }`}
+              className="group relative select-none cursor-pointer flex flex-col"
             >
-              {/* Top 35mm Film Rebate Strip */}
-              <div className="h-5 px-1 mb-1 flex items-center justify-between gap-1.5">
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <span className="text-[0.625rem] font-mono font-bold tracking-wider text-[#8C5A1E] dark:text-amber-400/95 tabular-nums">
+              {/* Thumbnail Stage (outer wrapper allows SLR corner brackets to frame outside image) */}
+              <div className="relative">
+                {/* 4 SLR Optical Corner Brackets */}
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute -top-1.5 -left-1.5 w-3 h-3 border-t-2 border-l-2 rounded-tl-[3px] transition-opacity duration-150 ${
+                    isSelected
+                      ? "opacity-100 border-amber-500"
+                      : "opacity-0 group-hover:opacity-55 border-[#8B7355] dark:border-[#A89C8E]"
+                  }`}
+                />
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute -top-1.5 -right-1.5 w-3 h-3 border-t-2 border-r-2 rounded-tr-[3px] transition-opacity duration-150 ${
+                    isSelected
+                      ? "opacity-100 border-amber-500"
+                      : "opacity-0 group-hover:opacity-55 border-[#8B7355] dark:border-[#A89C8E]"
+                  }`}
+                />
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute -bottom-1.5 -left-1.5 w-3 h-3 border-b-2 border-l-2 rounded-bl-[3px] transition-opacity duration-150 ${
+                    isSelected
+                      ? "opacity-100 border-amber-500"
+                      : "opacity-0 group-hover:opacity-55 border-[#8B7355] dark:border-[#A89C8E]"
+                  }`}
+                />
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute -bottom-1.5 -right-1.5 w-3 h-3 border-b-2 border-r-2 rounded-br-[3px] transition-opacity duration-150 ${
+                    isSelected
+                      ? "opacity-100 border-amber-500"
+                      : "opacity-0 group-hover:opacity-55 border-[#8B7355] dark:border-[#A89C8E]"
+                  }`}
+                />
+
+                {/* 3:2 Unobstructed Negative/Scan Frame */}
+                <div
+                  className={`relative aspect-[3/2] w-full rounded-lg overflow-hidden bg-[#EAE2D6] dark:bg-[#1A1613] flex items-center justify-center transition-[box-shadow,transform] duration-200 ${
+                    isSelected
+                      ? "ring-1 ring-amber-500/70 shadow-[0_0_0_3px_rgba(245,158,11,0.12),0_4px_14px_rgba(44,34,24,0.12)] dark:shadow-[0_0_0_3px_rgba(245,158,11,0.16),0_6px_18px_rgba(0,0,0,0.55)]"
+                      : "shadow-[0_2px_8px_rgba(44,34,24,0.08)] dark:shadow-[0_2px_10px_rgba(0,0,0,0.45)] group-hover:shadow-[0_6px_18px_rgba(44,34,24,0.14)] dark:group-hover:shadow-[0_6px_20px_rgba(0,0,0,0.65)]"
+                  }`}
+                >
+                  {item.thumbnail ? (
+                    <img
+                      src={item.thumbnail}
+                      alt={item.fileName}
+                      className="w-full h-full object-cover"
+                      loading="lazy"
+                    />
+                  ) : (
+                    <ImageIcon className="w-5 h-5 text-[#8B7355] dark:text-[#786D61]" />
+                  )}
+
+                  {/* Selection Checkmark Badge */}
+                  {isSelected && (
+                    <span
+                      data-testid={`frame-selected-check-${frameIndex + 1}`}
+                      className="absolute top-1.5 left-1.5 z-10 w-4 h-4 rounded-full bg-amber-500 text-zinc-950 flex items-center justify-center shadow-sm"
+                    >
+                      <Check className="w-2.5 h-2.5 stroke-[3]" />
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* Clean Editorial Metadata Strip Below Thumbnail */}
+              <div className="mt-2 px-0.5 flex items-center justify-between gap-2 min-h-[1.25rem]">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span
+                    className={`text-[0.6875rem] font-mono font-semibold tracking-wider tabular-nums shrink-0 transition-colors ${
+                      isSelected
+                        ? "text-[#8C5A1E] dark:text-amber-400"
+                        : "text-[#8B7355] dark:text-[#8E8275]"
+                    }`}
+                  >
                     {frameNo}
                   </span>
-                  <span className="flex items-center gap-0.5 opacity-45">
-                    <span className="w-1 h-1 rounded-[1px] bg-[#B89F82] dark:bg-zinc-400" />
-                    <span className="w-1 h-1 rounded-[1px] bg-[#B89F82] dark:bg-zinc-400" />
-                  </span>
+
+                  {overrideBadge ? (
+                    <span
+                      data-testid={`frame-override-badge-${frameIndex + 1}`}
+                      title={overrideBadge.fullTooltip}
+                      className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-500/15 text-[#8C5A1E] dark:text-amber-300 text-[0.625rem] font-mono font-semibold truncate"
+                    >
+                      <Aperture className="w-2.5 h-2.5 shrink-0" />
+                      <span className="truncate">
+                        {overrideBadge.shortLabel}
+                      </span>
+                    </span>
+                  ) : (
+                    <span
+                      title={item.fileName}
+                      className="opacity-0 group-hover:opacity-100 transition-opacity text-[0.625rem] font-mono text-[#6E563D] dark:text-[#A89C8E] truncate"
+                    >
+                      {item.fileName}
+                    </span>
+                  )}
                 </div>
 
-                {/* Filename on hover */}
-                <span
-                  title={item.fileName}
-                  className="opacity-0 group-hover:opacity-100 transition-opacity text-[0.625rem] font-mono text-[#5C4936] dark:text-zinc-300 truncate"
-                >
-                  {item.fileName}
-                </span>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {resolvedTs?.isDuplicate ? (
+                    <div
+                      data-testid={`frame-duplicate-ts-badge-${frameIndex + 1}`}
+                      title={t("contactSheet.duplicateTimestampTooltip", {
+                        time: fullTs,
+                      })}
+                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500 text-zinc-950 font-mono font-semibold text-[0.625rem] tabular-nums"
+                    >
+                      <AlertTriangle className="w-2.5 h-2.5 shrink-0" />
+                      <span>{shortTime}</span>
+                    </div>
+                  ) : resolvedTs?.isOverride ? (
+                    <div
+                      data-testid={`frame-override-ts-badge-${frameIndex + 1}`}
+                      title={t("contactSheet.customTimestampTooltip", {
+                        time: fullTs,
+                      })}
+                      className="inline-flex items-center gap-1 text-[0.6875rem] font-mono font-medium tabular-nums text-[#8C5A1E] dark:text-amber-400"
+                    >
+                      <Clock className="w-2.5 h-2.5 shrink-0" />
+                      <span>{shortTime}</span>
+                    </div>
+                  ) : (
+                    <div
+                      title={fullTs}
+                      className="inline-flex items-center gap-1 text-[0.6875rem] font-mono tabular-nums text-[#6E563D] dark:text-[#A89C8E]"
+                    >
+                      <span>{shortTime}</span>
+                      {config.dateTime.autoIncrementPerFrame &&
+                        config.dateTime.baseDateTime.trim() && (
+                          <span className="text-[#8C5A1E] dark:text-amber-400/90 font-medium">
+                            {formatFrameOffsetBadge(
+                              frameIndex,
+                              incrementStepSeconds
+                            )}
+                          </span>
+                        )}
+                    </div>
+                  )}
 
-                {/* Scan Info Popover Trigger (ⓘ) */}
-                <div className="flex items-center gap-1 shrink-0">
+                  {item.exif.hasGps && !config.stripGps && (
+                    <span
+                      title={t("contactSheet.gpsPresent")}
+                      className="text-[#8C5A1E] dark:text-amber-400 shrink-0"
+                    >
+                      <MapPin className="w-3 h-3" />
+                    </span>
+                  )}
+
                   {item.error && (
-                    <span title={item.error} className="text-rose-500 dark:text-rose-400">
+                    <span
+                      title={item.error}
+                      className="text-rose-500 dark:text-rose-400 shrink-0"
+                    >
                       <AlertCircle className="w-3 h-3" />
                     </span>
                   )}
+
                   <button
                     type="button"
                     aria-label={t("contactSheet.scanInfoTitle")}
@@ -373,118 +536,28 @@ export const FileTable: React.FC<FileTableProps> = ({
                       e.stopPropagation();
                       setOpenInfoPath(isInfoOpen ? null : item.path);
                     }}
-                    className={`p-0.5 rounded transition ${isInfoOpen
-                      ? "opacity-100 text-[#8C5A1E] bg-[#F5F0E8] dark:text-amber-400 dark:bg-zinc-800"
-                      : "opacity-0 group-hover:opacity-100 text-[#7A634A] hover:text-[#2C2218] dark:text-zinc-400 dark:hover:text-zinc-100"
-                      }`}
+                    className={`p-0.5 rounded transition-opacity transition-colors ${
+                      isInfoOpen
+                        ? "opacity-100 text-[#8C5A1E] bg-[#EFE8DC] dark:text-amber-400 dark:bg-[#25201B]"
+                        : "opacity-0 group-hover:opacity-100 text-[#8B7355] hover:text-[#2C2218] dark:text-[#A89C8E] dark:hover:text-[#F4EFE6]"
+                    }`}
                   >
                     <Info className="w-3 h-3" />
                   </button>
                 </div>
               </div>
 
-              {/* 3:2 Negative Thumbnail Frame */}
-              <div className="relative aspect-[3/2] w-full rounded-md overflow-hidden bg-[#EFE9DF] dark:bg-zinc-950 flex items-center justify-center">
-                {item.thumbnail ? (
-                  <img
-                    src={item.thumbnail}
-                    alt={item.fileName}
-                    className="w-full h-full object-cover"
-                    loading="lazy"
-                  />
-                ) : (
-                  <ImageIcon className="w-5 h-5 text-[#9C856B] dark:text-zinc-600" />
-                )}
-
-                {/* Selection Checkmark Badge */}
-                {isSelected && (
-                  <span
-                    data-testid={`frame-selected-check-${frameIndex + 1}`}
-                    className="absolute top-1.5 left-1.5 z-10 w-4 h-4 rounded-full bg-amber-500 text-zinc-950 flex items-center justify-center shadow-sm"
-                  >
-                    <Check className="w-2.5 h-2.5 stroke-[3]" />
-                  </span>
-                )}
-
-                {/* Minimal Bottom Timestamp Pill */}
-                {resolvedTs?.isDuplicate ? (
-                  <div
-                    data-testid={`frame-duplicate-ts-badge-${frameIndex + 1}`}
-                    title={t("contactSheet.duplicateTimestampTooltip", {
-                      time: fullTs,
-                    })}
-                    className="absolute bottom-1.5 right-1.5 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-500 text-zinc-950 font-mono font-semibold text-[0.625rem] tabular-nums ring-1 ring-amber-300/80 shadow-sm"
-                  >
-                    <AlertTriangle className="w-2.5 h-2.5 shrink-0" />
-                    <span>{shortTime}</span>
-                  </div>
-                ) : resolvedTs?.isOverride ? (
-                  <div
-                    data-testid={`frame-override-ts-badge-${frameIndex + 1}`}
-                    title={t("contactSheet.customTimestampTooltip", {
-                      time: fullTs,
-                    })}
-                    className="absolute bottom-1.5 right-1.5 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-black/80 border border-amber-500/45 backdrop-blur-sm text-[0.625rem] font-mono tabular-nums text-amber-200"
-                  >
-                    <Clock className="w-2.5 h-2.5 text-amber-400 shrink-0" />
-                    <span>{shortTime}</span>
-                  </div>
-                ) : (
-                  <div
-                    title={fullTs}
-                    className="absolute bottom-1.5 right-1.5 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-black/70 backdrop-blur-sm text-[0.625rem] font-mono tabular-nums text-zinc-100"
-                  >
-                    <span>{shortTime}</span>
-                    {config.dateTime.autoIncrementPerFrame &&
-                      config.dateTime.baseDateTime.trim() && (
-                        <span className="text-amber-400 font-semibold">
-                          {formatFrameOffsetBadge(
-                            frameIndex,
-                            incrementStepSeconds
-                          )}
-                        </span>
-                      )}
-                  </div>
-                )}
-
-                {/* Bottom-Left Per-Frame Lens Override Pill & GPS Badge */}
-                {(overrideBadge || (item.exif.hasGps && !config.stripGps)) && (
-                  <div className="absolute bottom-1.5 left-1.5 flex items-center gap-1 max-w-[62%]">
-                    {overrideBadge && (
-                      <span
-                        data-testid={`frame-override-badge-${frameIndex + 1}`}
-                        title={overrideBadge.fullTooltip}
-                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-500/95 text-zinc-950 text-[0.625rem] font-mono font-bold shadow-sm truncate"
-                      >
-                        <Aperture className="w-2.5 h-2.5 shrink-0" />
-                        <span className="truncate">
-                          {overrideBadge.shortLabel}
-                        </span>
-                      </span>
-                    )}
-                    {item.exif.hasGps && !config.stripGps && (
-                      <span
-                        title={t("contactSheet.gpsPresent")}
-                        className="p-0.5 rounded bg-amber-500/85 text-zinc-950 shrink-0"
-                      >
-                        <MapPin className="w-2.5 h-2.5" />
-                      </span>
-                    )}
-                  </div>
-                )}
-              </div>
-
               {/* Lightweight Floating Scan Info Popover */}
               {isInfoOpen && (
                 <div
                   onClick={(e) => e.stopPropagation()}
-                  className="absolute right-1.5 top-6 z-30 w-52 rounded-xl border border-[#B89F82] dark:border-zinc-700 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md shadow-2xl p-2.5 text-[0.6875rem] text-[#2C2218] dark:text-zinc-200 space-y-1.5"
+                  className="absolute right-0 bottom-7 z-30 w-52 rounded-xl border border-[#8B7355]/20 dark:border-white/[0.1] bg-white/95 dark:bg-[#1E1A16]/95 backdrop-blur-md shadow-2xl p-2.5 text-[0.6875rem] text-[#2C2218] dark:text-[#F4EFE6] space-y-1.5"
                 >
-                  <div className="font-mono font-semibold text-[#8C5A1E] dark:text-amber-400 truncate border-b border-[#B89F82]/50 dark:border-zinc-800 pb-1">
+                  <div className="font-mono font-semibold text-[#8C5A1E] dark:text-amber-400 truncate border-b border-[#8B7355]/15 dark:border-[#2C2621] pb-1">
                     {item.fileName}
                   </div>
                   <div className="flex justify-between gap-2">
-                    <span className="text-[#7A634A] dark:text-zinc-400">
+                    <span className="text-[#8B7355] dark:text-[#A89C8E]">
                       {t("contactSheet.dimensions")}
                     </span>
                     <span className="font-mono tabular-nums text-right">
@@ -496,7 +569,7 @@ export const FileTable: React.FC<FileTableProps> = ({
                   </div>
                   {scannerName && (
                     <div className="flex justify-between gap-2">
-                      <span className="text-[#7A634A] dark:text-zinc-400 shrink-0">
+                      <span className="text-[#8B7355] dark:text-[#A89C8E] shrink-0">
                         {t("contactSheet.scanner")}
                       </span>
                       <span className="font-mono truncate text-right">
@@ -506,7 +579,7 @@ export const FileTable: React.FC<FileTableProps> = ({
                   )}
                   {item.exif.dateTimeOriginal && (
                     <div className="flex justify-between gap-2">
-                      <span className="text-[#7A634A] dark:text-zinc-400 shrink-0">
+                      <span className="text-[#8B7355] dark:text-[#A89C8E] shrink-0">
                         {t("contactSheet.scanDate")}
                       </span>
                       <span className="font-mono tabular-nums truncate text-right">
@@ -514,7 +587,7 @@ export const FileTable: React.FC<FileTableProps> = ({
                       </span>
                     </div>
                   )}
-                  <div className="pt-0.5 text-[0.625rem] text-[#7A634A] dark:text-zinc-400 flex items-center gap-1">
+                  <div className="pt-0.5 text-[0.625rem] text-[#8B7355] dark:text-[#A89C8E] flex items-center gap-1">
                     <MapPin className="w-2.5 h-2.5" />
                     {item.exif.hasGps
                       ? t("contactSheet.gpsPresent")
@@ -534,12 +607,12 @@ export const FileTable: React.FC<FileTableProps> = ({
         aria-live="polite"
         aria-hidden={!showMultiSelectTip}
         onClick={(e) => e.stopPropagation()}
-        className={`absolute bottom-4 left-1/2 -translate-x-1/2 z-30 w-max max-w-[calc(100%-2rem)] transition-all duration-300 ease-out ${showMultiSelectTip
+        className={`absolute bottom-4 left-1/2 -translate-x-1/2 z-30 w-max max-w-[calc(100%-2rem)] transition-[transform,opacity] duration-300 ease-out ${showMultiSelectTip
           ? "translate-y-0 opacity-100 pointer-events-auto"
           : "translate-y-4 opacity-0 pointer-events-none"
           }`}
       >
-        <div className="bg-white/95 dark:bg-zinc-900/90 backdrop-blur-md border border-[#B89F82] dark:border-amber-500/25 shadow-xl rounded-2xl sm:rounded-full px-4 py-2 flex items-center gap-3 text-xs text-[#2C2218] dark:text-zinc-200">
+        <div className="bg-white/95 dark:bg-[#1D1915]/95 backdrop-blur-md border border-[#8B7355]/20 dark:border-amber-500/25 shadow-xl rounded-2xl sm:rounded-full px-4 py-2 flex items-center gap-3 text-xs text-[#2C2218] dark:text-[#F4EFE6]">
           <Lightbulb className="w-4 h-4 text-[#8C5A1E] dark:text-amber-400 shrink-0" />
           <span className="leading-snug">
             {renderTipWithKeycaps(t("contactSheet.multiSelectTip"))}
@@ -551,7 +624,7 @@ export const FileTable: React.FC<FileTableProps> = ({
             onClick={handleDismissMultiSelectTip}
             title={t("contactSheet.dismissMultiSelectTip")}
             aria-label={t("contactSheet.dismissMultiSelectTip")}
-            className="p-0.5 rounded-full text-[#7A634A] hover:text-[#2C2218] hover:bg-[#F5F0E8] dark:text-zinc-400 dark:hover:text-zinc-200 dark:hover:bg-zinc-800/80 transition shrink-0"
+            className="p-0.5 rounded-full text-[#8B7355] hover:text-[#2C2218] hover:bg-[#EFE8DC] dark:text-[#A89C8E] dark:hover:text-[#F4EFE6] dark:hover:bg-[#25201B] transition-colors shrink-0"
           >
             <X className="w-3.5 h-3.5" />
           </button>

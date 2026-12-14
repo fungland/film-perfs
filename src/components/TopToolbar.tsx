@@ -68,7 +68,7 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
   return (
     <header
       data-tauri-drag-region
-      className="shrink-0 min-h-[2.6rem] py-1.5 border-b border-[#B89F82] dark:border-zinc-800/90 bg-[#FAF7F2]/95 dark:bg-zinc-950/90 backdrop-blur-md pl-[78px] pr-3.5 flex items-center justify-between gap-3"
+      className="shrink-0 min-h-[2.6rem] py-1.5 border-b border-[#8B7355]/20 dark:border-[#2C2621] bg-[#FAF7F2]/90 dark:bg-[#161310]/90 backdrop-blur-md pl-[78px] pr-3.5 flex items-center justify-between gap-3"
     >
       {/* Left: Roll Tabs + Floating Add Roll Menu */}
       <div
@@ -99,10 +99,10 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
                     aria-selected={isActive}
                     data-testid={`roll-tab-${roll.folderName}`}
                     onClick={() => onSelectRoll(roll.id)}
-                    className={`group inline-flex items-center gap-1.5 pl-2 pr-1.5 py-1 rounded-lg border text-xs cursor-pointer transition select-none shrink-0 ${
+                    className={`group inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-lg text-xs cursor-pointer transition-colors select-none shrink-0 ${
                       isActive
-                        ? "bg-white dark:bg-zinc-800 border-[#B89F82] dark:border-amber-500/60 text-[#2C2218] dark:text-zinc-100 shadow-sm"
-                        : "bg-[#F5F0E8] dark:bg-zinc-900/70 border-[#B89F82]/70 dark:border-zinc-800 text-[#5C4936] dark:text-zinc-400 hover:text-[#2C2218] dark:hover:text-zinc-200 hover:bg-[#ECE4D6] dark:hover:bg-zinc-800/70"
+                        ? "bg-white dark:bg-[#241F1A] text-[#2C2218] dark:text-[#F4EFE6] shadow-[0_1px_3px_rgba(44,34,24,0.08)] ring-1 ring-[#8B7355]/15 dark:ring-white/[0.08]"
+                        : "bg-[#EFE8DC]/60 dark:bg-[#1D1915] text-[#6E563D] dark:text-[#A89C8E] hover:text-[#2C2218] dark:hover:text-[#F4EFE6] hover:bg-[#E8DFCF]/85 dark:hover:bg-[#25201B]"
                     }`}
                   >
                     <Film
@@ -111,7 +111,7 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
                           ? "text-emerald-600 dark:text-emerald-400"
                           : isActive
                             ? "text-[#8C5A1E] dark:text-amber-400"
-                            : "text-[#8B7355] dark:text-zinc-500"
+                            : "text-[#8B7355] dark:text-[#786D61]"
                       }`}
                     />
                     <span
@@ -124,7 +124,7 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
                       className={`text-[0.6875rem] font-mono tabular-nums ${
                         isActive
                           ? "text-[#8C5A1E] dark:text-amber-400"
-                          : "text-[#8B7355] dark:text-zinc-500"
+                          : "text-[#8B7355] dark:text-[#786D61]"
                       }`}
                     >
                       · {roll.frames.length}
@@ -138,10 +138,10 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
                         e.stopPropagation();
                         onRemoveRoll(roll.id);
                       }}
-                      className={`p-0.5 rounded transition ${
+                      className={`p-0.5 rounded transition-colors ${
                         isActive
-                          ? "text-[#7A634A] hover:text-rose-600 dark:text-zinc-400 dark:hover:text-rose-400"
-                          : "opacity-0 group-hover:opacity-100 text-[#7A634A] hover:text-rose-600 dark:text-zinc-400 dark:hover:text-rose-500"
+                          ? "text-[#8B7355] hover:text-rose-600 dark:text-[#A89C8E] dark:hover:text-rose-400"
+                          : "opacity-0 group-hover:opacity-100 text-[#8B7355] hover:text-rose-600 dark:text-[#A89C8E] dark:hover:text-rose-400"
                       }`}
                     >
                       <X className="w-3 h-3" />
@@ -167,7 +167,7 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
                   }
                   setIsAddMenuOpen((v) => !v);
                 }}
-                className="w-7 h-7 rounded-lg inline-flex items-center justify-center border border-dashed border-[#B89F82] dark:border-zinc-700 text-[#6E4A22] dark:text-zinc-400 hover:border-amber-600 hover:text-amber-700 dark:hover:border-amber-500 dark:hover:text-amber-400 transition disabled:opacity-40"
+                className="w-7 h-7 rounded-lg inline-flex items-center justify-center bg-transparent hover:bg-[#EFE8DC]/80 dark:hover:bg-[#25201B] text-[#6E563D] dark:text-[#A89C8E] hover:text-[#8C5A1E] dark:hover:text-amber-400 transition-colors disabled:opacity-40"
               >
                 <Plus className="w-3.5 h-3.5" />
               </button>
@@ -175,7 +175,7 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
               {isAddMenuOpen && (
                 <div
                   data-testid="add-roll-dropdown"
-                  className={`absolute top-8 z-50 w-max min-w-[14rem] rounded-xl border border-[#B89F82] dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-2xl py-1.5 text-xs ${
+                  className={`absolute top-8 z-50 w-max min-w-[14rem] rounded-xl border border-[#8B7355]/20 dark:border-white/[0.1] bg-white/95 dark:bg-[#1E1A16]/95 backdrop-blur-md shadow-2xl py-1.5 text-xs ${
                     menuAlignRight ? "right-0" : "left-0"
                   }`}
                 >
@@ -186,7 +186,7 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
                       setIsAddMenuOpen(false);
                       onAddRollFolders();
                     }}
-                    className="w-full px-3 py-1.5 flex items-center gap-2 text-left text-[#2C2218] dark:text-zinc-100 hover:bg-[#F5F0E8] dark:hover:bg-zinc-800 transition"
+                    className="w-full px-3 py-1.5 flex items-center gap-2 text-left text-[#2C2218] dark:text-[#F4EFE6] hover:bg-[#FAF7F2] dark:hover:bg-[#26211C] transition-colors"
                   >
                     <FolderPlus className="w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-400 shrink-0" />
                     <span>{t("header.addRollFolderOption")}</span>
@@ -198,7 +198,7 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
                       setIsAddMenuOpen(false);
                       onOpenGDriveImport();
                     }}
-                    className="w-full px-3 py-1.5 flex items-center gap-2 text-left text-[#2C2218] dark:text-zinc-100 hover:bg-[#F5F0E8] dark:hover:bg-zinc-800 transition"
+                    className="w-full px-3 py-1.5 flex items-center gap-2 text-left text-[#2C2218] dark:text-[#F4EFE6] hover:bg-[#FAF7F2] dark:hover:bg-[#26211C] transition-colors"
                   >
                     <CloudDownload className="w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-400 shrink-0" />
                     <span>{t("header.addRollGDriveOption")}</span>
@@ -220,7 +220,7 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
             title={t("header.restartToUpdateTooltip", {
               version: updateState.availableVersion,
             })}
-            className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-[0.6875rem] font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/45 text-emerald-700 dark:text-emerald-300 shadow-sm transition"
+            className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-[0.6875rem] font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-700 dark:text-emerald-300 shadow-sm transition-colors"
           >
             <ArrowUpCircle className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-500 shrink-0" />
             <span>
@@ -237,7 +237,7 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
           onClick={onOpenSettings}
           title={t("header.settingsTooltip")}
           aria-label={t("header.settingsTooltip")}
-          className="w-7 h-7 rounded-lg inline-flex items-center justify-center border border-[#B89F82] dark:border-zinc-800 bg-[#F5F0E8] dark:bg-zinc-900 hover:bg-[#ECE4D6] dark:hover:bg-zinc-800 text-[#2C2218] dark:text-zinc-300 hover:text-amber-700 dark:hover:text-amber-400 transition"
+          className="w-7 h-7 rounded-lg inline-flex items-center justify-center bg-[#EFE8DC]/55 dark:bg-[#1D1915] hover:bg-[#E8DFCF] dark:hover:bg-[#25201B] text-[#5C4936] dark:text-[#A89C8E] hover:text-[#8C5A1E] dark:hover:text-amber-400 transition-colors"
         >
           <Settings className="w-3.5 h-3.5" />
         </button>

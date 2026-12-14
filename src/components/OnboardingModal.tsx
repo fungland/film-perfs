@@ -81,13 +81,13 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
       data-testid="onboarding-modal"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-sm p-4"
     >
-      <div className="w-full max-w-lg rounded-2xl border border-[#B89F82] dark:border-zinc-800 bg-white dark:bg-zinc-950 shadow-2xl overflow-hidden flex flex-col">
+      <div className="w-full max-w-lg rounded-2xl border border-[#8B7355]/25 dark:border-white/[0.09] bg-white dark:bg-[#161310] shadow-2xl overflow-hidden flex flex-col">
         {/* Full-Bleed Top Geometric Stage with Borderless Overlay Header */}
-        <div className="relative overflow-hidden border-b border-[#B89F82]/45 dark:border-zinc-800/80 bg-gradient-to-b from-[#F4EDE1] to-[#FAF7F2] dark:from-[#171310] dark:to-zinc-950">
+        <div className="relative overflow-hidden border-b border-[#8B7355]/15 dark:border-[#2C2621] bg-gradient-to-b from-[#F4EDE1] to-[#FAF7F2] dark:from-[#171310] dark:to-[#120F0D]">
           <div className="absolute top-0 inset-x-0 px-5 pt-4 flex items-center justify-between z-10">
             <div className="flex items-center gap-2 select-none">
               <PerfsLogo size="sm" className="shadow-sm" />
-              <span className="text-xs font-semibold tracking-tight text-[#2C2218] dark:text-zinc-100">
+              <span className="text-xs font-semibold tracking-tight text-[#2C2218] dark:text-[#F4EFE6]">
                 {t("onboarding.headerTitle")}
               </span>
             </div>
@@ -95,7 +95,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
               type="button"
               data-testid="onboarding-skip-btn"
               onClick={onSkip}
-              className="text-xs font-medium text-[#7A634A] hover:text-[#2C2218] dark:text-zinc-400 dark:hover:text-zinc-200 transition-colors duration-150"
+              className="text-xs font-medium text-[#8B7355] hover:text-[#2C2218] dark:text-[#A89C8E] dark:hover:text-[#F4EFE6] transition-colors duration-150"
             >
               {t("onboarding.skip")}
             </button>
@@ -118,19 +118,19 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
             className="perfs-onboarding-enter space-y-4"
           >
             <div className="space-y-1.5">
-              <h2 className="text-base font-semibold tracking-tight text-[#2C2218] dark:text-zinc-100">
+              <h2 className="text-base font-semibold tracking-tight text-[#2C2218] dark:text-[#F4EFE6]">
                 {currentStep.title}
               </h2>
-              <p className="text-xs text-[#5C4936] dark:text-zinc-400 leading-relaxed">
+              <p className="text-xs text-[#6E563D] dark:text-[#A89C8E] leading-relaxed">
                 {currentStep.description}
               </p>
             </div>
 
-            <ul className="border-t border-[#B89F82]/35 dark:border-zinc-800/75 pt-3.5 space-y-2.5">
+            <ul className="border-t border-[#8B7355]/15 dark:border-[#2C2621] pt-3.5 space-y-2.5">
               {currentStep.bullets.map((bullet, idx) => (
                 <li
                   key={idx}
-                  className="flex items-start gap-2.5 text-xs text-[#2C2218] dark:text-zinc-200"
+                  className="flex items-start gap-2.5 text-xs text-[#2C2218] dark:text-[#F4EFE6]"
                 >
                   <span
                     aria-hidden="true"
@@ -144,7 +144,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
         </div>
 
         {/* Footer Navigation */}
-        <div className="px-5 py-3.5 border-t border-[#B89F82]/60 dark:border-zinc-800/90 bg-[#FAF7F2]/90 dark:bg-zinc-900/60 flex items-center justify-between gap-3">
+        <div className="px-5 py-3.5 border-t border-[#8B7355]/15 dark:border-[#2C2621] bg-[#FAF7F2] dark:bg-[#120F0D] flex items-center justify-between gap-3">
           {/* Step Dots + Subtle Counter */}
           <div className="flex items-center gap-3">
             <div
@@ -166,13 +166,13 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                     className={`h-1.5 rounded-full transition-[width,background-color] duration-200 ${
                       active
                         ? "w-5 bg-amber-500"
-                        : "w-1.5 bg-[#B89F82]/60 dark:bg-zinc-700 hover:bg-amber-500/60"
+                        : "w-1.5 bg-[#8B7355]/35 dark:bg-[#3A322B] hover:bg-amber-500/60"
                     }`}
                   />
                 );
               })}
             </div>
-            <span className="text-[0.6875rem] tabular-nums text-[#7A634A] dark:text-zinc-500">
+            <span className="text-[0.6875rem] tabular-nums text-[#8B7355] dark:text-[#786D61]">
               {stepIndex + 1} / {steps.length}
             </span>
           </div>
@@ -184,7 +184,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                 type="button"
                 data-testid="onboarding-back-btn"
                 onClick={() => setStepIndex((prev) => Math.max(0, prev - 1))}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-[#B89F82] dark:border-zinc-700 bg-white dark:bg-zinc-900 text-[#2C2218] dark:text-zinc-200 hover:bg-[#ECE4D6] dark:hover:bg-zinc-800 transition-colors duration-150"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-[#25201B] hover:bg-[#EFE8DC]/75 dark:hover:bg-[#2E2822] text-[#2C2218] dark:text-[#F4EFE6] shadow-[0_1px_2px_rgba(44,34,24,0.06)] ring-1 ring-[#8B7355]/15 dark:ring-white/[0.08] transition-colors duration-150"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>{t("onboarding.back")}</span>

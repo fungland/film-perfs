@@ -235,12 +235,12 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
       }}
       className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
     >
-      <div className="w-full max-w-lg rounded-2xl border border-[#B89F82] dark:border-zinc-800 bg-white dark:bg-zinc-950 shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
+      <div className="w-full max-w-lg rounded-2xl border border-[#8B7355]/25 dark:border-white/[0.09] bg-white dark:bg-[#161310] shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
         {/* Header */}
-        <div className="shrink-0 min-h-[2.6rem] py-1.5 px-4 border-b border-[#B89F82] dark:border-zinc-800/90 bg-[#FAF7F2]/95 dark:bg-zinc-900/70 flex items-center justify-between">
+        <div className="shrink-0 min-h-[2.6rem] py-1.5 px-4 border-b border-[#8B7355]/15 dark:border-[#2C2621] bg-[#FAF7F2] dark:bg-[#120F0D] flex items-center justify-between">
           <div className="flex items-center gap-2 select-none">
             <PerfsLogo size="sm" className="shadow-sm" />
-            <h2 className="text-xs font-semibold tracking-tight text-[#2C2218] dark:text-zinc-100">
+            <h2 className="text-xs font-semibold tracking-tight text-[#2C2218] dark:text-[#F4EFE6]">
               {t("reportModal.title")}
             </h2>
           </div>
@@ -250,7 +250,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
             onClick={onClose}
             aria-label={t("reportModal.closeAria")}
             title={t("reportModal.closeAria")}
-            className="p-1 rounded-lg text-[#7A634A] hover:text-[#2C2218] dark:text-zinc-400 dark:hover:text-zinc-200 hover:bg-[#ECE4D6] dark:hover:bg-zinc-800 transition"
+            className="p-1 rounded-lg text-[#8B7355] hover:text-[#2C2218] dark:text-[#A89C8E] dark:hover:text-[#F4EFE6] hover:bg-[#EFE8DC] dark:hover:bg-[#1D1915] transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -260,7 +260,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
         <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-3.5 text-xs">
           {/* Issue Type Pill Selector */}
           <div className="space-y-1.5">
-            <label className="block text-[0.6875rem] font-semibold uppercase tracking-wider text-[#7A634A] dark:text-zinc-500">
+            <label className="block text-[0.6875rem] font-semibold uppercase tracking-wider text-[#8B7355] dark:text-[#786D61]">
               {t("reportModal.typeLabel")}
             </label>
             <div
@@ -279,15 +279,15 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
                     aria-checked={active}
                     data-testid={`report-type-${cat.id}`}
                     onClick={() => setCategory(cat.id)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition ${
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
                       active
-                        ? "bg-amber-500/15 border-amber-500/60 text-amber-800 dark:text-amber-300"
-                        : "bg-[#FAF7F2] dark:bg-zinc-900 border-[#B89F82]/80 dark:border-zinc-800 text-[#5C4936] dark:text-zinc-400 hover:border-[#B89F82] dark:hover:border-zinc-700"
+                        ? "bg-amber-500/15 ring-1 ring-amber-500/45 text-[#8C5A1E] dark:text-amber-300"
+                        : "bg-[#EFE8DC]/70 dark:bg-[#1D1915] text-[#6E563D] dark:text-[#A89C8E] hover:bg-[#E8DFCF] dark:hover:bg-[#25201B]"
                     }`}
                   >
                     <Icon
                       className={`w-3.5 h-3.5 shrink-0 ${
-                        active ? "text-[#8C5A1E] dark:text-amber-500" : "text-[#8B7355] dark:text-zinc-400"
+                        active ? "text-[#8C5A1E] dark:text-amber-500" : "text-[#8B7355] dark:text-[#786D61]"
                       }`}
                     />
                     <span>{cat.label}</span>
@@ -299,7 +299,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
 
           {/* Summary Input */}
           <div className="space-y-1.5">
-            <label className="block text-[0.6875rem] font-semibold uppercase tracking-wider text-[#7A634A] dark:text-zinc-500">
+            <label className="block text-[0.6875rem] font-semibold uppercase tracking-wider text-[#8B7355] dark:text-[#786D61]">
               {t("reportModal.summaryLabel")}
             </label>
             <input
@@ -309,13 +309,13 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
               value={summary}
               onChange={(e) => setSummary(e.target.value)}
               placeholder={summaryPlaceholder}
-              className="w-full px-3 py-2 rounded-xl text-xs bg-[#FAF7F2] dark:bg-zinc-900 border border-[#B89F82]/80 dark:border-zinc-800 text-[#2C2218] dark:text-zinc-100 placeholder-[#9C856B] dark:placeholder-zinc-500 outline-none focus:border-amber-500/70 transition"
+              className="w-full px-3 py-2 rounded-xl text-xs bg-[#FAF7F2] dark:bg-[#1D1915] border border-[#8B7355]/20 dark:border-[#2C2621] text-[#2C2218] dark:text-[#F4EFE6] placeholder-[#8B7355]/80 dark:placeholder-[#786D61] outline-none focus:border-amber-500/65 transition-colors"
             />
           </div>
 
           {/* Description Textarea */}
           <div className="space-y-1.5">
-            <label className="block text-[0.6875rem] font-semibold uppercase tracking-wider text-[#7A634A] dark:text-zinc-500">
+            <label className="block text-[0.6875rem] font-semibold uppercase tracking-wider text-[#8B7355] dark:text-[#786D61]">
               {t("reportModal.descriptionLabel")}
             </label>
             <textarea
@@ -324,28 +324,28 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder={descriptionPlaceholder}
-              className="w-full px-3 py-2 rounded-xl text-xs bg-[#FAF7F2] dark:bg-zinc-900 border border-[#B89F82]/80 dark:border-zinc-800 text-[#2C2218] dark:text-zinc-100 placeholder-[#9C856B] dark:placeholder-zinc-500 outline-none focus:border-amber-500/70 resize-y transition"
+              className="w-full px-3 py-2 rounded-xl text-xs bg-[#FAF7F2] dark:bg-[#1D1915] border border-[#8B7355]/20 dark:border-[#2C2621] text-[#2C2218] dark:text-[#F4EFE6] placeholder-[#8B7355]/80 dark:placeholder-[#786D61] outline-none focus:border-amber-500/65 resize-y transition-colors"
             />
           </div>
 
           {/* Collapsible System Diagnostics Preview */}
-          <div className="rounded-xl border border-[#B89F82]/80 dark:border-zinc-800 bg-[#FAF7F2]/80 dark:bg-zinc-900/50 overflow-hidden">
+          <div className="rounded-xl bg-[#FAF7F2] dark:bg-[#1D1915] overflow-hidden">
             <button
               type="button"
               data-testid="toggle-diagnostics-preview-btn"
               onClick={() => setDiagExpanded((v) => !v)}
-              className="w-full px-3 py-2 flex items-center justify-between gap-2 text-left hover:bg-[#F5F0E8] dark:hover:bg-zinc-800/60 transition"
+              className="w-full px-3 py-2 flex items-center justify-between gap-2 text-left hover:bg-[#EFE8DC]/70 dark:hover:bg-[#25201B] transition-colors"
             >
-              <span className="inline-flex items-center gap-1.5 text-[0.6875rem] font-semibold text-[#5C4936] dark:text-zinc-300">
+              <span className="inline-flex items-center gap-1.5 text-[0.6875rem] font-semibold text-[#5C4936] dark:text-[#A89C8E]">
                 {diagExpanded ? (
                   <ChevronDown className="w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-500" />
                 ) : (
-                  <ChevronRight className="w-3.5 h-3.5 text-[#8B7355] dark:text-zinc-400" />
+                  <ChevronRight className="w-3.5 h-3.5 text-[#8B7355] dark:text-[#786D61]" />
                 )}
                 {t("reportModal.diagnosticsToggle")}
               </span>
 
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[0.625rem] font-mono bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[0.625rem] font-mono bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
                 <ShieldCheck className="w-3 h-3 shrink-0" />
                 {t("reportModal.privacyBadge")}
               </span>
@@ -354,7 +354,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
             {diagExpanded && (
               <pre
                 data-testid="diagnostics-markdown-preview"
-                className="px-3 py-2.5 border-t border-[#B89F82]/60 dark:border-zinc-800 text-[0.6875rem] font-mono text-[#5C4936] dark:text-zinc-400 bg-white/90 dark:bg-zinc-950/70 whitespace-pre-wrap break-words leading-relaxed"
+                className="px-3 py-2.5 border-t border-[#8B7355]/15 dark:border-[#2C2621] text-[0.6875rem] font-mono text-[#6E563D] dark:text-[#A89C8E] bg-white/80 dark:bg-[#120F0D]/70 whitespace-pre-wrap break-words leading-relaxed"
               >
                 {diagnosticsMarkdown}
               </pre>
@@ -363,12 +363,12 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
         </div>
 
         {/* Footer Actions */}
-        <div className="shrink-0 px-4 py-3 border-t border-[#B89F82] dark:border-zinc-800/90 bg-[#FAF7F2]/95 dark:bg-zinc-900/70 flex items-center justify-between gap-2.5">
+        <div className="shrink-0 px-4 py-3 border-t border-[#8B7355]/15 dark:border-[#2C2621] bg-[#FAF7F2] dark:bg-[#120F0D] flex items-center justify-between gap-2.5">
           <button
             type="button"
             data-testid="copy-report-btn"
             onClick={() => void handleCopyReport()}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold border border-[#B89F82] dark:border-zinc-700 bg-white dark:bg-zinc-900 text-[#2C2218] dark:text-zinc-100 hover:border-amber-600 dark:hover:border-amber-500/60 transition"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-white dark:bg-[#25201B] hover:bg-[#EFE8DC]/75 dark:hover:bg-[#2E2822] text-[#2C2218] dark:text-[#F4EFE6] shadow-[0_1px_2px_rgba(44,34,24,0.06)] ring-1 ring-[#8B7355]/15 dark:ring-white/[0.08] transition-colors"
           >
             {copied ? (
               <>
@@ -379,7 +379,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
               </>
             ) : (
               <>
-                <Copy className="w-3.5 h-3.5 text-[#7A634A] dark:text-zinc-400" />
+                <Copy className="w-3.5 h-3.5 text-[#8B7355] dark:text-[#A89C8E]" />
                 <span>{t("reportModal.copyReport")}</span>
               </>
             )}
@@ -389,7 +389,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
             type="button"
             data-testid="continue-on-github-btn"
             onClick={handleContinueOnGitHub}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-zinc-950 shadow-sm transition ml-auto"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-zinc-950 shadow-sm transition-colors ml-auto"
           >
             <span>{t("reportModal.continueOnGithub")}</span>
             <ExternalLink className="w-3.5 h-3.5" />

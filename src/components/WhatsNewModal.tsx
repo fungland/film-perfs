@@ -59,21 +59,21 @@ export const WhatsNewModal: React.FC<WhatsNewModalProps> = ({
       }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-sm p-4"
     >
-      <div className="w-full max-w-lg max-h-[88vh] rounded-2xl border border-[#B89F82] dark:border-zinc-800 bg-white dark:bg-zinc-950 shadow-2xl overflow-hidden flex flex-col">
+      <div className="w-full max-w-lg max-h-[88vh] rounded-2xl border border-[#8B7355]/25 dark:border-white/[0.09] bg-white dark:bg-[#161310] shadow-2xl overflow-hidden flex flex-col">
         {/* Header */}
-        <div className="shrink-0 px-5 py-4 border-b border-[#B89F82]/80 dark:border-zinc-800/90 bg-[#FAF7F2]/90 dark:bg-zinc-900/60 flex items-center justify-between gap-3">
+        <div className="shrink-0 px-5 py-4 border-b border-[#8B7355]/15 dark:border-[#2C2621] bg-[#FAF7F2]/90 dark:bg-[#120F0D]/90 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <PerfsLogo size="sm" className="shadow-sm shrink-0" />
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h2 className="text-sm font-semibold text-[#2C2218] dark:text-zinc-100 truncate">
+                <h2 className="text-sm font-semibold text-[#2C2218] dark:text-[#F4EFE6] truncate">
                   {t("whatsNewModal.title", { version: release.version })}
                 </h2>
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[0.625rem] font-mono font-semibold bg-amber-500/15 text-[#8C5A1E] dark:text-amber-400 border border-[#B89F82] dark:border-amber-500/35 shrink-0">
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[0.625rem] font-mono font-semibold bg-amber-500/15 text-[#8C5A1E] dark:text-amber-400 shrink-0">
                   {t("whatsNewModal.badge")}
                 </span>
               </div>
-              <p className="text-[0.6875rem] text-[#6E563D] dark:text-zinc-400 mt-0.5">
+              <p className="text-[0.6875rem] text-[#6E563D] dark:text-[#A89C8E] mt-0.5">
                 {t("whatsNewModal.subtitle")}
               </p>
             </div>
@@ -84,29 +84,29 @@ export const WhatsNewModal: React.FC<WhatsNewModalProps> = ({
             onClick={onDismiss}
             aria-label={t("whatsNewModal.closeAria")}
             title={t("whatsNewModal.closeAria")}
-            className="p-1 rounded-lg text-[#7A634A] hover:text-[#2C2218] dark:text-zinc-400 dark:hover:text-zinc-200 hover:bg-[#ECE4D6] dark:hover:bg-zinc-800 transition shrink-0"
+            className="p-1 rounded-lg text-[#8B7355] hover:text-[#2C2218] dark:text-[#A89C8E] dark:hover:text-[#F4EFE6] hover:bg-[#EFE8DC] dark:hover:bg-[#1D1915] transition-colors shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Highlights List */}
-        <div className="flex-1 min-h-0 overflow-y-auto p-5 space-y-3">
+        {/* Highlights List (De-boxed Clean Divided Rows) */}
+        <div className="flex-1 min-h-0 overflow-y-auto px-5 divide-y divide-[#8B7355]/15 dark:divide-[#2C2621]">
           {release.highlights.map((item, idx) => {
             const Icon = ICON_MAP[item.icon] ?? Sparkles;
             return (
               <div
                 key={idx}
-                className="rounded-xl border border-[#B89F82]/80 dark:border-zinc-800 bg-[#FAF7F2]/80 dark:bg-zinc-900/50 p-3.5 flex items-start gap-3"
+                className="py-4 flex items-start gap-3"
               >
-                <div className="w-8 h-8 rounded-lg bg-amber-500/15 border border-[#B89F82]/60 dark:border-amber-500/30 flex items-center justify-center shrink-0 mt-0.5">
+                <div className="w-8 h-8 rounded-lg bg-amber-500/15 flex items-center justify-center shrink-0 mt-0.5">
                   <Icon className="w-4 h-4 text-[#8C5A1E] dark:text-amber-400" />
                 </div>
                 <div className="min-w-0 space-y-1">
-                  <h3 className="text-xs font-semibold text-[#2C2218] dark:text-zinc-100">
+                  <h3 className="text-xs font-semibold text-[#2C2218] dark:text-[#F4EFE6]">
                     {item.title[activeLocale] ?? item.title.en}
                   </h3>
-                  <p className="text-[0.6875rem] leading-relaxed text-[#5C4936] dark:text-zinc-400">
+                  <p className="text-[0.6875rem] leading-relaxed text-[#6E563D] dark:text-[#A89C8E]">
                     {item.description[activeLocale] ?? item.description.en}
                   </p>
                 </div>
@@ -116,15 +116,15 @@ export const WhatsNewModal: React.FC<WhatsNewModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="shrink-0 px-5 py-3.5 border-t border-[#B89F82]/80 dark:border-zinc-800/90 bg-[#FAF7F2]/90 dark:bg-zinc-900/60 flex items-center justify-between gap-3">
-          <span className="text-[0.6875rem] font-mono text-[#7A634A] dark:text-zinc-500">
+        <div className="shrink-0 px-5 py-3.5 border-t border-[#8B7355]/15 dark:border-[#2C2621] bg-[#FAF7F2]/90 dark:bg-[#120F0D]/90 flex items-center justify-between gap-3">
+          <span className="text-[0.6875rem] font-mono text-[#8B7355] dark:text-[#786D61]">
             v{release.version} · {release.date}
           </span>
           <button
             type="button"
             data-testid="whats-new-continue-btn"
             onClick={onDismiss}
-            className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-zinc-950 shadow-sm transition"
+            className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-zinc-950 shadow-sm transition-colors"
           >
             <span>{t("whatsNewModal.continue")}</span>
           </button>

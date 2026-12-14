@@ -121,7 +121,7 @@ const SwitchToggle: React.FC<SwitchToggleProps> = ({
     className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border transition-colors ${
       checked
         ? "bg-amber-500 border-amber-500"
-        : "bg-zinc-200 dark:bg-zinc-800 border-zinc-300 dark:border-zinc-700"
+        : "bg-[#DCD2C3] dark:bg-[#2C2621] border-transparent"
     }`}
   >
     <span
@@ -383,12 +383,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         }}
       />
 
-      <div className="w-full max-w-4xl h-[34rem] max-h-[88vh] rounded-2xl border border-[#B89F82] dark:border-zinc-800 bg-white dark:bg-zinc-950 shadow-2xl overflow-hidden flex flex-col">
+      <div className="w-full max-w-4xl h-[34rem] max-h-[88vh] rounded-2xl border border-[#8B7355]/25 dark:border-white/[0.09] bg-white dark:bg-[#161310] shadow-2xl overflow-hidden flex flex-col">
         {/* Top Title Bar */}
-        <div className="shrink-0 min-h-[2.6rem] py-1.5 px-4 border-b border-[#B89F82] dark:border-zinc-800/90 bg-[#FAF7F2]/95 dark:bg-zinc-900/70 flex items-center justify-between">
+        <div className="shrink-0 min-h-[2.6rem] py-1.5 px-4 border-b border-[#8B7355]/15 dark:border-[#2C2621] bg-[#FAF7F2] dark:bg-[#120F0D] flex items-center justify-between">
           <div className="flex items-center gap-2 select-none">
             <PerfsLogo size="sm" className="shadow-sm" />
-            <h2 className="text-xs font-semibold tracking-tight text-[#2C2218] dark:text-zinc-100">
+            <h2 className="text-xs font-semibold tracking-tight text-[#2C2218] dark:text-[#F4EFE6]">
               {t("settings.title")}
             </h2>
           </div>
@@ -398,7 +398,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             onClick={onClose}
             aria-label={t("settings.closeAria")}
             title={t("settings.closeAria")}
-            className="p-1 rounded-lg text-[#7A634A] hover:text-[#2C2218] dark:text-zinc-400 dark:hover:text-zinc-200 hover:bg-[#ECE4D6] dark:hover:bg-zinc-800 transition"
+            className="p-1 rounded-lg text-[#8B7355] hover:text-[#2C2218] dark:text-[#A89C8E] dark:hover:text-[#F4EFE6] hover:bg-[#EFE8DC] dark:hover:bg-[#1D1915] transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -409,7 +409,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           {/* Left Sidebar */}
           <nav
             aria-label={t("settings.title")}
-            className="w-48 shrink-0 border-r border-[#B89F82] dark:border-zinc-800/90 bg-[#FAF7F2]/80 dark:bg-zinc-900/45 p-2.5 space-y-1"
+            className="w-48 shrink-0 border-r border-[#8B7355]/15 dark:border-[#2C2621] bg-[#FAF7F2] dark:bg-[#120F0D] p-2.5 space-y-1"
           >
             {tabs.map((tab) => {
               const Icon = tab.icon;
@@ -420,17 +420,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   type="button"
                   data-testid={`settings-tab-${tab.id}`}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition text-left ${
+                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition-colors text-left ${
                     isActive
-                      ? "bg-amber-500/15 text-amber-900 dark:text-amber-300 border border-[#B89F82] dark:border-amber-500/35"
-                      : "text-[#5C4936] dark:text-zinc-400 hover:text-[#2C2218] dark:hover:text-zinc-100 hover:bg-[#ECE4D6]/70 dark:hover:bg-zinc-800/60 border border-transparent"
+                      ? "bg-amber-500/15 dark:bg-amber-500/15 text-[#8C5A1E] dark:text-amber-300 font-semibold"
+                      : "text-[#5C4936] dark:text-[#A89C8E] font-medium hover:text-[#2C2218] dark:hover:text-[#F4EFE6] hover:bg-[#EFE8DC]/70 dark:hover:bg-[#1D1915]"
                   }`}
                 >
                   <Icon
                     className={`w-3.5 h-3.5 shrink-0 ${
                       isActive
                         ? "text-[#8C5A1E] dark:text-amber-400"
-                        : "text-[#8B7355] dark:text-zinc-500"
+                        : "text-[#8B7355] dark:text-[#786D61]"
                     }`}
                   />
                   <span className="truncate">{tab.label}</span>
@@ -444,19 +444,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             {activeTab === "general" && (
               <>
                 {/* Appearance Group */}
-                <section className="space-y-3">
-                  <h3 className="text-[0.6875rem] font-semibold uppercase tracking-wider text-[#7A634A] dark:text-zinc-500">
+                <section className="space-y-2.5">
+                  <h3 className="text-[0.6875rem] font-semibold uppercase tracking-wider text-[#8B7355] dark:text-[#786D61]">
                     {t("settings.general.appearanceTitle")}
                   </h3>
 
-                  <div className="rounded-xl border border-[#B89F82]/80 dark:border-zinc-800 bg-[#FAF7F2]/80 dark:bg-zinc-900/45 divide-y divide-[#B89F82]/50 dark:divide-zinc-800/80">
+                  <div className="rounded-xl bg-[#FAF7F2] dark:bg-[#1D1915]/80 divide-y divide-[#8B7355]/15 dark:divide-[#2C2621]">
                     {/* Theme Segmented Control */}
                     <div className="p-3.5 flex items-center justify-between gap-4">
                       <div className="min-w-0">
-                        <div className="font-medium text-[#2C2218] dark:text-zinc-100">
+                        <div className="font-medium text-[#2C2218] dark:text-[#F4EFE6]">
                           {t("settings.general.themeLabel")}
                         </div>
-                        <p className="text-[0.6875rem] text-[#6E563D] dark:text-zinc-400 mt-0.5">
+                        <p className="text-[0.6875rem] text-[#6E563D] dark:text-[#A89C8E] mt-0.5">
                           {t("settings.general.themeDesc")}
                         </p>
                       </div>
@@ -464,7 +464,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <div
                         role="radiogroup"
                         aria-label={t("settings.general.themeLabel")}
-                        className="inline-flex items-center p-0.5 rounded-lg border border-[#B89F82]/75 dark:border-zinc-800 bg-[#F5F0E8] dark:bg-zinc-950 shrink-0"
+                        className="inline-flex items-center p-0.5 rounded-lg bg-[#EFE8DC]/80 dark:bg-[#120F0D] shrink-0"
                       >
                         {themeOptions.map((opt) => {
                           const Icon = opt.icon;
@@ -479,10 +479,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                               onClick={() =>
                                 onUpdatePreferences({ themeMode: opt.mode })
                               }
-                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[0.6875rem] font-medium transition ${
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[0.6875rem] font-medium transition-colors ${
                                 active
-                                  ? "bg-white dark:bg-zinc-800 text-[#2C2218] dark:text-amber-300 shadow-sm"
-                                  : "text-[#5C4936] dark:text-zinc-400 hover:text-[#2C2218] dark:hover:text-zinc-200"
+                                  ? "bg-white dark:bg-[#25201B] text-[#2C2218] dark:text-amber-300 shadow-[0_1px_2px_rgba(44,34,24,0.08)]"
+                                  : "text-[#6E563D] dark:text-[#A89C8E] hover:text-[#2C2218] dark:hover:text-[#F4EFE6]"
                               }`}
                             >
                               <Icon className="w-3 h-3" />
@@ -496,20 +496,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     {/* Language Dropdown */}
                     <div className="p-3.5 flex items-center justify-between gap-4">
                       <div className="min-w-0">
-                        <div className="font-medium text-[#2C2218] dark:text-zinc-100">
+                        <div className="font-medium text-[#2C2218] dark:text-[#F4EFE6]">
                           {t("settings.general.languageLabel")}
                         </div>
-                        <p className="text-[0.6875rem] text-[#6E563D] dark:text-zinc-400 mt-0.5">
+                        <p className="text-[0.6875rem] text-[#6E563D] dark:text-[#A89C8E] mt-0.5">
                           {t("settings.general.languageDesc")}
                         </p>
                       </div>
 
-                      <div className="relative shrink-0 min-w-[11rem] flex items-center gap-2 px-3 py-1.5 rounded-lg border border-[#B89F82] dark:border-zinc-700 bg-white dark:bg-zinc-900 text-[#2C2218] dark:text-zinc-100">
+                      <div className="relative shrink-0 min-w-[11rem] flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white dark:bg-[#25201B] ring-1 ring-[#8B7355]/15 dark:ring-white/[0.08] shadow-[0_1px_2px_rgba(44,34,24,0.05)] text-[#2C2218] dark:text-[#F4EFE6]">
                         <Globe className="w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-500 shrink-0 pointer-events-none" />
                         <span className="flex-1 truncate pointer-events-none font-medium">
                           {selectedLanguageLabel}
                         </span>
-                        <ChevronDown className="w-3.5 h-3.5 text-[#7A634A] dark:text-zinc-400 shrink-0 pointer-events-none" />
+                        <ChevronDown className="w-3.5 h-3.5 text-[#8B7355] dark:text-[#A89C8E] shrink-0 pointer-events-none" />
                         <select
                           aria-label={t("settings.general.languageLabel")}
                           data-testid="language-switcher-select"
@@ -538,19 +538,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 {/* Help & Guide */}
                 <section
                   data-testid="settings-help-guide-section"
-                  className="space-y-3"
+                  className="space-y-2.5"
                 >
-                  <h3 className="text-[0.6875rem] font-semibold uppercase tracking-wider text-[#7A634A] dark:text-zinc-500">
+                  <h3 className="text-[0.6875rem] font-semibold uppercase tracking-wider text-[#8B7355] dark:text-[#786D61]">
                     {t("settings.general.helpAndGuideTitle")}
                   </h3>
 
-                  <div className="rounded-xl border border-[#B89F82]/80 dark:border-zinc-800 bg-[#FAF7F2]/80 dark:bg-zinc-900/45 divide-y divide-[#B89F82]/50 dark:divide-zinc-800/80">
+                  <div className="rounded-xl bg-[#FAF7F2] dark:bg-[#1D1915]/80 divide-y divide-[#8B7355]/15 dark:divide-[#2C2621]">
                     <div className="p-3.5 flex items-center justify-between gap-4">
                       <div className="min-w-0">
-                        <div className="font-medium text-[#2C2218] dark:text-zinc-100">
+                        <div className="font-medium text-[#2C2218] dark:text-[#F4EFE6]">
                           {t("settings.general.walkthroughLabel")}
                         </div>
-                        <p className="text-[0.6875rem] text-[#6E563D] dark:text-zinc-400 mt-0.5">
+                        <p className="text-[0.6875rem] text-[#6E563D] dark:text-[#A89C8E] mt-0.5">
                           {t("settings.general.walkthroughDesc")}
                         </p>
                       </div>
@@ -558,7 +558,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         type="button"
                         data-testid="settings-view-guide-btn"
                         onClick={onOpenOnboardingGuide}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-[#B89F82] dark:border-zinc-700 bg-white dark:bg-zinc-800 text-[#2C2218] dark:text-zinc-100 hover:border-amber-600 dark:hover:border-amber-500/60 transition shrink-0 whitespace-nowrap"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-[#25201B] hover:bg-[#EFE8DC]/75 dark:hover:bg-[#2E2822] text-[#2C2218] dark:text-[#F4EFE6] shadow-[0_1px_2px_rgba(44,34,24,0.06)] ring-1 ring-[#8B7355]/15 dark:ring-white/[0.08] transition-colors shrink-0 whitespace-nowrap"
                       >
                         <BookOpen className="w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-500 shrink-0" />
                         <span>{t("settings.general.viewGuideButton")}</span>
@@ -567,10 +567,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                     <div className="p-3.5 flex items-center justify-between gap-4">
                       <div className="min-w-0">
-                        <div className="font-medium text-[#2C2218] dark:text-zinc-100">
+                        <div className="font-medium text-[#2C2218] dark:text-[#F4EFE6]">
                           {t("settings.general.resetTipsLabel")}
                         </div>
-                        <p className="text-[0.6875rem] text-[#6E563D] dark:text-zinc-400 mt-0.5">
+                        <p className="text-[0.6875rem] text-[#6E563D] dark:text-[#A89C8E] mt-0.5">
                           {t("settings.general.resetTipsDesc")}
                         </p>
                       </div>
@@ -597,7 +597,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                               setTipsResetConfirm(false);
                             }, 2500);
                           }}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-[#B89F82] dark:border-zinc-700 bg-white dark:bg-zinc-800 text-[#2C2218] dark:text-zinc-100 hover:border-amber-600 dark:hover:border-amber-500/60 transition shrink-0 whitespace-nowrap"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-[#25201B] hover:bg-[#EFE8DC]/75 dark:hover:bg-[#2E2822] text-[#2C2218] dark:text-[#F4EFE6] shadow-[0_1px_2px_rgba(44,34,24,0.06)] ring-1 ring-[#8B7355]/15 dark:ring-white/[0.08] transition-colors shrink-0 whitespace-nowrap"
                         >
                           <RotateCcw className="w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-500 shrink-0" />
                           <span>{t("settings.general.resetTipsButton")}</span>
@@ -613,11 +613,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <>
                 {/* Default Output Directory & Subfolder Toggle */}
                 <section className="space-y-2.5">
-                  <h3 className="text-[0.6875rem] font-semibold uppercase tracking-wider text-[#7A634A] dark:text-zinc-500">
+                  <h3 className="text-[0.6875rem] font-semibold uppercase tracking-wider text-[#8B7355] dark:text-[#786D61]">
                     {t("settings.export.destinationTitle")}
                   </h3>
 
-                  <div className="rounded-xl border border-[#B89F82]/80 dark:border-zinc-800 bg-[#FAF7F2]/80 dark:bg-zinc-900/45 divide-y divide-[#B89F82]/50 dark:divide-zinc-800/80">
+                  <div className="rounded-xl bg-[#FAF7F2] dark:bg-[#1D1915]/80 divide-y divide-[#8B7355]/15 dark:divide-[#2C2621]">
                     <div className="p-3.5 flex items-center justify-between gap-3">
                       <div className="flex items-center gap-2 min-w-0 flex-1">
                         <Folder className="w-4 h-4 text-[#8C5A1E] dark:text-amber-500 shrink-0" />
@@ -625,8 +625,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           title={baseOutputDir || undefined}
                           className={`font-mono text-[0.6875rem] truncate ${
                             baseOutputDir
-                              ? "text-[#2C2218] dark:text-zinc-200"
-                              : "text-[#8B7355] dark:text-zinc-500 italic"
+                              ? "text-[#2C2218] dark:text-[#F4EFE6]"
+                              : "text-[#8B7355] dark:text-[#786D61] italic"
                           }`}
                         >
                           {baseOutputDir || t("settings.export.notSet")}
@@ -635,7 +635,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <button
                         type="button"
                         onClick={onChooseBaseOutputDir}
-                        className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-[#B89F82] dark:border-zinc-700 bg-white dark:bg-zinc-800 text-[#2C2218] dark:text-zinc-100 hover:border-amber-600 dark:hover:border-amber-500/60 transition shrink-0"
+                        className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-[#25201B] hover:bg-[#EFE8DC]/75 dark:hover:bg-[#2E2822] text-[#2C2218] dark:text-[#F4EFE6] shadow-[0_1px_2px_rgba(44,34,24,0.06)] ring-1 ring-[#8B7355]/15 dark:ring-white/[0.08] transition-colors shrink-0"
                       >
                         {t("settings.export.changeFolder")}
                       </button>
@@ -643,10 +643,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                     <div className="p-3.5 flex items-center justify-between gap-4">
                       <div className="min-w-0">
-                        <div className="font-medium text-[#2C2218] dark:text-zinc-100">
+                        <div className="font-medium text-[#2C2218] dark:text-[#F4EFE6]">
                           {t("settings.export.createSubfolderLabel")}
                         </div>
-                        <p className="text-[0.6875rem] text-[#6E563D] dark:text-zinc-400 mt-0.5">
+                        <p className="text-[0.6875rem] text-[#6E563D] dark:text-[#A89C8E] mt-0.5">
                           {t("settings.export.createSubfolderDesc")}
                         </p>
                       </div>
@@ -662,10 +662,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                     <div className="p-3.5 flex items-center justify-between gap-4">
                       <div className="min-w-0">
-                        <div className="font-medium text-[#2C2218] dark:text-zinc-100">
+                        <div className="font-medium text-[#2C2218] dark:text-[#F4EFE6]">
                           {t("settings.general.revealAfterExportLabel")}
                         </div>
-                        <p className="text-[0.6875rem] text-[#6E563D] dark:text-zinc-400 mt-0.5">
+                        <p className="text-[0.6875rem] text-[#6E563D] dark:text-[#A89C8E] mt-0.5">
                           {t("settings.general.revealAfterExportDesc")}
                         </p>
                       </div>
@@ -685,13 +685,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                 {/* Google Drive Import Folder */}
                 <section className="space-y-2.5">
-                  <h3 className="text-[0.6875rem] font-semibold uppercase tracking-wider text-[#7A634A] dark:text-zinc-500">
+                  <h3 className="text-[0.6875rem] font-semibold uppercase tracking-wider text-[#8B7355] dark:text-[#786D61]">
                     {t("settings.general.gdriveImportDirLabel")}
                   </h3>
 
-                  <div className="rounded-xl border border-[#B89F82]/80 dark:border-zinc-800 bg-[#FAF7F2]/80 dark:bg-zinc-900/45 p-3.5 flex items-center justify-between gap-3">
+                  <div className="rounded-xl bg-[#FAF7F2] dark:bg-[#1D1915]/80 p-3.5 flex items-center justify-between gap-3">
                     <div className="min-w-0 flex-1 space-y-1">
-                      <p className="text-[0.6875rem] text-[#6E563D] dark:text-zinc-400">
+                      <p className="text-[0.6875rem] text-[#6E563D] dark:text-[#A89C8E]">
                         {t("settings.general.gdriveImportDirDesc")}
                       </p>
                       <div className="flex items-center gap-2 min-w-0">
@@ -701,7 +701,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             preferences.gdriveImportDir ||
                             defaultGDriveImportDir
                           }
-                          className="font-mono text-[0.6875rem] text-[#2C2218] dark:text-zinc-200 truncate"
+                          className="font-mono text-[0.6875rem] text-[#2C2218] dark:text-[#F4EFE6] truncate"
                         >
                           {preferences.gdriveImportDir ||
                             defaultGDriveImportDir ||
@@ -716,7 +716,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           onClick={() =>
                             onUpdatePreferences({ gdriveImportDir: "" })
                           }
-                          className="px-2.5 py-1.5 rounded-lg text-xs font-medium text-[#6E563D] dark:text-zinc-400 hover:bg-[#ECE4D6] dark:hover:bg-zinc-800 transition"
+                          className="px-2.5 py-1.5 rounded-lg text-xs font-medium text-[#6E563D] dark:text-[#A89C8E] hover:bg-[#EFE8DC] dark:hover:bg-[#25201B] transition-colors"
                         >
                           {t("settings.general.resetDefaultDir")}
                         </button>
@@ -725,7 +725,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         type="button"
                         data-testid="choose-gdrive-import-dir-btn"
                         onClick={onChooseGDriveImportDir}
-                        className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-[#B89F82] dark:border-zinc-700 bg-white dark:bg-zinc-800 text-[#2C2218] dark:text-zinc-100 hover:border-amber-600 dark:hover:border-amber-500/60 transition"
+                        className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-[#25201B] hover:bg-[#EFE8DC]/75 dark:hover:bg-[#2E2822] text-[#2C2218] dark:text-[#F4EFE6] shadow-[0_1px_2px_rgba(44,34,24,0.06)] ring-1 ring-[#8B7355]/15 dark:ring-white/[0.08] transition-colors"
                       >
                         {t("settings.export.changeFolder")}
                       </button>
@@ -739,17 +739,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     data-testid="settings-apple-photos-section"
                     className="space-y-2.5"
                   >
-                    <h3 className="text-[0.6875rem] font-semibold uppercase tracking-wider text-[#7A634A] dark:text-zinc-500">
+                    <h3 className="text-[0.6875rem] font-semibold uppercase tracking-wider text-[#8B7355] dark:text-[#786D61]">
                       {t("settings.export.applePhotosTitle")}
                     </h3>
 
-                    <div className="rounded-xl border border-[#B89F82]/80 dark:border-zinc-800 bg-[#FAF7F2]/80 dark:bg-zinc-900/45 divide-y divide-[#B89F82]/50 dark:divide-zinc-800/80">
+                    <div className="rounded-xl bg-[#FAF7F2] dark:bg-[#1D1915]/80 divide-y divide-[#8B7355]/15 dark:divide-[#2C2621]">
                       <div className="p-3.5 flex items-center justify-between gap-4">
                         <div className="min-w-0">
-                          <div className="font-medium text-[#2C2218] dark:text-zinc-100">
+                          <div className="font-medium text-[#2C2218] dark:text-[#F4EFE6]">
                             {t("settings.export.importApplePhotosLabel")}
                           </div>
-                          <p className="text-[0.6875rem] text-[#6E563D] dark:text-zinc-400 mt-0.5">
+                          <p className="text-[0.6875rem] text-[#6E563D] dark:text-[#A89C8E] mt-0.5">
                             {t("settings.export.importApplePhotosDesc")}
                           </p>
                         </div>
@@ -772,7 +772,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           applePhotosPermissionStatus === "unknown" ? (
                             <div
                               data-testid="apple-photos-permission-revoked-banner"
-                              className="rounded-lg border border-rose-500/45 bg-rose-500/10 dark:bg-rose-950/35 p-3 space-y-2.5"
+                              className="rounded-r-lg border-l-2 border-rose-500 bg-rose-500/[0.08] dark:bg-rose-500/[0.12] px-3.5 py-3 space-y-2.5"
                             >
                               <div className="flex items-start gap-2 text-rose-900 dark:text-rose-200">
                                 <ShieldAlert className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
@@ -794,7 +794,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                       APPLE_PHOTOS_AUTOMATION_SETTINGS_URL
                                     )
                                   }
-                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[0.6875rem] font-semibold bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-zinc-950 shadow-sm transition"
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[0.6875rem] font-semibold bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-zinc-950 shadow-sm transition-colors"
                                 >
                                   <ExternalLink className="w-3 h-3 shrink-0" />
                                   <span>
@@ -806,7 +806,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                   disabled={isCheckingPhotosPermission}
                                   data-testid="recheck-apple-photos-permission-btn"
                                   onClick={onRecheckApplePhotosPermission}
-                                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-[0.6875rem] font-semibold border border-[#B89F82] dark:border-zinc-700 bg-white/90 dark:bg-zinc-900 text-[#2C2218] dark:text-zinc-200 hover:bg-[#FAF7F2] dark:hover:bg-zinc-800 transition disabled:opacity-50"
+                                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-[0.6875rem] font-semibold bg-white dark:bg-[#25201B] hover:bg-[#EFE8DC]/75 dark:hover:bg-[#2E2822] text-[#2C2218] dark:text-[#F4EFE6] shadow-[0_1px_2px_rgba(44,34,24,0.06)] ring-1 ring-[#8B7355]/15 dark:ring-white/[0.08] transition-colors disabled:opacity-50"
                                 >
                                   <RefreshCw
                                     className={`w-3 h-3 shrink-0 ${
@@ -824,10 +824,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           ) : (
                             <div
                               data-testid="apple-photos-permission-notice"
-                              className="rounded-lg border border-amber-500/35 bg-amber-500/10 p-3 space-y-2"
+                              className="rounded-r-lg border-l-2 border-amber-500 bg-amber-500/[0.08] dark:bg-amber-500/[0.12] px-3.5 py-3 space-y-2"
                             >
                               <div className="flex items-start gap-2 text-[0.6875rem] leading-relaxed text-[#5C4936] dark:text-amber-200/90">
-                                <ShieldAlert className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                                <ShieldAlert className="w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-400 shrink-0 mt-0.5" />
                                 <span>
                                   {t(
                                     "settings.export.applePhotosPermissionNotice"
@@ -843,7 +843,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                       APPLE_PHOTOS_AUTOMATION_SETTINGS_URL
                                     )
                                   }
-                                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[0.6875rem] font-semibold border border-amber-600/40 dark:border-amber-500/40 bg-white/80 dark:bg-zinc-900/80 text-amber-900 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-zinc-800 transition"
+                                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[0.6875rem] font-semibold bg-white dark:bg-[#25201B] hover:bg-[#EFE8DC]/75 dark:hover:bg-[#2E2822] text-[#8C5A1E] dark:text-amber-300 ring-1 ring-amber-500/30 transition-colors"
                                 >
                                   <ExternalLink className="w-3 h-3 shrink-0" />
                                   <span>
@@ -853,7 +853,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                 {applePhotosPermissionStatus === "authorized" && (
                                   <span
                                     data-testid="apple-photos-authorized-badge"
-                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[0.625rem] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30"
+                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[0.625rem] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
                                   >
                                     <CheckCircle2 className="w-3 h-3 shrink-0" />
                                     {t(
@@ -870,7 +870,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             data-testid="apple-photos-album-template-section"
                             className="space-y-2"
                           >
-                            <div className="font-medium text-[#2C2218] dark:text-zinc-100">
+                            <div className="font-medium text-[#2C2218] dark:text-[#F4EFE6]">
                               {t("settings.export.albumTemplateLabel")}
                             </div>
 
@@ -889,10 +889,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                         applePhotosAlbumTemplate: preset,
                                       })
                                     }
-                                    className={`px-2 py-1 rounded-md text-[0.6875rem] font-mono border transition ${
+                                    className={`px-2 py-1 rounded-md text-[0.6875rem] font-mono transition-colors ${
                                       isActive
-                                        ? "bg-amber-500 text-zinc-950 border-amber-500 font-semibold shadow-sm"
-                                        : "bg-white dark:bg-zinc-900 border-[#B89F82]/80 dark:border-zinc-700 text-[#5C4936] dark:text-zinc-300 hover:border-amber-600 dark:hover:border-amber-500/50"
+                                        ? "bg-amber-500 text-zinc-950 font-semibold shadow-sm"
+                                        : "bg-white dark:bg-[#25201B] ring-1 ring-[#8B7355]/15 dark:ring-white/[0.07] text-[#5C4936] dark:text-[#A89C8E] hover:text-[#2C2218] dark:hover:text-[#F4EFE6]"
                                     }`}
                                   >
                                     {preset}
@@ -914,11 +914,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                   applePhotosAlbumTemplate: e.target.value,
                                 })
                               }
-                              className="w-full px-3 py-1.5 rounded-lg text-xs font-mono bg-white dark:bg-zinc-900 border border-[#B89F82]/80 dark:border-zinc-700 text-[#2C2218] dark:text-zinc-100 placeholder-[#9C856B] dark:placeholder-zinc-500 outline-none focus:border-amber-500/70"
+                              className="w-full px-3 py-1.5 rounded-lg text-xs font-mono bg-white dark:bg-[#161310] border border-[#8B7355]/20 dark:border-[#2C2621] text-[#2C2218] dark:text-[#F4EFE6] placeholder-[#8B7355]/80 dark:placeholder-[#786D61] outline-none focus:border-amber-500/65 transition-colors"
                             />
 
                             {/* Clickable Token Chips */}
-                            <div className="flex flex-wrap items-center gap-1.5 text-[0.6875rem] text-[#6E563D] dark:text-zinc-400">
+                            <div className="flex flex-wrap items-center gap-1.5 text-[0.6875rem] text-[#6E563D] dark:text-[#A89C8E]">
                               <span>
                                 {t("settings.export.albumTemplateTokensHint")}
                               </span>
@@ -938,7 +938,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                       applePhotosAlbumTemplate: `${current}${sep}${token}`,
                                     });
                                   }}
-                                  className="px-1.5 py-0.5 rounded bg-[#ECE4D6]/80 dark:bg-zinc-800 hover:bg-amber-500/20 text-[#2C2218] dark:text-zinc-300 font-mono transition"
+                                  className="px-1.5 py-0.5 rounded bg-[#EFE8DC] dark:bg-[#25201B] hover:bg-amber-500/20 text-[#2C2218] dark:text-[#F4EFE6] font-mono transition-colors"
                                 >
                                   {token}
                                 </button>
@@ -948,7 +948,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             {/* Live Preview */}
                             <div
                               data-testid="apple-photos-album-preview"
-                              className="px-2.5 py-1.5 rounded-md bg-white/80 dark:bg-zinc-950/70 border border-[#B89F82]/50 dark:border-zinc-800 font-mono text-[0.6875rem] text-[#5C4936] dark:text-zinc-300 truncate"
+                              className="px-3 py-1.5 rounded-lg bg-[#EFE8DC]/60 dark:bg-[#161310]/85 font-mono text-[0.6875rem] text-[#5C4936] dark:text-[#A89C8E] truncate"
                             >
                               {t("settings.export.albumTemplatePreview", {
                                 preview: formatApplePhotosAlbumName(
@@ -972,12 +972,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                 {/* Sequence Timestamp Increment */}
                 <section className="space-y-2.5">
-                  <h3 className="text-[0.6875rem] font-semibold uppercase tracking-wider text-[#7A634A] dark:text-zinc-500">
+                  <h3 className="text-[0.6875rem] font-semibold uppercase tracking-wider text-[#8B7355] dark:text-[#786D61]">
                     {t("settings.export.sequenceTitle")}
                   </h3>
 
-                  <div className="rounded-xl border border-[#B89F82]/80 dark:border-zinc-800 bg-[#FAF7F2]/80 dark:bg-zinc-900/45 p-3.5 space-y-2.5">
-                    <p className="text-[0.6875rem] text-[#6E563D] dark:text-zinc-400">
+                  <div className="rounded-xl bg-[#FAF7F2] dark:bg-[#1D1915]/80 p-3.5 space-y-2.5">
+                    <p className="text-[0.6875rem] text-[#6E563D] dark:text-[#A89C8E]">
                       {t("settings.export.sequenceDesc")}
                     </p>
                     <div className="inline-flex items-center gap-1.5 flex-wrap">
@@ -995,10 +995,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                 incrementStepSeconds: step,
                               })
                             }
-                            className={`px-3 py-1.5 rounded-lg text-xs font-mono font-semibold border transition ${
+                            className={`px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition-colors ${
                               active
-                                ? "bg-amber-500 text-zinc-950 border-amber-500 shadow-sm"
-                                : "bg-white dark:bg-zinc-900 border-[#B89F82]/80 dark:border-zinc-700 text-[#2C2218] dark:text-zinc-300 hover:border-amber-600 dark:hover:border-amber-500/50"
+                                ? "bg-amber-500 text-zinc-950 shadow-sm"
+                                : "bg-white dark:bg-[#25201B] ring-1 ring-[#8B7355]/15 dark:ring-white/[0.07] text-[#2C2218] dark:text-[#F4EFE6] hover:bg-[#EFE8DC]/75 dark:hover:bg-[#2E2822]"
                             }`}
                           >
                             {label}
@@ -1011,7 +1011,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                 {/* Scanner EXIF Handling */}
                 <section className="space-y-2.5">
-                  <h3 className="text-[0.6875rem] font-semibold uppercase tracking-wider text-[#7A634A] dark:text-zinc-500">
+                  <h3 className="text-[0.6875rem] font-semibold uppercase tracking-wider text-[#8B7355] dark:text-[#786D61]">
                     {t("settings.export.scannerTitle")}
                   </h3>
 
@@ -1028,17 +1028,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           onClick={() =>
                             onUpdatePreferences({ scannerExifMode: item.mode })
                           }
-                          className={`w-full text-left p-3 rounded-xl border transition flex items-start gap-3 ${
+                          className={`w-full text-left p-3 rounded-xl transition-colors flex items-start gap-3 ${
                             active
-                              ? "border-amber-500/70 bg-amber-500/10 dark:bg-amber-500/10"
-                              : "border-[#B89F82]/80 dark:border-zinc-800 bg-[#FAF7F2]/80 dark:bg-zinc-900/45 hover:border-[#B89F82] dark:hover:border-zinc-700"
+                              ? "bg-amber-500/[0.1] dark:bg-amber-500/[0.12] ring-1 ring-amber-500/45"
+                              : "bg-[#FAF7F2] dark:bg-[#1D1915]/80 hover:bg-[#EFE8DC]/85 dark:hover:bg-[#25201B]"
                           }`}
                         >
                           <span
                             className={`mt-0.5 w-3.5 h-3.5 rounded-full border flex items-center justify-center shrink-0 ${
                               active
                                 ? "border-amber-500 bg-amber-500"
-                                : "border-[#8B7355] dark:border-zinc-600"
+                                : "border-[#8B7355]/50 dark:border-[#786D61]"
                             }`}
                           >
                             {active && (
@@ -1046,10 +1046,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             )}
                           </span>
                           <div className="min-w-0">
-                            <div className="font-medium text-[#2C2218] dark:text-zinc-100">
+                            <div className="font-medium text-[#2C2218] dark:text-[#F4EFE6]">
                               {item.title}
                             </div>
-                            <p className="text-[0.6875rem] text-[#6E563D] dark:text-zinc-400 mt-0.5">
+                            <p className="text-[0.6875rem] text-[#6E563D] dark:text-[#A89C8E] mt-0.5">
                               {item.desc}
                             </p>
                           </div>
@@ -1061,11 +1061,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                 {/* Default Roll Note */}
                 <section className="space-y-2.5">
-                  <h3 className="text-[0.6875rem] font-semibold uppercase tracking-wider text-[#7A634A] dark:text-zinc-500">
+                  <h3 className="text-[0.6875rem] font-semibold uppercase tracking-wider text-[#8B7355] dark:text-[#786D61]">
                     {t("settings.export.defaultNoteTitle")}
                   </h3>
-                  <div className="rounded-xl border border-[#B89F82]/80 dark:border-zinc-800 bg-[#FAF7F2]/80 dark:bg-zinc-900/45 p-3.5 space-y-2">
-                    <p className="text-[0.6875rem] text-[#6E563D] dark:text-zinc-400">
+                  <div className="rounded-xl bg-[#FAF7F2] dark:bg-[#1D1915]/80 p-3.5 space-y-2">
+                    <p className="text-[0.6875rem] text-[#6E563D] dark:text-[#A89C8E]">
                       {t("settings.export.defaultNoteDesc")}
                     </p>
                     <input
@@ -1076,7 +1076,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       onChange={(e) =>
                         onUpdatePreferences({ defaultNote: e.target.value })
                       }
-                      className="w-full px-3 py-1.5 rounded-lg text-xs bg-white dark:bg-zinc-900 border border-[#B89F82]/80 dark:border-zinc-700 text-[#2C2218] dark:text-zinc-100 placeholder-[#9C856B] dark:placeholder-zinc-500 outline-none focus:border-amber-500/70"
+                      className="w-full px-3 py-1.5 rounded-lg text-xs bg-white dark:bg-[#161310] border border-[#8B7355]/20 dark:border-[#2C2621] text-[#2C2218] dark:text-[#F4EFE6] placeholder-[#8B7355]/80 dark:placeholder-[#786D61] outline-none focus:border-amber-500/65 transition-colors"
                     />
                   </div>
                 </section>
@@ -1087,17 +1087,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <>
                 {/* Online Sync */}
                 <section className="space-y-2.5">
-                  <h3 className="text-[0.6875rem] font-semibold uppercase tracking-wider text-[#7A634A] dark:text-zinc-500">
+                  <h3 className="text-[0.6875rem] font-semibold uppercase tracking-wider text-[#8B7355] dark:text-[#786D61]">
                     {t("settings.catalog.onlineSyncTitle")}
                   </h3>
 
-                  <div className="rounded-xl border border-[#B89F82]/80 dark:border-zinc-800 bg-[#FAF7F2]/80 dark:bg-zinc-900/45 divide-y divide-[#B89F82]/50 dark:divide-zinc-800/80">
+                  <div className="rounded-xl bg-[#FAF7F2] dark:bg-[#1D1915]/80 divide-y divide-[#8B7355]/15 dark:divide-[#2C2621]">
                     <div className="p-3.5 flex items-center justify-between gap-3">
                       <div className="min-w-0">
-                        <div className="font-medium text-[#2C2218] dark:text-zinc-100">
+                        <div className="font-medium text-[#2C2218] dark:text-[#F4EFE6]">
                           {catalogStatusLabel}
                         </div>
-                        <p className="text-[0.6875rem] text-[#6E563D] dark:text-zinc-400 mt-0.5">
+                        <p className="text-[0.6875rem] text-[#6E563D] dark:text-[#A89C8E] mt-0.5">
                           {t("settings.catalog.onlineSyncDesc")}
                         </p>
                       </div>
@@ -1106,7 +1106,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         disabled={isCatalogSyncing}
                         data-testid="sync-catalog-btn"
                         onClick={onSyncCatalog}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-zinc-950 shadow-sm transition shrink-0 disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-zinc-950 shadow-sm transition-colors shrink-0 disabled:opacity-50"
                       >
                         <RefreshCw
                           className={`w-3.5 h-3.5 ${
@@ -1120,7 +1120,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     </div>
 
                     <div className="p-3.5 flex items-center justify-between gap-4">
-                      <span className="font-medium text-[#2C2218] dark:text-zinc-100">
+                      <span className="font-medium text-[#2C2218] dark:text-[#F4EFE6]">
                         {t("settings.catalog.autoSyncLabel")}
                       </span>
                       <SwitchToggle
@@ -1138,16 +1138,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 {/* Custom Gear (custom_gear.json) */}
                 <section className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-[0.6875rem] font-semibold uppercase tracking-wider text-[#7A634A] dark:text-zinc-500">
+                    <h3 className="text-[0.6875rem] font-semibold uppercase tracking-wider text-[#8B7355] dark:text-[#786D61]">
                       {t("settings.catalog.customGearTitle")}
                     </h3>
-                    <span className="text-[0.6875rem] font-mono tabular-nums text-[#7A634A] dark:text-zinc-400">
+                    <span className="text-[0.6875rem] font-mono tabular-nums text-[#8B7355] dark:text-[#A89C8E]">
                       {flatCustomItems.length}
                     </span>
                   </div>
 
-                  <div className="rounded-xl border border-[#B89F82]/80 dark:border-zinc-800 bg-[#FAF7F2]/80 dark:bg-zinc-900/45 p-3.5 space-y-3">
-                    <p className="text-[0.6875rem] text-[#6E563D] dark:text-zinc-400">
+                  <div className="rounded-xl bg-[#FAF7F2] dark:bg-[#1D1915]/80 p-3.5 space-y-3">
+                    <p className="text-[0.6875rem] text-[#6E563D] dark:text-[#A89C8E]">
                       {t("settings.catalog.customGearDesc")}
                     </p>
 
@@ -1156,7 +1156,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         type="button"
                         data-testid="import-custom-json-btn"
                         onClick={() => jsonInputRef.current?.click()}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-[#B89F82] dark:border-zinc-700 bg-white dark:bg-zinc-900 text-[#2C2218] dark:text-zinc-100 hover:border-amber-600 dark:hover:border-amber-500/60 transition"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-[#25201B] hover:bg-[#EFE8DC]/75 dark:hover:bg-[#2E2822] text-[#2C2218] dark:text-[#F4EFE6] shadow-[0_1px_2px_rgba(44,34,24,0.06)] ring-1 ring-[#8B7355]/15 dark:ring-white/[0.08] transition-colors"
                       >
                         <FileUp className="w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-500" />
                         {t("settings.catalog.importJson")}
@@ -1166,7 +1166,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         type="button"
                         data-testid="save-sample-json-btn"
                         onClick={onSaveSampleJson}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-[#B89F82] dark:border-zinc-700 bg-white dark:bg-zinc-900 text-[#2C2218] dark:text-zinc-100 hover:border-amber-600 dark:hover:border-amber-500/60 transition"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-[#25201B] hover:bg-[#EFE8DC]/75 dark:hover:bg-[#2E2822] text-[#2C2218] dark:text-[#F4EFE6] shadow-[0_1px_2px_rgba(44,34,24,0.06)] ring-1 ring-[#8B7355]/15 dark:ring-white/[0.08] transition-colors"
                       >
                         <Download className="w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-500" />
                         {t("settings.catalog.saveSampleJson")}
@@ -1176,7 +1176,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         type="button"
                         data-testid="open-db-folder-btn"
                         onClick={onOpenDatabaseFolder}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-[#B89F82] dark:border-zinc-700 bg-white dark:bg-zinc-900 text-[#2C2218] dark:text-zinc-100 hover:border-amber-600 dark:hover:border-amber-500/60 transition"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-[#25201B] hover:bg-[#EFE8DC]/75 dark:hover:bg-[#2E2822] text-[#2C2218] dark:text-[#F4EFE6] shadow-[0_1px_2px_rgba(44,34,24,0.06)] ring-1 ring-[#8B7355]/15 dark:ring-white/[0.08] transition-colors"
                       >
                         <FolderOpen className="w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-500" />
                         {t("settings.catalog.openDbFolder")}
@@ -1184,21 +1184,21 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     </div>
 
                     {flatCustomItems.length === 0 ? (
-                      <div className="rounded-lg border border-dashed border-[#B89F82]/75 dark:border-zinc-800 px-3 py-3 text-[0.6875rem] text-[#7A634A] dark:text-zinc-500">
+                      <div className="rounded-lg border border-dashed border-[#8B7355]/25 dark:border-[#2C2621] px-3 py-3 text-[0.6875rem] text-[#8B7355] dark:text-[#786D61]">
                         {t("settings.catalog.emptyCustomGear")}
                       </div>
                     ) : (
-                      <ul className="max-h-36 overflow-y-auto rounded-lg border border-[#B89F82]/80 dark:border-zinc-800 bg-white dark:bg-zinc-950/70 divide-y divide-[#B89F82]/45 dark:divide-zinc-800/70">
+                      <ul className="max-h-36 overflow-y-auto rounded-lg bg-white/80 dark:bg-[#161310]/70 divide-y divide-[#8B7355]/15 dark:divide-[#2C2621]">
                         {flatCustomItems.map((item) => (
                           <li
                             key={item.key}
                             className="px-3 py-1.5 flex items-center justify-between gap-2"
                           >
                             <div className="flex items-center gap-2 min-w-0">
-                              <span className="px-1.5 py-0.5 rounded text-[0.625rem] font-mono bg-amber-500/15 text-amber-800 dark:text-amber-300 shrink-0">
+                              <span className="px-1.5 py-0.5 rounded text-[0.625rem] font-mono bg-amber-500/15 text-[#8C5A1E] dark:text-amber-300 shrink-0">
                                 {item.categoryLabel}
                               </span>
-                              <span className="truncate text-[#2C2218] dark:text-zinc-200">
+                              <span className="truncate text-[#2C2218] dark:text-[#F4EFE6]">
                                 {item.detail}
                               </span>
                             </div>
@@ -1217,7 +1217,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                               title={t("settings.catalog.deleteItemAria", {
                                 name: item.model,
                               })}
-                              className="p-1 rounded text-[#7A634A] dark:text-zinc-400 hover:text-rose-500 transition shrink-0"
+                              className="p-1 rounded text-[#8B7355] dark:text-[#A89C8E] hover:text-rose-500 transition-colors shrink-0"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -1231,20 +1231,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 {/* Saved Presets */}
                 <section className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-[0.6875rem] font-semibold uppercase tracking-wider text-[#7A634A] dark:text-zinc-500">
+                    <h3 className="text-[0.6875rem] font-semibold uppercase tracking-wider text-[#8B7355] dark:text-[#786D61]">
                       {t("settings.catalog.savedPresetsTitle")}
                     </h3>
-                    <span className="text-[0.6875rem] font-mono tabular-nums text-[#7A634A] dark:text-zinc-400">
+                    <span className="text-[0.6875rem] font-mono tabular-nums text-[#8B7355] dark:text-[#A89C8E]">
                       {presets.length}
                     </span>
                   </div>
 
                   {presets.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-[#B89F82]/75 dark:border-zinc-800 px-3.5 py-3 text-[0.6875rem] text-[#7A634A] dark:text-zinc-500">
+                    <div className="rounded-xl border border-dashed border-[#8B7355]/25 dark:border-[#2C2621] px-3.5 py-3 text-[0.6875rem] text-[#8B7355] dark:text-[#786D61]">
                       {t("settings.catalog.emptyPresets")}
                     </div>
                   ) : (
-                    <ul className="max-h-36 overflow-y-auto rounded-xl border border-[#B89F82]/80 dark:border-zinc-800 bg-[#FAF7F2]/80 dark:bg-zinc-900/45 divide-y divide-[#B89F82]/45 dark:divide-zinc-800/70">
+                    <ul className="max-h-36 overflow-y-auto rounded-xl bg-[#FAF7F2] dark:bg-[#1D1915]/80 divide-y divide-[#8B7355]/15 dark:divide-[#2C2621]">
                       {presets.map((preset) => (
                         <li
                           key={preset.id}
@@ -1252,7 +1252,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         >
                           <div className="flex items-center gap-2 min-w-0">
                             <Bookmark className="w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-500 shrink-0" />
-                            <span className="truncate font-medium text-[#2C2218] dark:text-zinc-200">
+                            <span className="truncate font-medium text-[#2C2218] dark:text-[#F4EFE6]">
                               {preset.name}
                             </span>
                           </div>
@@ -1265,7 +1265,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             title={t("settings.catalog.deleteItemAria", {
                               name: preset.name,
                             })}
-                            className="p-1 rounded text-[#7A634A] dark:text-zinc-400 hover:text-rose-500 transition shrink-0"
+                            className="p-1 rounded text-[#8B7355] dark:text-[#A89C8E] hover:text-rose-500 transition-colors shrink-0"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -1285,7 +1285,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 />
 
                 <div className="space-y-1">
-                  <h3 className="text-lg font-semibold tracking-tight text-[#2C2218] dark:text-zinc-100">
+                  <h3 className="text-lg font-semibold tracking-tight text-[#2C2218] dark:text-[#F4EFE6]">
                     Perfs
                   </h3>
                   <div className="inline-flex items-center justify-center gap-2">
@@ -1298,7 +1298,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     {isBeta && (
                       <span
                         data-testid="about-beta-badge"
-                        className="bg-amber-500/15 text-[#8C5A1E] dark:text-amber-400 border border-[#B89F82] dark:border-amber-500/30 text-[0.625rem] font-semibold tracking-wider uppercase px-2 py-0.5 rounded-full leading-none select-none"
+                        className="bg-amber-500/15 text-[#8C5A1E] dark:text-amber-400 text-[0.625rem] font-semibold tracking-wider uppercase px-2 py-0.5 rounded-full leading-none select-none"
                       >
                         BETA
                       </span>
@@ -1306,12 +1306,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </div>
                 </div>
 
-                <p className="max-w-sm text-xs text-[#5C4936] dark:text-zinc-400 leading-relaxed">
+                <p className="max-w-sm text-xs text-[#6E563D] dark:text-[#A89C8E] leading-relaxed">
                   {t("settings.about.tagline")}
                 </p>
 
                 {/* Auto-Update Status, Manual Check & Background Toggle */}
-                <div className="w-full max-w-lg rounded-xl border border-[#B89F82]/80 dark:border-zinc-800 bg-[#FAF7F2]/80 dark:bg-zinc-900/45 divide-y divide-[#B89F82]/50 dark:divide-zinc-800/80 text-left">
+                <div className="w-full max-w-lg rounded-xl bg-[#FAF7F2] dark:bg-[#1D1915]/80 divide-y divide-[#8B7355]/15 dark:divide-[#2C2621] text-left">
                   <div className="p-3 flex items-center justify-between gap-3">
                     <div className="min-w-0 flex items-center">
                       {updateState.phase === "upToDate" && (
@@ -1326,7 +1326,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       {updateState.phase === "checking" && (
                         <span
                           data-testid="updater-checking-status"
-                          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#6E563D] dark:text-zinc-300 whitespace-nowrap"
+                          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#6E563D] dark:text-[#A89C8E] whitespace-nowrap"
                         >
                           <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0 text-[#8C5A1E] dark:text-amber-400" />
                           {t("settings.about.checkingForUpdatesStatus")}
@@ -1365,14 +1365,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         </span>
                       )}
                       {updateState.phase === "error" && (
-                        <span className="text-xs font-medium text-[#6E563D] dark:text-zinc-400 whitespace-nowrap">
+                        <span className="text-xs font-medium text-[#6E563D] dark:text-[#A89C8E] whitespace-nowrap">
                           {t("settings.about.updateCheckFailed")}
                         </span>
                       )}
                       {updateState.phase === "idle" && (
                         <span
                           data-testid="updater-idle-status"
-                          className="text-xs font-medium text-[#6E563D] dark:text-zinc-400 whitespace-nowrap"
+                          className="text-xs font-medium text-[#6E563D] dark:text-[#A89C8E] whitespace-nowrap"
                         >
                           {t("settings.about.updateSourceLabel")}
                         </span>
@@ -1385,7 +1385,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         type="button"
                         data-testid="about-restart-update-btn"
                         onClick={onRestartToUpdate}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-zinc-950 shadow-sm transition shrink-0 whitespace-nowrap"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-zinc-950 shadow-sm transition-colors shrink-0 whitespace-nowrap"
                       >
                         <ArrowUpCircle className="w-3.5 h-3.5 shrink-0" />
                         {t("settings.about.readyToRestart", {
@@ -1401,7 +1401,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           updateState.phase === "downloading"
                         }
                         onClick={onCheckForUpdates}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-[#B89F82] dark:border-zinc-700 bg-white dark:bg-zinc-900 text-[#2C2218] dark:text-zinc-100 hover:border-amber-600 dark:hover:border-amber-500/60 transition shrink-0 whitespace-nowrap disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-[#25201B] hover:bg-[#EFE8DC]/75 dark:hover:bg-[#2E2822] text-[#2C2218] dark:text-[#F4EFE6] shadow-[0_1px_2px_rgba(44,34,24,0.06)] ring-1 ring-[#8B7355]/15 dark:ring-white/[0.08] transition-colors shrink-0 whitespace-nowrap disabled:opacity-50"
                       >
                         <RefreshCw
                           className={`w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-500 shrink-0 ${
@@ -1418,7 +1418,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </div>
 
                   <div className="p-3 flex items-center justify-between gap-3">
-                    <span className="text-xs font-medium text-[#2C2218] dark:text-zinc-200">
+                    <span className="text-xs font-medium text-[#2C2218] dark:text-[#F4EFE6]">
                       {t("settings.about.autoUpdateLabel")}
                     </span>
                     <SwitchToggle
@@ -1437,7 +1437,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     type="button"
                     data-testid="about-github-link"
                     onClick={() => onOpenExternalUrl(GITHUB_REPO_URL)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold border border-[#B89F82] dark:border-zinc-700 bg-white dark:bg-zinc-900 text-[#2C2218] dark:text-zinc-100 hover:border-amber-600 dark:hover:border-amber-500/60 hover:text-amber-700 dark:hover:text-amber-400 transition"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-white dark:bg-[#25201B] hover:bg-[#EFE8DC]/75 dark:hover:bg-[#2E2822] text-[#2C2218] dark:text-[#F4EFE6] shadow-[0_1px_2px_rgba(44,34,24,0.06)] ring-1 ring-[#8B7355]/15 dark:ring-white/[0.08] hover:text-[#8C5A1E] dark:hover:text-amber-400 transition-colors"
                   >
                     <span>{t("settings.about.githubLabel")}</span>
                     <ExternalLink className="w-3.5 h-3.5" />
@@ -1447,7 +1447,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     type="button"
                     data-testid="about-report-issue-btn"
                     onClick={onOpenReportIssue}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold border border-[#B89F82] dark:border-zinc-700 bg-white dark:bg-zinc-900 text-[#2C2218] dark:text-zinc-100 hover:border-amber-600 dark:hover:border-amber-500/60 hover:text-amber-700 dark:hover:text-amber-400 transition"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-white dark:bg-[#25201B] hover:bg-[#EFE8DC]/75 dark:hover:bg-[#2E2822] text-[#2C2218] dark:text-[#F4EFE6] shadow-[0_1px_2px_rgba(44,34,24,0.06)] ring-1 ring-[#8B7355]/15 dark:ring-white/[0.08] hover:text-[#8C5A1E] dark:hover:text-amber-400 transition-colors"
                   >
                     <Bug className="w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-500" />
                     <span>{t("settings.about.reportIssueLabel")}</span>

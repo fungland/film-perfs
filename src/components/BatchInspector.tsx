@@ -785,16 +785,16 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
   const mixedText = t("inspector.mixedPlaceholder");
 
   return (
-    <aside className="w-[21rem] lg:w-[22rem] shrink-0 border-l border-[#B89F82] dark:border-zinc-800/90 bg-[#FAF7F2]/50 dark:bg-zinc-950/90 flex flex-col min-h-0">
+    <aside className="w-[21rem] lg:w-[22rem] shrink-0 border-l border-[#8B7355]/20 dark:border-[#2C2621] bg-[#FAF7F2] dark:bg-[#161310] flex flex-col min-h-0">
       {/* Context-Aware Amber Frame Selection Banner (when selectedFrames > 0) */}
       {isFrameMode && (
         <div
           data-testid="frame-selection-banner"
-          className="shrink-0 px-3.5 py-2 border-b border-amber-500/35 bg-amber-500/15 dark:bg-amber-500/15 flex items-center justify-between gap-2 min-h-14"
+          className="shrink-0 px-4 py-2 border-b border-amber-500/25 bg-amber-500/[0.11] dark:bg-amber-500/[0.14] flex items-center justify-between gap-2 min-h-14"
         >
           <div className="flex items-center gap-1.5 min-w-0">
-            <Layers className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400 shrink-0" />
-            <span className="text-xs font-semibold text-amber-900 dark:text-amber-200 truncate tabular-nums">
+            <Layers className="w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-400 shrink-0" />
+            <span className="text-xs font-semibold text-[#7A4B14] dark:text-amber-200 truncate tabular-nums">
               {t("inspector.framesSelected", { count: selectedFrames.length })}
             </span>
           </div>
@@ -805,7 +805,7 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
               data-testid="reset-frame-lens-btn"
               disabled={!frameLensConsensus?.anyHasOverride}
               onClick={onResetSelectedFramesLens}
-              className="px-2 py-1 rounded-md text-[0.6875rem] font-semibold bg-amber-500/20 hover:bg-amber-500/30 text-amber-900 dark:text-amber-200 border border-amber-500/40 transition disabled:opacity-40 disabled:cursor-not-allowed"
+              className="px-2 py-1 rounded-md text-[0.6875rem] font-semibold bg-amber-500/20 hover:bg-amber-500/30 text-[#7A4B14] dark:text-amber-200 border-0 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {t("inspector.resetToRollLens")}
             </button>
@@ -815,7 +815,7 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
               title={t("inspector.deselectFramesTooltip")}
               aria-label={t("inspector.deselectFramesTooltip")}
               onClick={onClearFrameSelection}
-              className="p-1 rounded-md text-amber-800 dark:text-amber-300 hover:bg-amber-500/25 transition"
+              className="p-1 rounded-md text-[#8C5A1E] dark:text-amber-300 hover:bg-amber-500/25 transition-colors"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -825,23 +825,23 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
 
       {/* Minimalist Inspector Header: Preset Dropdown + Save + ••• Roll Actions Menu */}
       <div
-        className={`shrink-0 px-3.5 py-2.5 border-b border-[#B89F82] dark:border-zinc-800/90 min-h-14 flex items-center gap-1.5 transition-opacity ${isFrameMode ? "opacity-45 pointer-events-none select-none" : ""
+        className={`shrink-0 px-4 py-2.5 border-b border-[#8B7355]/20 dark:border-[#2C2621] min-h-14 flex items-center gap-1.5 transition-opacity ${isFrameMode ? "opacity-45 pointer-events-none select-none" : ""
           }`}
       >
         <div
           data-testid="preset-selector-trigger"
-          className="relative flex-1 min-w-0 flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-[#F5F0E8] dark:bg-zinc-900 border border-[#B89F82]/80 dark:border-zinc-800 hover:border-[#B89F82] dark:hover:border-zinc-700 focus-within:border-amber-500/70 transition"
+          className="relative flex-1 min-w-0 flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-[#EFE8DC]/70 dark:bg-[#1D1915] hover:bg-[#E8DFCF]/90 dark:hover:bg-[#25201B] border border-transparent focus-within:border-amber-500/60 transition-colors"
         >
           <Bookmark className="w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-500 shrink-0 pointer-events-none" />
           <span
             className={`flex-1 min-w-0 truncate pointer-events-none ${selectedPreset
-              ? "text-[#2C2218] dark:text-zinc-100"
-              : "text-[#5C4936] dark:text-zinc-300"
+              ? "text-[#2C2218] dark:text-[#F4EFE6]"
+              : "text-[#6E563D] dark:text-[#A89C8E]"
               }`}
           >
             {selectedPreset ? selectedPreset.name : t("inspector.presetPlaceholder")}
           </span>
-          <ChevronDown className="w-3.5 h-3.5 text-[#7A634A] dark:text-zinc-500 shrink-0 pointer-events-none" />
+          <ChevronDown className="w-3.5 h-3.5 text-[#8B7355] dark:text-[#786D61] shrink-0 pointer-events-none" />
           <select
             aria-label={t("inspector.presetPlaceholder")}
             data-testid="preset-select"
@@ -863,7 +863,7 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
           onClick={onOpenSavePresetModal}
           title={t("inspector.savePresetTooltip")}
           aria-label={t("inspector.savePresetTooltip")}
-          className="w-7 h-7 rounded-lg inline-flex items-center justify-center border border-[#B89F82]/80 dark:border-zinc-800 bg-[#F5F0E8] dark:bg-zinc-900 text-[#5C4936] dark:text-zinc-300 hover:text-amber-700 dark:hover:text-amber-400 transition shrink-0"
+          className="w-7 h-7 rounded-lg inline-flex items-center justify-center bg-[#EFE8DC]/70 dark:bg-[#1D1915] hover:bg-[#E8DFCF]/90 dark:hover:bg-[#25201B] text-[#6E563D] dark:text-[#A89C8E] hover:text-[#8C5A1E] dark:hover:text-amber-400 transition-colors shrink-0"
         >
           <BookmarkPlus className="w-3.5 h-3.5" />
         </button>
@@ -874,7 +874,7 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
             onClick={() => onDeletePreset(selectedPresetId)}
             title={t("inspector.deletePresetTooltip")}
             aria-label={t("inspector.deletePresetTooltip")}
-            className="w-7 h-7 rounded-lg inline-flex items-center justify-center border border-[#B89F82]/80 dark:border-zinc-800 bg-[#F5F0E8] dark:bg-zinc-900 text-[#7A634A] hover:text-rose-600 transition shrink-0"
+            className="w-7 h-7 rounded-lg inline-flex items-center justify-center bg-[#EFE8DC]/70 dark:bg-[#1D1915] hover:bg-rose-500/10 text-[#8B7355] dark:text-[#A89C8E] hover:text-rose-600 dark:hover:text-rose-400 transition-colors shrink-0"
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>
@@ -888,13 +888,13 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
             title={t("inspector.moreMenuTooltip")}
             aria-label={t("inspector.moreMenuTooltip")}
             onClick={() => setIsMenuOpen((v) => !v)}
-            className="w-7 h-7 rounded-lg inline-flex items-center justify-center border border-[#B89F82]/80 dark:border-zinc-800 bg-[#F5F0E8] dark:bg-zinc-900 text-[#5C4936] dark:text-zinc-300 hover:bg-[#ECE4D6] dark:hover:bg-zinc-800 transition"
+            className="w-7 h-7 rounded-lg inline-flex items-center justify-center bg-[#EFE8DC]/70 dark:bg-[#1D1915] hover:bg-[#E8DFCF]/90 dark:hover:bg-[#25201B] text-[#6E563D] dark:text-[#A89C8E] hover:text-[#2C2218] dark:hover:text-[#F4EFE6] transition-colors"
           >
             <MoreHorizontal className="w-4 h-4" />
           </button>
 
           {isMenuOpen && (
-            <div className="absolute right-0 top-8 z-50 w-56 rounded-xl border border-[#B89F82] dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-2xl py-1.5 text-xs">
+            <div className="absolute right-0 top-8 z-50 w-56 rounded-xl border border-[#8B7355]/20 dark:border-white/[0.1] bg-white/95 dark:bg-[#1E1A16]/95 backdrop-blur-md shadow-2xl py-1.5 text-xs">
               {totalRolls > 1 && (
                 <>
                   <button
@@ -903,9 +903,9 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
                       setIsMenuOpen(false);
                       onCopyCameraLensToAllRolls();
                     }}
-                    className="w-full px-3 py-1.5 flex items-center gap-2 text-left text-[#2C2218] dark:text-zinc-100 hover:bg-[#F5F0E8] dark:hover:bg-zinc-800"
+                    className="w-full px-3 py-1.5 flex items-center gap-2 text-left text-[#2C2218] dark:text-[#F4EFE6] hover:bg-[#FAF7F2] dark:hover:bg-[#26211C] transition-colors"
                   >
-                    <CopyCheck className="w-3.5 h-3.5 text-amber-600 dark:text-amber-500" />
+                    <CopyCheck className="w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-500" />
                     {t("inspector.copyToAllRolls")}
                   </button>
 
@@ -915,13 +915,13 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
                       setIsMenuOpen(false);
                       onExportCurrentRollOnly();
                     }}
-                    className="w-full px-3 py-1.5 flex items-center gap-2 text-left text-[#2C2218] dark:text-zinc-100 hover:bg-[#F5F0E8] dark:hover:bg-zinc-800"
+                    className="w-full px-3 py-1.5 flex items-center gap-2 text-left text-[#2C2218] dark:text-[#F4EFE6] hover:bg-[#FAF7F2] dark:hover:bg-[#26211C] transition-colors"
                   >
-                    <Send className="w-3.5 h-3.5 text-amber-600 dark:text-amber-500" />
+                    <Send className="w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-500" />
                     {t("inspector.exportCurrentOnly")}
                   </button>
 
-                  <div className="my-1 border-t border-[#B89F82]/50 dark:border-zinc-800" />
+                  <div className="my-1 border-t border-[#8B7355]/15 dark:border-[#2C2621]" />
                 </>
               )}
 
@@ -930,7 +930,7 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
                 onClick={() =>
                   onChangeConfig({ ...config, stripGps: !config.stripGps })
                 }
-                className="w-full px-3 py-1.5 flex items-center justify-between gap-2 text-left text-[#2C2218] dark:text-zinc-100 hover:bg-[#F5F0E8] dark:hover:bg-zinc-800"
+                className="w-full px-3 py-1.5 flex items-center justify-between gap-2 text-left text-[#2C2218] dark:text-[#F4EFE6] hover:bg-[#FAF7F2] dark:hover:bg-[#26211C] transition-colors"
               >
                 <span className="inline-flex items-center gap-2">
                   <MapPinOff className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-500" />
@@ -947,7 +947,7 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
                   setIsMenuOpen(false);
                   onResetRollConfig();
                 }}
-                className="w-full px-3 py-1.5 flex items-center gap-2 text-left text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40"
+                className="w-full px-3 py-1.5 flex items-center gap-2 text-left text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 transition-colors"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 {t("inspector.resetRoll")}
@@ -957,10 +957,10 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
         </div>
       </div>
 
-      {/* 3 Streamlined, Checkbox-Free Visual Cards */}
-      <div className="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-3">
-        {/* Card 1: Gear Card (Camera & Lens) */}
-        <div className="rounded-2xl border border-[#B89F82] dark:border-zinc-800/90 bg-white dark:bg-zinc-900/55 p-3 space-y-2.5">
+      {/* De-boxed 3 Inspector Sections Separated by Whisper Hairlines */}
+      <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-[#8B7355]/20 dark:divide-[#2C2621]">
+        {/* Section 1: Gear (Camera & Lens) */}
+        <div className="px-4 py-4 space-y-3">
           {/* Camera Row (Locked to Roll-wide in Frame Selection Mode) */}
           <div
             className={`space-y-1 transition-opacity ${isFrameMode ? "opacity-45 pointer-events-none select-none" : ""
@@ -968,14 +968,14 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
           >
             {isFrameMode && (
               <div className="flex items-center justify-end">
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[0.625rem] font-mono text-[#6E4A22] dark:text-zinc-400 bg-[#F5F0E8] dark:bg-zinc-800/80">
+                <span className="inline-flex items-center gap-1 text-[0.625rem] font-mono text-[#8B7355] dark:text-[#786D61]">
                   <Lock className="w-2.5 h-2.5" />
                   {t("inspector.rollWideBadge")}
                 </span>
               </div>
             )}
             <div className="flex items-center gap-2">
-              <Camera className="w-4 h-4 text-[#7A634A] dark:text-zinc-500 shrink-0" />
+              <Camera className="w-4 h-4 text-[#8B7355] dark:text-[#786D61] shrink-0" />
               <GroupedCombobox<string>
                 ariaLabel={t("inspector.makePlaceholder")}
                 placeholder={t("inspector.makePlaceholder")}
@@ -1017,17 +1017,17 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
             </div>
           </div>
 
-          {/* Lens & Optics Section (Targets Selected Frames when isFrameMode is active) */}
+          {/* Lens & Optics Subsection (Flat Left Accent Bar in Frame Selection Mode) */}
           <div
             className={
               isFrameMode
-                ? "rounded-xl ring-1 ring-amber-500/45 bg-amber-500/[0.05] p-2 -mx-1 space-y-2.5"
+                ? "border-l-2 border-amber-500 pl-3 -ml-3 py-1 bg-amber-500/[0.05] dark:bg-amber-500/[0.07] rounded-r-lg space-y-2.5"
                 : "space-y-2.5"
             }
           >
             {isFrameMode && (
-              <div className="flex items-center justify-between px-0.5">
-                <span className="text-[0.625rem] font-mono font-semibold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+              <div className="flex items-center justify-between">
+                <span className="text-[0.625rem] font-mono font-semibold uppercase tracking-wider text-[#8C5A1E] dark:text-amber-300">
                   {t("inspector.frameLensSectionBadge")}
                 </span>
               </div>
@@ -1037,8 +1037,8 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
             <div className="flex items-center gap-2">
               <Aperture
                 className={`w-4 h-4 shrink-0 ${isFrameMode
-                  ? "text-amber-600 dark:text-amber-500"
-                  : "text-[#7A634A] dark:text-zinc-500"
+                  ? "text-[#8C5A1E] dark:text-amber-400"
+                  : "text-[#8B7355] dark:text-[#786D61]"
                   }`}
               />
               <GroupedCombobox<string>
@@ -1103,7 +1103,7 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
 
             {/* Compact Optics Pill Trio: 50 mm · f/ 1.4 · 1/250 s */}
             <div className="pl-6 grid grid-cols-3 gap-2">
-              <div className="flex items-center rounded-full border border-[#B89F82]/70 dark:border-zinc-800 bg-[#FAF7F2] dark:bg-zinc-900/70 px-2.5 py-1 focus-within:border-amber-500/60">
+              <div className="flex items-center rounded-lg border border-transparent bg-[#EFE8DC]/70 dark:bg-[#1D1915] px-2.5 py-1.5 focus-within:bg-white dark:focus-within:bg-[#221D19] focus-within:border-amber-500/60 transition-colors">
                 <input
                   type="number"
                   step="0.1"
@@ -1121,15 +1121,15 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
                       })
                       : setNumberField("focalLength", e.target.value)
                   }
-                  className="w-full min-w-0 bg-transparent text-xs font-mono tabular-nums text-[#2C2218] dark:text-zinc-100 placeholder-[#9C856B] dark:placeholder-zinc-600 outline-none"
+                  className="w-full min-w-0 bg-transparent text-xs font-mono tabular-nums text-[#2C2218] dark:text-[#F4EFE6] placeholder-[#8B7355]/80 dark:placeholder-[#786D61] outline-none"
                 />
-                <span className="text-[0.625rem] font-mono text-[#7A634A] dark:text-zinc-500 ml-1 shrink-0">
+                <span className="text-[0.625rem] font-mono text-[#8B7355] dark:text-[#786D61] ml-1 shrink-0">
                   mm
                 </span>
               </div>
 
-              <div className="flex items-center rounded-full border border-[#B89F82]/70 dark:border-zinc-800 bg-[#FAF7F2] dark:bg-zinc-900/70 px-2.5 py-1 focus-within:border-amber-500/60">
-                <span className="text-[0.625rem] font-mono text-[#7A634A] dark:text-zinc-500 mr-1 shrink-0">
+              <div className="flex items-center rounded-lg border border-transparent bg-[#EFE8DC]/70 dark:bg-[#1D1915] px-2.5 py-1.5 focus-within:bg-white dark:focus-within:bg-[#221D19] focus-within:border-amber-500/60 transition-colors">
+                <span className="text-[0.625rem] font-mono text-[#8B7355] dark:text-[#786D61] mr-1 shrink-0">
                   f/
                 </span>
                 <input
@@ -1147,11 +1147,11 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
                       ? onPatchSelectedFramesLens({ aperture: e.target.value })
                       : setNumberField("fNumber", e.target.value)
                   }
-                  className="w-full min-w-0 bg-transparent text-xs font-mono tabular-nums text-[#2C2218] dark:text-zinc-100 placeholder-[#9C856B] dark:placeholder-zinc-600 outline-none"
+                  className="w-full min-w-0 bg-transparent text-xs font-mono tabular-nums text-[#2C2218] dark:text-[#F4EFE6] placeholder-[#8B7355]/80 dark:placeholder-[#786D61] outline-none"
                 />
               </div>
 
-              <div className="flex items-center rounded-full border border-[#B89F82]/70 dark:border-zinc-800 bg-[#FAF7F2] dark:bg-zinc-900/70 px-2.5 py-1 focus-within:border-amber-500/60">
+              <div className="flex items-center rounded-lg border border-transparent bg-[#EFE8DC]/70 dark:bg-[#1D1915] px-2.5 py-1.5 focus-within:bg-white dark:focus-within:bg-[#221D19] focus-within:border-amber-500/60 transition-colors">
                 <input
                   type="text"
                   data-testid="shutter-speed-input"
@@ -1167,9 +1167,9 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
                       })
                       : setStringField("exposureTime", e.target.value)
                   }
-                  className="w-full min-w-0 bg-transparent text-xs font-mono tabular-nums text-[#2C2218] dark:text-zinc-100 placeholder-[#9C856B] dark:placeholder-zinc-600 outline-none"
+                  className="w-full min-w-0 bg-transparent text-xs font-mono tabular-nums text-[#2C2218] dark:text-[#F4EFE6] placeholder-[#8B7355]/80 dark:placeholder-[#786D61] outline-none"
                 />
-                <span className="text-[0.625rem] font-mono text-[#7A634A] dark:text-zinc-500 ml-1 shrink-0">
+                <span className="text-[0.625rem] font-mono text-[#8B7355] dark:text-[#786D61] ml-1 shrink-0">
                   s
                 </span>
               </div>
@@ -1177,26 +1177,21 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
           </div>
         </div>
 
-        {/* Card 2: Film Roll Card (Locked to Roll-wide in Frame Selection Mode) */}
+        {/* Section 2: Film Roll (Locked to Roll-wide in Frame Selection Mode) */}
         <div
-          className={`relative rounded-2xl border border-[#B89F82] dark:border-zinc-800/90 bg-white dark:bg-zinc-900/55 p-3 pl-4 space-y-2 transition-opacity ${isFrameMode ? "opacity-45 pointer-events-none select-none" : ""
+          className={`relative px-4 py-4 space-y-2.5 transition-opacity ${isFrameMode ? "opacity-45 pointer-events-none select-none" : ""
             }`}
         >
           <div
             aria-hidden="true"
-            className={`absolute left-0 top-0 bottom-0 right-0 rounded-l-2xl pointer-events-none overflow-hidden`}
-          >
-            <div
-              aria-hidden="true"
-              className={`absolute left-0 top-0 bottom-0 w-1.5 pointer-events-none transition-colors ${filmAccentClass}`}
-            />
-          </div>
+            className={`absolute left-0 top-3 bottom-3 w-[3px] rounded-r-full pointer-events-none transition-colors ${filmAccentClass}`}
+          />
 
           <div className="flex items-center gap-2">
             <Film
               className={`w-4 h-4 shrink-0 ${config.filmStock.value.trim()
                 ? "text-[#8C5A1E] dark:text-amber-500"
-                : "text-[#7A634A] dark:text-zinc-500"
+                : "text-[#8B7355] dark:text-[#786D61]"
                 }`}
             />
             <GroupedCombobox<CatalogFilm>
@@ -1228,8 +1223,8 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
             />
 
             {/* Inline Compact ISO Pill */}
-            <div className="w-[5.5rem] shrink-0 flex items-center rounded-lg border border-[#B89F82]/70 dark:border-zinc-800 bg-[#FAF7F2] dark:bg-zinc-900/70 px-2 py-1.5 focus-within:border-amber-500/60">
-              <span className="text-[0.625rem] font-mono font-semibold text-[#7A634A] dark:text-zinc-500 mr-1 shrink-0">
+            <div className="w-[5.5rem] shrink-0 flex items-center rounded-lg border border-transparent bg-[#EFE8DC]/70 dark:bg-[#1D1915] px-2 py-1.5 focus-within:bg-white dark:focus-within:bg-[#221D19] focus-within:border-amber-500/60 transition-colors">
+              <span className="text-[0.625rem] font-mono font-semibold text-[#8B7355] dark:text-[#786D61] mr-1 shrink-0">
                 ISO
               </span>
               <input
@@ -1241,7 +1236,7 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
                 placeholder="400"
                 value={config.iso.value ?? ""}
                 onChange={(e) => setNumberField("iso", e.target.value)}
-                className="w-full min-w-0 bg-transparent text-xs font-mono tabular-nums text-[#2C2218] dark:text-zinc-100 placeholder-[#9C856B] dark:placeholder-zinc-600 outline-none"
+                className="w-full min-w-0 bg-transparent text-xs font-mono tabular-nums text-[#2C2218] dark:text-[#F4EFE6] placeholder-[#8B7355]/80 dark:placeholder-[#786D61] outline-none"
               />
             </div>
           </div>
@@ -1252,7 +1247,7 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
               <button
                 type="button"
                 onClick={() => setNoteExpanded(true)}
-                className="inline-flex items-center px-2 py-0.5 rounded-full text-[0.6875rem] font-medium text-[#7A634A] hover:text-[#2C2218] dark:text-zinc-400 dark:hover:text-zinc-200 hover:bg-[#F5F0E8] dark:hover:bg-zinc-800 transition"
+                className="inline-flex items-center px-2 py-0.5 rounded-full text-[0.6875rem] font-medium text-[#8B7355] hover:text-[#2C2218] dark:text-[#A89C8E] dark:hover:text-[#F4EFE6] hover:bg-[#EFE8DC]/80 dark:hover:bg-[#25201B] transition-colors"
               >
                 {t("inspector.addNote")}
               </button>
@@ -1266,7 +1261,7 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
                   onChange={(e) =>
                     setStringField("userComment", e.target.value)
                   }
-                  className="w-full pl-2.5 pr-6 py-1 rounded-lg text-xs bg-[#FAF7F2] dark:bg-zinc-900/60 border border-[#B89F82]/70 dark:border-zinc-800 text-[#2C2218] dark:text-zinc-200 placeholder-[#9C856B] dark:placeholder-zinc-500 outline-none focus:border-amber-500/60"
+                  className="w-full pl-2.5 pr-6 py-1.5 rounded-lg text-xs bg-[#EFE8DC]/70 dark:bg-[#1D1915] border border-transparent text-[#2C2218] dark:text-[#F4EFE6] placeholder-[#8B7355]/80 dark:placeholder-[#786D61] outline-none focus:bg-white dark:focus:bg-[#221D19] focus:border-amber-500/60 transition-colors"
                 />
                 <button
                   type="button"
@@ -1274,7 +1269,7 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
                     setStringField("userComment", "");
                     setNoteExpanded(false);
                   }}
-                  className="absolute right-1.5 text-[#7A634A] hover:text-[#2C2218] dark:text-zinc-400 dark:hover:text-zinc-200"
+                  className="absolute right-1.5 text-[#8B7355] hover:text-[#2C2218] dark:text-[#A89C8E] dark:hover:text-[#F4EFE6] transition-colors"
                 >
                   <X className="w-3 h-3" />
                 </button>
@@ -1283,17 +1278,17 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
           </div>
         </div>
 
-        {/* Card 3: Context-Aware Sequence Time Card (Roll / Single Frame / Multi-Frame) */}
+        {/* Section 3: Context-Aware Sequence Time Section (Roll / Single Frame / Multi-Frame) */}
         <div
           data-testid="sequence-time-card"
-          className={`rounded-2xl border p-3 space-y-2.5 transition ${isFrameMode
-            ? "border-amber-500/55 bg-amber-500/[0.06] dark:bg-amber-500/[0.05]"
-            : "border-[#B89F82] dark:border-zinc-800/90 bg-white dark:bg-zinc-900/55"
+          className={`px-4 py-4 space-y-2.5 transition-colors ${isFrameMode
+            ? "border-l-2 border-amber-500 bg-amber-500/[0.05] dark:bg-amber-500/[0.07]"
+            : ""
             }`}
         >
           {isFrameMode && (
-            <div className="flex items-center justify-between gap-2 px-0.5">
-              <span className="text-[0.625rem] font-mono font-semibold uppercase tracking-wider text-amber-800 dark:text-amber-300 truncate">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[0.625rem] font-mono font-semibold uppercase tracking-wider text-[#8C5A1E] dark:text-amber-300 truncate">
                 {t("inspector.frameTimeSectionBadge", {
                   count: selectedFrames.length,
                 })}
@@ -1303,7 +1298,7 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
                 data-testid="reset-frame-time-btn"
                 disabled={!anySelectedHasTimestampOverride}
                 onClick={onResetSelectedFramesTimestamp}
-                className="px-2 py-0.5 rounded-md text-[0.625rem] font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-800 dark:text-amber-200 border border-amber-500/35 transition disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+                className="px-2 py-0.5 rounded-md text-[0.625rem] font-semibold bg-amber-500/20 hover:bg-amber-500/30 text-[#7A4B14] dark:text-amber-200 border-0 transition-colors disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
               >
                 {isSingleFrameMode
                   ? t("inspector.resetFrameTime")
@@ -1331,7 +1326,7 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
                     }
                     value={singleValue}
                     onChange={(e) => onSetSingleFrameTimestamp(e.target.value)}
-                    className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg text-xs font-mono tabular-nums bg-[#FAF7F2] dark:bg-zinc-900/70 border border-amber-500/45 text-[#2C2218] dark:text-zinc-100 outline-none focus:border-amber-500"
+                    className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg text-xs font-mono tabular-nums bg-[#EFE8DC]/70 dark:bg-[#1D1915] border border-transparent text-[#2C2218] dark:text-[#F4EFE6] outline-none focus:bg-white dark:focus:bg-[#221D19] focus:border-amber-500/60 transition-colors"
                   />
                 </div>
               );
@@ -1362,7 +1357,7 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
                         );
                       }
                     }}
-                    className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg text-xs font-mono tabular-nums bg-[#FAF7F2] dark:bg-zinc-900/70 border border-amber-500/45 text-[#2C2218] dark:text-zinc-100 outline-none focus:border-amber-500"
+                    className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg text-xs font-mono tabular-nums bg-[#EFE8DC]/70 dark:bg-[#1D1915] border border-transparent text-[#2C2218] dark:text-[#F4EFE6] outline-none focus:bg-white dark:focus:bg-[#221D19] focus:border-amber-500/60 transition-colors"
                   />
                   <button
                     type="button"
@@ -1378,9 +1373,9 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
                         onApplyMultiFrameTimestamps(multiStartValue, nextInc);
                       }
                     }}
-                    className={`px-2.5 py-1.5 rounded-full text-[0.6875rem] font-mono font-semibold shrink-0 border transition ${multiFrameIncrement
-                      ? "bg-amber-500/15 border-amber-500/50 text-amber-800 dark:text-amber-300"
-                      : "bg-[#F5F0E8] dark:bg-zinc-900 border-[#B89F82]/70 dark:border-zinc-800 text-[#7A634A] dark:text-zinc-500"
+                    className={`px-2.5 py-1.5 rounded-full text-[0.6875rem] font-mono font-semibold shrink-0 transition-colors ${multiFrameIncrement
+                      ? "bg-amber-500/15 text-[#8C5A1E] dark:text-amber-300"
+                      : "bg-[#EFE8DC]/70 dark:bg-[#1D1915] text-[#6E563D] dark:text-[#A89C8E] hover:bg-[#E8DFCF] dark:hover:bg-[#25201B]"
                       }`}
                   >
                     {t("inspector.perFrameToggle", { step: stepShortLabel })}
@@ -1390,7 +1385,7 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
             })()
           ) : (
             <div className="flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-[#7A634A] dark:text-zinc-500 shrink-0" />
+              <Calendar className="w-4 h-4 text-[#8B7355] dark:text-[#786D61] shrink-0" />
               <input
                 type="datetime-local"
                 data-testid="roll-timestamp-input"
@@ -1405,7 +1400,7 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
                     },
                   })
                 }
-                className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg text-xs font-mono tabular-nums bg-[#FAF7F2] dark:bg-zinc-900/70 border border-[#B89F82]/70 dark:border-zinc-800 text-[#2C2218] dark:text-zinc-100 outline-none focus:border-amber-500/60"
+                className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg text-xs font-mono tabular-nums bg-[#EFE8DC]/70 dark:bg-[#1D1915] border border-transparent text-[#2C2218] dark:text-[#F4EFE6] outline-none focus:bg-white dark:focus:bg-[#221D19] focus:border-amber-500/60 transition-colors"
               />
               <button
                 type="button"
@@ -1423,9 +1418,9 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
                     },
                   })
                 }
-                className={`px-2.5 py-1.5 rounded-full text-[0.6875rem] font-mono font-semibold shrink-0 border transition ${config.dateTime.autoIncrementPerFrame
-                  ? "bg-amber-500/15 border-amber-500/50 text-amber-800 dark:text-amber-300"
-                  : "bg-[#F5F0E8] dark:bg-zinc-900 border-[#B89F82]/70 dark:border-zinc-800 text-[#7A634A] dark:text-zinc-500"
+                className={`px-2.5 py-1.5 rounded-full text-[0.6875rem] font-mono font-semibold shrink-0 transition-colors ${config.dateTime.autoIncrementPerFrame
+                  ? "bg-amber-500/15 text-[#8C5A1E] dark:text-amber-300"
+                  : "bg-[#EFE8DC]/70 dark:bg-[#1D1915] text-[#6E563D] dark:text-[#A89C8E] hover:bg-[#E8DFCF] dark:hover:bg-[#25201B]"
                   }`}
               >
                 {t("inspector.perFrameToggle", { step: stepShortLabel })}
@@ -1436,10 +1431,10 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
           {timestampResolution.duplicateFrameCount > 0 && (
             <div
               data-testid="duplicate-timestamp-warning"
-              className="rounded-xl border border-amber-500/40 bg-amber-500/10 dark:bg-amber-500/15 px-2.5 py-2 flex items-center justify-between gap-2"
+              className="rounded-r-lg border-l-2 border-amber-500 bg-amber-500/[0.1] dark:bg-amber-500/[0.14] px-3 py-2 flex items-center justify-between gap-2"
             >
-              <div className="flex items-start gap-1.5 min-w-0 text-[0.6875rem] text-amber-900 dark:text-amber-200">
-                <AlertTriangle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-500 shrink-0 mt-0.5" />
+              <div className="flex items-start gap-1.5 min-w-0 text-[0.6875rem] text-[#7A4B14] dark:text-amber-200">
+                <AlertTriangle className="w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-400 shrink-0 mt-0.5" />
                 <span className="leading-snug">
                   {t("inspector.duplicateTimestampWarning", {
                     count: timestampResolution.duplicateFrameCount,
@@ -1450,7 +1445,7 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
                 type="button"
                 data-testid="auto-stagger-timestamps-btn"
                 onClick={onAutoStaggerRollTimestamps}
-                className="px-2 py-1 rounded-lg text-[0.625rem] font-semibold bg-amber-500 hover:bg-amber-400 text-zinc-950 shadow-sm transition shrink-0"
+                className="px-2 py-1 rounded-lg text-[0.625rem] font-semibold bg-amber-500 hover:bg-amber-400 text-zinc-950 shadow-sm transition-colors shrink-0"
               >
                 {t("inspector.autoStaggerButton")}
               </button>

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset
+  xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+  xmlns:xhtml="http://www.w3.org/1999/xhtml"
+>
+  <url>
+    <loc>https://fungland.github.io/film-perfs/</loc>
+    <lastmod>2026-12-15</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://fungland.github.io/film-perfs/" />
+    <xhtml:link rel="alternate" hreflang="zh-HK" href="https://fungland.github.io/film-perfs/zh-hk/" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://fungland.github.io/film-perfs/zh-tw/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://fungland.github.io/film-perfs/ja/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fungland.github.io/film-perfs/" />
+  </url>
+  <url>
+    <loc>https://fungland.github.io/film-perfs/zh-hk/</loc>
+    <lastmod>2026-12-15</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://fungland.github.io/film-perfs/" />
+    <xhtml:link rel="alternate" hreflang="zh-HK" href="https://fungland.github.io/film-perfs/zh-hk/" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://fungland.github.io/film-perfs/zh-tw/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://fungland.github.io/film-perfs/ja/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fungland.github.io/film-perfs/" />
+  </url>
+  <url>
+    <loc>https://fungland.github.io/film-perfs/zh-tw/</loc>
+    <lastmod>2026-12-15</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://fungland.github.io/film-perfs/" />
+    <xhtml:link rel="alternate" hreflang="zh-HK" href="https://fungland.github.io/film-perfs/zh-hk/" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://fungland.github.io/film-perfs/zh-tw/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://fungland.github.io/film-perfs/ja/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fungland.github.io/film-perfs/" />
+  </url>
+  <url>
+    <loc>https://fungland.github.io/film-perfs/ja/</loc>
+    <lastmod>2026-12-15</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://fungland.github.io/film-perfs/" />
+    <xhtml:link rel="alternate" hreflang="zh-HK" href="https://fungland.github.io/film-perfs/zh-hk/" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://fungland.github.io/film-perfs/zh-tw/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://fungland.github.io/film-perfs/ja/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fungland.github.io/film-perfs/" />
+  </url>
+</urlset>

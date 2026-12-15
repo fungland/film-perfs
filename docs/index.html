@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>Perfs | Free Film Scan EXIF Editor for macOS</title>
+    <meta name="description" content="Batch-tag real film cameras, manual lenses, film stocks, and frame timestamps into lab scans on macOS without touching original files. Free and open source." />
+    <link rel="canonical" href="https://fungland.github.io/film-perfs/" />
+    <link rel="alternate" hreflang="en" href="https://fungland.github.io/film-perfs/" />
+    <link rel="alternate" hreflang="zh-HK" href="https://fungland.github.io/film-perfs/zh-hk/" />
+    <link rel="alternate" hreflang="zh-TW" href="https://fungland.github.io/film-perfs/zh-tw/" />
+    <link rel="alternate" hreflang="ja" href="https://fungland.github.io/film-perfs/ja/" />
+    <link rel="alternate" hreflang="x-default" href="https://fungland.github.io/film-perfs/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Perfs" />
+    <meta property="og:url" content="https://fungland.github.io/film-perfs/" />
+    <meta property="og:title" content="Perfs | Free Film Scan EXIF Editor for macOS" />
+    <meta property="og:description" content="Batch-tag real film cameras, manual lenses, film stocks, and frame timestamps into lab scans on macOS without touching original files. Free and open source." />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="zh_HK" />
+    <meta property="og:locale:alternate" content="zh_TW" />
+    <meta property="og:locale:alternate" content="ja_JP" />
+    <meta property="og:image" content="https://fungland.github.io/film-perfs/assets/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Perfs free macOS film scan EXIF batch editor preview" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Perfs | Free Film Scan EXIF Editor for macOS" />
+    <meta name="twitter:description" content="Batch-tag real film cameras, manual lenses, film stocks, and frame timestamps into lab scans on macOS without touching original files. Free and open source." />
+    <meta name="twitter:image" content="https://fungland.github.io/film-perfs/assets/og-image.png" />
+    <meta name="twitter:image:alt" content="Perfs free macOS film scan EXIF batch editor preview" />
+    <link rel="icon" type="image/png" href="./assets/app-icon.png" />
+    <link rel="apple-touch-icon" href="./assets/app-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Perfs",
+  "alternateName": "Perfs Film Scan EXIF Editor",
+  "applicationCategory": "PhotographyApplication",
+  "operatingSystem": "macOS",
+  "softwareVersion": "v1.0.0-beta.8",
+  "url": "https://fungland.github.io/film-perfs/",
+  "inLanguage": "en",
+  "description": "Batch-tag real film cameras, manual lenses, film stocks, and frame timestamps into lab scans on macOS without touching original files. Free and open source.",
+  "downloadUrl": "https://github.com/fungland/film-perfs/releases/latest",
+  "softwareHelp": "https://github.com/fungland/film-perfs",
+  "license": "https://github.com/fungland/film-perfs/blob/main/LICENSE",
+  "image": "https://fungland.github.io/film-perfs/assets/og-image.png",
+  "screenshot": [
+    "https://fungland.github.io/film-perfs/assets/preview-dark.png",
+    "https://fungland.github.io/film-perfs/assets/preview-light.png"
+  ],
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "author": {
+    "@type": "Person",
+    "name": "fungland",
+    "url": "https://github.com/fungland"
+  }
+}
+    </script>
+  </head>
+  <body data-page-locale="en" data-asset-base="./">
+    <header class="site-header" id="site-header">
+      <div class="header-inner">
+        <a class="brand" href="#top" aria-label="Perfs home">
+          <svg
+            class="brand-mark"
+            width="24"
+            height="24"
+            viewBox="0 0 64 64"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="perfsBg" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#593800" />
+                <stop offset="100%" stop-color="#362100" />
+              </linearGradient>
+            </defs>
+            <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#perfsBg)" />
+            <rect
+              x="2.75"
+              y="2.75"
+              width="58.5"
+              height="58.5"
+              rx="13.25"
+              fill="none"
+              stroke="rgba(255, 210, 130, 0.2)"
+              stroke-width="1.5"
+            />
+            <rect x="13" y="26" width="16" height="24" rx="4" fill="#FFFFFF" />
+          </svg>
+          <span class="brand-name">Perfs</span>
+        </a>
+
+        <nav class="header-nav" aria-label="Primary navigation">
+          <a class="nav-link nav-hide-mobile" href="#compare" data-i18n="nav.compare">Before &amp; After</a>
+          <a class="nav-link nav-hide-mobile" href="#workflow" data-i18n="nav.workflow">How It Works</a>
+          <a class="nav-link nav-hide-mobile" href="#install" data-i18n="nav.install">Install</a>
+          <a
+            class="nav-link"
+            href="https://github.com/fungland/film-perfs"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub
+          </a>
+
+          <div class="lang-control">
+            <svg
+              class="lang-icon"
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+              <path d="M2 12h20" />
+            </svg>
+            <select id="lang-select" aria-label="Language">
+              <option value="zh-HK">繁體中文（香港）</option>
+              <option value="zh-TW">繁體中文（台灣）</option>
+              <option value="en" selected>English</option>
+              <option value="ja">日本語</option>
+            </select>
+          </div>
+        </nav>
+      </div>
+    </header>
+
+    <main id="top">
+      <section class="hero-section">
+        <div class="container hero-copy">
+          <h1 class="hero-title" data-i18n="hero.title">
+            Your film camera belongs in every scan.
+          </h1>
+          <p class="hero-subtitle" data-i18n="hero.subtitle">
+            Batch-tag analog camera, lens, film stock, and chronological frame times on macOS without touching your original lab scans.
+          </p>
+          <div class="hero-action">
+            <a
+              class="cta-primary"
+              data-download-btn
+              href="https://github.com/fungland/film-perfs/releases/latest"
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              <span data-i18n="hero.cta">Download for macOS</span>
+            </a>
+            <p class="hero-meta" data-release-meta>
+              v1.0.0-beta.8 · Free · macOS Apple Silicon &amp; Intel
+            </p>
+          </div>
+        </div>
+
+        <div class="container showcase-wrap">
+          <div class="showcase-frame" id="showcase-frame">
+            <img
+              id="showcase-img"
+              src="./assets/preview-dark.png"
+              alt="Perfs macOS film scan EXIF batch editor contact sheet workspace"
+              width="1280"
+              height="800"
+              fetchpriority="high"
+              decoding="async"
+            />
+          </div>
+
+          <div class="showcase-controls">
+            <div
+              class="segmented-control"
+              role="tablist"
+              aria-label="Workspace theme preview"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected="true"
+                class="segmented-btn is-active"
+                data-preview-theme="dark"
+                data-i18n="hero.themeDark"
+              >
+                Darkroom
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected="false"
+                class="segmented-btn"
+                data-preview-theme="light"
+                data-i18n="hero.themeLight"
+              >
+                Light
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section surface-subtle" id="compare">
+        <div class="container">
+          <div class="section-header-split">
+            <div>
+              <h2 class="section-title" data-i18n="compare.title">
+                See what changes inside every scan.
+              </h2>
+              <p class="section-lead" data-i18n="compare.subtitle">
+                Lab scanners overwrite your shot details and bundle every frame at the exact same timestamp. Toggle below to preview the cleaned metadata.
+              </p>
+            </div>
+
+            <div class="compare-toolbar">
+              <div
+                class="segmented-control"
+                role="tablist"
+                aria-label="Metadata state"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected="false"
+                  class="segmented-btn"
+                  data-exif-state="before"
+                  data-i18n="compare.beforeTab"
+                >
+                  Lab Scan (Before)
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected="true"
+                  class="segmented-btn is-active"
+                  data-exif-state="after"
+                  data-i18n="compare.afterTab"
+                >
+                  Tagged in Perfs (After)
+                </button>
+              </div>
+
+              <select
+                id="compare-preset-select"
+                class="preset-select"
+                aria-label="Sample camera and film"
+              >
+                <option value="leica">Leica M6 TTL · Kodak Portra 400</option>
+                <option value="nikon">Nikon FM3A · Ilford HP5 Plus 400</option>
+                <option value="quicksnap">Fujifilm QuickSnap Flash 400</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="compare-stage reveal-block" id="compare-stage">
+            <div class="frame-stage">
+              <div class="frame-reticle is-tagged" id="compare-reticle">
+                <span class="corner tl" aria-hidden="true"></span>
+                <span class="corner tr" aria-hidden="true"></span>
+                <span class="corner bl" aria-hidden="true"></span>
+                <span class="corner br" aria-hidden="true"></span>
+                <div class="frame-artwork" aria-hidden="true">
+                  <svg viewBox="0 0 480 320" width="480" height="320">
+                    <defs>
+                      <linearGradient id="filmSunset" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#9a3412" />
+                        <stop offset="55%" stop-color="#d97706" />
+                        <stop offset="100%" stop-color="#78350f" />
+                      </linearGradient>
+                    </defs>
+                    <rect width="480" height="320" fill="#181512" />
+                    <rect x="20" y="20" width="440" height="280" rx="8" fill="url(#filmSunset)" />
+                    <circle cx="354" cy="96" r="34" fill="#fde68a" fill-opacity="0.9" />
+                    <path
+                      d="M20 252 L134 156 L248 230 L348 168 L460 252 L460 300 L20 300 Z"
+                      fill="rgba(17, 17, 19, 0.48)"
+                    />
+                  </svg>
+                </div>
+              </div>
+              <div class="frame-caption-row">
+                <span class="frame-num">01 · R01_0001.JPG</span>
+                <span class="frame-time is-tagged" id="compare-frame-time">2026-12-15 10:00</span>
+              </div>
+            </div>
+
+            <dl class="exif-list" id="exif-readout-list">
+              <div class="exif-row">
+                <dt data-i18n="compare.fieldCamera">Camera</dt>
+                <dd id="exif-camera">Leica M6 TTL</dd>
+              </div>
+              <div class="exif-row">
+                <dt data-i18n="compare.fieldLens">Lens</dt>
+                <dd id="exif-lens">Summicron-M 35mm f/2 ASPH (35mm f/2)</dd>
+              </div>
+              <div class="exif-row">
+                <dt data-i18n="compare.fieldFilm">Film &amp; ISO</dt>
+                <dd id="exif-film" class="is-after-accent">Kodak Portra 400 · ISO 400</dd>
+              </div>
+              <div class="exif-row">
+                <dt data-i18n="compare.fieldDate">Date Taken</dt>
+                <dd id="exif-date">2026:12:15 10:00:00 (+1m per frame)</dd>
+              </div>
+              <div class="exif-row">
+                <dt data-i18n="compare.fieldGps">Location / GPS</dt>
+                <dd id="exif-gps">Stripped automatically</dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="workflow">
+        <div class="container">
+          <h2 class="section-title" data-i18n="workflow.title">
+            From lab delivery to organized archive in three steps.
+          </h2>
+
+          <div class="workflow-grid reveal-block">
+            <article class="workflow-step">
+              <div class="step-head">
+                <span class="step-index">1</span>
+                <svg
+                  class="step-icon"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
+                </svg>
+              </div>
+              <h3 data-i18n="workflow.step1Title">Drop folders, ZIPs, or cloud links</h3>
+              <p data-i18n="workflow.step1Desc">
+                Import local roll folders, compressed ZIP downloads, or paste public Google Drive, Dropbox, and Nextcloud links with automatic roll splitting.
+              </p>
+            </article>
+
+            <article class="workflow-step">
+              <div class="step-head">
+                <span class="step-index">2</span>
+                <svg
+                  class="step-icon"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="9" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              </div>
+              <h3 data-i18n="workflow.step2Title">Tag gear and chronological times</h3>
+              <p data-i18n="workflow.step2Desc">
+                Pick from 140+ analog cameras, manual lenses, and film stocks. Override lenses on selected frames and auto-stagger timestamps so rolls sort in order.
+              </p>
+            </article>
+
+            <article class="workflow-step">
+              <div class="step-head">
+                <span class="step-index">3</span>
+                <svg
+                  class="step-icon"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
+                  <circle cx="9" cy="9" r="2" />
+                  <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+                </svg>
+              </div>
+              <h3 data-i18n="workflow.step3Title">Export straight to Apple Photos</h3>
+              <p data-i18n="workflow.step3Desc">
+                Write universal ASCII EXIF into clean exported JPEG, TIFF, PNG, WebP, or DNG copies and optionally import each roll into its own Apple Photos album.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section hairline-top" id="highlights">
+        <div class="container editorial-rows">
+          <div class="editorial-row reveal-block">
+            <h2 class="editorial-heading" data-i18n="highlights.row1Title">
+              Built strictly for film photography.
+            </h2>
+            <p class="editorial-copy" data-i18n="highlights.row1Desc">
+              Digital bodies are filtered out of the built-in catalog. Choose 35mm SLRs, rangefinders, medium format bodies, or disposable cameras with automatic lens, aperture, shutter, and ISO fill. Works completely offline whenever you need it.
+            </p>
+          </div>
+
+          <div class="editorial-row reveal-block">
+            <h2 class="editorial-heading" data-i18n="highlights.row2Title">
+              Non-destructive and private on your Mac.
+            </h2>
+            <p class="editorial-copy" data-i18n="highlights.row2Desc">
+              Your original lab scans are never overwritten. EXIF updates write to fresh exported copies, GPS tags from lab scanners are stripped by default, and Perfs runs locally with zero accounts or analytics tracking.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section surface-subtle" id="install">
+        <div class="container install-wrap">
+          <div class="install-intro">
+            <h2 class="section-title" data-i18n="install.title">
+              Easy macOS setup in under a minute.
+            </h2>
+            <p class="section-lead" data-i18n="install.subtitle">
+              Perfs is an independent open-source Public Beta and is not yet notarized with Apple. macOS asks once on your first launch.
+            </p>
+          </div>
+
+          <ol class="install-steps reveal-block">
+            <li>
+              <strong data-i18n="install.step1Title">Move Perfs to Applications</strong>
+              <span data-i18n="install.step1Desc">
+                Open the downloaded Universal .dmg file and drag Perfs into your Applications folder.
+              </span>
+            </li>
+            <li>
+              <strong data-i18n="install.step2Title">Allow first open once</strong>
+              <span data-i18n="install.step2Desc">
+                If macOS shows an unverified developer prompt on first launch, open System Settings, Privacy &amp; Security, and click Open Anyway.
+              </span>
+            </li>
+            <li>
+              <strong data-i18n="install.step3Title">Keep up to date automatically</strong>
+              <span data-i18n="install.step3Desc">
+                After installation, Perfs checks signed GitHub Releases in the background so future beta updates take a single click.
+              </span>
+            </li>
+          </ol>
+
+          <details class="install-help">
+            <summary data-i18n="install.troubleshootSummary">
+              Still blocked or seeing a &quot;damaged&quot; warning?
+            </summary>
+            <div class="install-help-body">
+              <p data-i18n="install.troubleshootDesc">
+                Open Terminal and run this command once to clear the macOS quarantine attribute:
+              </p>
+              <div class="command-bar">
+                <code id="xattr-cmd">xattr -cr /Applications/Perfs.app</code>
+                <button
+                  type="button"
+                  id="copy-xattr-btn"
+                  class="copy-btn"
+                  data-i18n="install.copyBtn"
+                >
+                  Copy
+                </button>
+              </div>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <section class="section closing-section">
+        <div class="container closing-inner">
+          <h2 class="section-title" data-i18n="closing.title">
+            Keep every roll's story intact.
+          </h2>
+          <a
+            class="cta-primary"
+            data-download-btn
+            href="https://github.com/fungland/film-perfs/releases/latest"
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            <span data-i18n="hero.cta">Download for macOS</span>
+          </a>
+          <p class="hero-meta" data-release-meta>
+            v1.0.0-beta.8 · Free · macOS Apple Silicon &amp; Intel
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span class="footer-brand">
+          Perfs · <span data-i18n="footer.license">Open-source MIT License</span>
+        </span>
+        <nav class="footer-locales" aria-label="Languages">
+          <a data-locale-link="en" href="./" hreflang="en" class="is-current" aria-current="page">English</a>
+          <a data-locale-link="zh-HK" href="./zh-hk/" hreflang="zh-HK">繁體中文（香港）</a>
+          <a data-locale-link="zh-TW" href="./zh-tw/" hreflang="zh-TW">繁體中文（台灣）</a>
+          <a data-locale-link="ja" href="./ja/" hreflang="ja">日本語</a>
+        </nav>
+        <div class="footer-links">
+          <a
+            href="https://github.com/fungland/film-perfs"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub
+          </a>
+          <a
+            href="https://github.com/fungland/film-perfs/releases"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-i18n="footer.releases"
+          >
+            Releases
+          </a>
+          <a
+            href="https://github.com/fungland/film-perfs/issues"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-i18n="footer.issues"
+          >
+            Report an Issue
+          </a>
+        </div>
+      </div>
+    </footer>
+
+    <script src="./app.js" defer></script>
+  </body>
+</html>

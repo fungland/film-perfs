@@ -17,7 +17,7 @@
 
 > [!NOTE]
 > **ステータス：パブリックベータ公開中（`v1.0.0-beta.8`）**  
-> Perfs は現在 **パブリックベータ** として公開中です。Apple Silicon & Intel 対応の macOS Universal `.dmg` インストーラーを [Releases](https://github.com/fungland/film-perfs/releases) ページからダウンロードでき、アプリ内でのバックグラウンド自動アップデートにも対応しています。  
+> Perfs は現在 **パブリックベータ** として公開中です。Apple Silicon & Intel 対応の macOS Universal `.dmg` インストーラーは [**Perfs ダウンロードページ**](https://fungland.github.io/film-perfs/ja/) または [GitHub Releases](https://github.com/fungland/film-perfs/releases) からダウンロードでき、アプリ内でのバックグラウンド自動アップデートにも対応しています。  
 > バグの報告や未登録のフィルムカメラ・レンズ・フィルム銘柄のリクエストは、アプリ内の「**問題を報告**」または [GitHub Issues](https://github.com/fungland/film-perfs/issues) よりお寄せください。
 
 ---

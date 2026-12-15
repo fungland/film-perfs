@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>Perfs | 免費 macOS 底片掃描 EXIF 批次寫入工具</title>
+    <meta name="description" content="專為 macOS 打造的免費開源底片掃描 EXIF 工具，批次寫入底片相機、手動鏡頭、底片型號與過片時間，不更動沖印店原始檔，並支援自動建立 Apple 相簿。" />
+    <link rel="canonical" href="https://fungland.github.io/film-perfs/zh-tw/" />
+    <link rel="alternate" hreflang="en" href="https://fungland.github.io/film-perfs/" />
+    <link rel="alternate" hreflang="zh-HK" href="https://fungland.github.io/film-perfs/zh-hk/" />
+    <link rel="alternate" hreflang="zh-TW" href="https://fungland.github.io/film-perfs/zh-tw/" />
+    <link rel="alternate" hreflang="ja" href="https://fungland.github.io/film-perfs/ja/" />
+    <link rel="alternate" hreflang="x-default" href="https://fungland.github.io/film-perfs/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Perfs" />
+    <meta property="og:url" content="https://fungland.github.io/film-perfs/zh-tw/" />
+    <meta property="og:title" content="Perfs | 免費 macOS 底片掃描 EXIF 批次寫入工具" />
+    <meta property="og:description" content="專為 macOS 打造的免費開源底片掃描 EXIF 工具，批次寫入底片相機、手動鏡頭、底片型號與過片時間，不更動沖印店原始檔，並支援自動建立 Apple 相簿。" />
+    <meta property="og:locale" content="zh_TW" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta property="og:locale:alternate" content="zh_HK" />
+    <meta property="og:locale:alternate" content="ja_JP" />
+    <meta property="og:image" content="https://fungland.github.io/film-perfs/assets/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Perfs 免費 macOS 底片掃描 EXIF 工具預覽" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Perfs | 免費 macOS 底片掃描 EXIF 批次寫入工具" />
+    <meta name="twitter:description" content="專為 macOS 打造的免費開源底片掃描 EXIF 工具，批次寫入底片相機、手動鏡頭、底片型號與過片時間，不更動沖印店原始檔，並支援自動建立 Apple 相簿。" />
+    <meta name="twitter:image" content="https://fungland.github.io/film-perfs/assets/og-image.png" />
+    <meta name="twitter:image:alt" content="Perfs 免費 macOS 底片掃描 EXIF 工具預覽" />
+    <link rel="icon" type="image/png" href="../assets/app-icon.png" />
+    <link rel="apple-touch-icon" href="../assets/app-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../styles.css" />
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Perfs",
+  "alternateName": "Perfs macOS 底片掃描 EXIF 批次工具",
+  "applicationCategory": "PhotographyApplication",
+  "operatingSystem": "macOS",
+  "softwareVersion": "v1.0.0-beta.8",
+  "url": "https://fungland.github.io/film-perfs/zh-tw/",
+  "inLanguage": "zh-TW",
+  "description": "專為 macOS 打造的免費開源底片掃描 EXIF 工具，批次寫入底片相機、手動鏡頭、底片型號與過片時間，不更動沖印店原始檔，並支援自動建立 Apple 相簿。",
+  "downloadUrl": "https://github.com/fungland/film-perfs/releases/latest",
+  "softwareHelp": "https://github.com/fungland/film-perfs",
+  "license": "https://github.com/fungland/film-perfs/blob/main/LICENSE",
+  "image": "https://fungland.github.io/film-perfs/assets/og-image.png",
+  "screenshot": [
+    "https://fungland.github.io/film-perfs/assets/preview-dark.png",
+    "https://fungland.github.io/film-perfs/assets/preview-light.png"
+  ],
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "author": {
+    "@type": "Person",
+    "name": "fungland",
+    "url": "https://github.com/fungland"
+  }
+}
+    </script>
+  </head>
+  <body data-page-locale="zh-TW" data-asset-base="../">
+    <header class="site-header" id="site-header">
+      <div class="header-inner">
+        <a class="brand" href="#top" aria-label="Perfs 首頁">
+          <svg
+            class="brand-mark"
+            width="24"
+            height="24"
+            viewBox="0 0 64 64"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="perfsBg" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#593800" />
+                <stop offset="100%" stop-color="#362100" />
+              </linearGradient>
+            </defs>
+            <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#perfsBg)" />
+            <rect
+              x="2.75"
+              y="2.75"
+              width="58.5"
+              height="58.5"
+              rx="13.25"
+              fill="none"
+              stroke="rgba(255, 210, 130, 0.2)"
+              stroke-width="1.5"
+            />
+            <rect x="13" y="26" width="16" height="24" rx="4" fill="#FFFFFF" />
+          </svg>
+          <span class="brand-name">Perfs</span>
+        </a>
+
+        <nav class="header-nav" aria-label="主要導覽">
+          <a class="nav-link nav-hide-mobile" href="#compare" data-i18n="nav.compare">前後對比</a>
+          <a class="nav-link nav-hide-mobile" href="#workflow" data-i18n="nav.workflow">使用步驟</a>
+          <a class="nav-link nav-hide-mobile" href="#install" data-i18n="nav.install">安裝指南</a>
+          <a
+            class="nav-link"
+            href="https://github.com/fungland/film-perfs"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub
+          </a>
+
+          <div class="lang-control">
+            <svg
+              class="lang-icon"
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+              <path d="M2 12h20" />
+            </svg>
+            <select id="lang-select" aria-label="語言">
+              <option value="zh-HK">繁體中文（香港）</option>
+              <option value="zh-TW" selected>繁體中文（台灣）</option>
+              <option value="en">English</option>
+              <option value="ja">日本語</option>
+            </select>
+          </div>
+        </nav>
+      </div>
+    </header>
+
+    <main id="top">
+      <section class="hero-section">
+        <div class="container hero-copy">
+          <h1 class="hero-title" data-i18n="hero.title">
+            為每張底片掃描照片，保留真實機鏡紀錄。
+          </h1>
+          <p class="hero-subtitle" data-i18n="hero.subtitle">
+            在 macOS 批次寫入底片相機、手動鏡頭、底片型號與過片時間，完全不更動沖印店原始檔案。
+          </p>
+          <div class="hero-action">
+            <a
+              class="cta-primary"
+              data-download-btn
+              href="https://github.com/fungland/film-perfs/releases/latest"
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              <span data-i18n="hero.cta">下載 macOS 版</span>
+            </a>
+            <p class="hero-meta" data-release-meta>
+              v1.0.0-beta.8 · 免費 · 支援 Apple Silicon 與 Intel
+            </p>
+          </div>
+        </div>
+
+        <div class="container showcase-wrap">
+          <div class="showcase-frame" id="showcase-frame">
+            <img
+              id="showcase-img"
+              src="../assets/preview-dark.png"
+              alt="Perfs macOS 底片掃描 EXIF 批次編輯工作區介面"
+              width="1280"
+              height="800"
+              fetchpriority="high"
+              decoding="async"
+            />
+          </div>
+
+          <div class="showcase-controls">
+            <div
+              class="segmented-control"
+              role="tablist"
+              aria-label="介面主題預覽"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected="true"
+                class="segmented-btn is-active"
+                data-preview-theme="dark"
+                data-i18n="hero.themeDark"
+              >
+                暗房深色
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected="false"
+                class="segmented-btn"
+                data-preview-theme="light"
+                data-i18n="hero.themeLight"
+              >
+                淺色
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section surface-subtle" id="compare">
+        <div class="container">
+          <div class="section-header-split">
+            <div>
+              <h2 class="section-title" data-i18n="compare.title">
+                看看每張照片裡改變了什麼。
+              </h2>
+              <p class="section-lead" data-i18n="compare.subtitle">
+                沖洗掃描機通常會用掃描器名稱覆寫拍攝資訊，也會讓整捲照片共用相同時間。切換下方開關立即預覽整理結果。
+              </p>
+            </div>
+
+            <div class="compare-toolbar">
+              <div
+                class="segmented-control"
+                role="tablist"
+                aria-label="中繼資料狀態"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected="false"
+                  class="segmented-btn"
+                  data-exif-state="before"
+                  data-i18n="compare.beforeTab"
+                >
+                  掃描原檔（修改前）
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected="true"
+                  class="segmented-btn is-active"
+                  data-exif-state="after"
+                  data-i18n="compare.afterTab"
+                >
+                  經 Perfs 整理（修改後）
+                </button>
+              </div>
+
+              <select
+                id="compare-preset-select"
+                class="preset-select"
+                aria-label="範例相機與底片"
+              >
+                <option value="leica">Leica M6 TTL · Kodak Portra 400</option>
+                <option value="nikon">Nikon FM3A · Ilford HP5 Plus 400</option>
+                <option value="quicksnap">Fujifilm QuickSnap Flash 400（一次性相機）</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="compare-stage reveal-block" id="compare-stage">
+            <div class="frame-stage">
+              <div class="frame-reticle is-tagged" id="compare-reticle">
+                <span class="corner tl" aria-hidden="true"></span>
+                <span class="corner tr" aria-hidden="true"></span>
+                <span class="corner bl" aria-hidden="true"></span>
+                <span class="corner br" aria-hidden="true"></span>
+                <div class="frame-artwork" aria-hidden="true">
+                  <svg viewBox="0 0 480 320" width="480" height="320">
+                    <defs>
+                      <linearGradient id="filmSunset" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#9a3412" />
+                        <stop offset="55%" stop-color="#d97706" />
+                        <stop offset="100%" stop-color="#78350f" />
+                      </linearGradient>
+                    </defs>
+                    <rect width="480" height="320" fill="#181512" />
+                    <rect x="20" y="20" width="440" height="280" rx="8" fill="url(#filmSunset)" />
+                    <circle cx="354" cy="96" r="34" fill="#fde68a" fill-opacity="0.9" />
+                    <path
+                      d="M20 252 L134 156 L248 230 L348 168 L460 252 L460 300 L20 300 Z"
+                      fill="rgba(17, 17, 19, 0.48)"
+                    />
+                  </svg>
+                </div>
+              </div>
+              <div class="frame-caption-row">
+                <span class="frame-num">01 · R01_0001.JPG</span>
+                <span class="frame-time is-tagged" id="compare-frame-time">2026-12-15 10:00</span>
+              </div>
+            </div>
+
+            <dl class="exif-list" id="exif-readout-list">
+              <div class="exif-row">
+                <dt data-i18n="compare.fieldCamera">底片相機</dt>
+                <dd id="exif-camera">Leica M6 TTL</dd>
+              </div>
+              <div class="exif-row">
+                <dt data-i18n="compare.fieldLens">鏡頭</dt>
+                <dd id="exif-lens">Summicron-M 35mm f/2 ASPH (35mm f/2)</dd>
+              </div>
+              <div class="exif-row">
+                <dt data-i18n="compare.fieldFilm">底片與 ISO</dt>
+                <dd id="exif-film" class="is-after-accent">Kodak Portra 400 · ISO 400</dd>
+              </div>
+              <div class="exif-row">
+                <dt data-i18n="compare.fieldDate">拍攝日期時間</dt>
+                <dd id="exif-date">2026:12:15 10:00:00（每張自動 +1m）</dd>
+              </div>
+              <div class="exif-row">
+                <dt data-i18n="compare.fieldGps">定位 / GPS</dt>
+                <dd id="exif-gps">匯出時自動清除</dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="workflow">
+        <div class="container">
+          <h2 class="section-title" data-i18n="workflow.title">
+            從收到掃描檔到歸檔，三個步驟完成。
+          </h2>
+
+          <div class="workflow-grid reveal-block">
+            <article class="workflow-step">
+              <div class="step-head">
+                <span class="step-index">1</span>
+                <svg
+                  class="step-icon"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
+                </svg>
+              </div>
+              <h3 data-i18n="workflow.step1Title">拖放資料夾、ZIP 或雲端連結</h3>
+              <p data-i18n="workflow.step1Desc">
+                支援直接拖入本機資料夾與 .zip 壓縮檔，或貼上 Google Drive、Dropbox、Nextcloud 公開連結，自動依底片捲分組。
+              </p>
+            </article>
+
+            <article class="workflow-step">
+              <div class="step-head">
+                <span class="step-index">2</span>
+                <svg
+                  class="step-icon"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="9" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              </div>
+              <h3 data-i18n="workflow.step2Title">填寫器材與過片順序時間</h3>
+              <p data-i18n="workflow.step2Desc">
+                內建 140+ 款底片機、手動鏡與底片型號。支援多選照片單獨設定捲中換鏡，並依檔名自動遞增過片時間。
+              </p>
+            </article>
+
+            <article class="workflow-step">
+              <div class="step-head">
+                <span class="step-index">3</span>
+                <svg
+                  class="step-icon"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
+                  <circle cx="9" cy="9" r="2" />
+                  <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+                </svg>
+              </div>
+              <h3 data-i18n="workflow.step3Title">非破壞性匯出並建立 Apple 相簿</h3>
+              <p data-i18n="workflow.step3Desc">
+                將標準 ASCII EXIF 寫入全新 JPEG、TIFF、PNG、WebP 或 DNG 副本，並可選在匯出後自動建立 Apple 照片相簿匯入。
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section hairline-top" id="highlights">
+        <div class="container editorial-rows">
+          <div class="editorial-row reveal-block">
+            <h2 class="editorial-heading" data-i18n="highlights.row1Title">
+              專為底片攝影打造。
+            </h2>
+            <p class="editorial-copy" data-i18n="highlights.row1Desc">
+              內建器材庫嚴格排除數位相機，收錄 135 單眼、旁軸、120 中片幅與一次性相機，選擇一次性相機時會自動填入固定鏡頭、光圈快門與底片型號，完全離線也順暢好用。
+            </p>
+          </div>
+
+          <div class="editorial-row reveal-block">
+            <h2 class="editorial-heading" data-i18n="highlights.row2Title">
+              原檔絲毫無損，隱私留在本機。
+            </h2>
+            <p class="editorial-copy" data-i18n="highlights.row2Desc">
+              所有編輯僅輸出至全新副本，沖印店原檔維持不變。匯出時預設自動移除掃描器殘留的 GPS 座標，免帳號免登入，完全無追蹤遙測。
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section surface-subtle" id="install">
+        <div class="container install-wrap">
+          <div class="install-intro">
+            <h2 class="section-title" data-i18n="install.title">
+              一分鐘完成 macOS 初次安裝。
+            </h2>
+            <p class="section-lead" data-i18n="install.subtitle">
+              Perfs 為獨立開源公開測試版，尚未經過 Apple 公證，首次啟動時 macOS 會請您確認一次。
+            </p>
+          </div>
+
+          <ol class="install-steps reveal-block">
+            <li>
+              <strong data-i18n="install.step1Title">拖入「應用程式」資料夾</strong>
+              <span data-i18n="install.step1Desc">
+                開啟下載的 Universal .dmg 安裝檔，將 Perfs 拖入「應用程式」。
+              </span>
+            </li>
+            <li>
+              <strong data-i18n="install.step2Title">在隱私設定允許開啟</strong>
+              <span data-i18n="install.step2Desc">
+                若首次啟動顯示未經認證警告，請打開「系統設定 → 隱私權與安全性」，點擊「強制打開」即可。
+              </span>
+            </li>
+            <li>
+              <strong data-i18n="install.step3Title">後續自動保持最新</strong>
+              <span data-i18n="install.step3Desc">
+                完成後 Perfs 會在背景檢查已簽章的 GitHub 版本，日後更新只需點擊一次。
+              </span>
+            </li>
+          </ol>
+
+          <details class="install-help">
+            <summary data-i18n="install.troubleshootSummary">
+              仍無法開啟，或看見「已損毀」提示？
+            </summary>
+            <div class="install-help-body">
+              <p data-i18n="install.troubleshootDesc">
+                打開「終端機」並執行以下指令一次，即可清除 macOS 隔離屬性：
+              </p>
+              <div class="command-bar">
+                <code id="xattr-cmd">xattr -cr /Applications/Perfs.app</code>
+                <button
+                  type="button"
+                  id="copy-xattr-btn"
+                  class="copy-btn"
+                  data-i18n="install.copyBtn"
+                >
+                  複製
+                </button>
+              </div>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <section class="section closing-section">
+        <div class="container closing-inner">
+          <h2 class="section-title" data-i18n="closing.title">
+            讓每一捲底片的紀錄完整留下。
+          </h2>
+          <a
+            class="cta-primary"
+            data-download-btn
+            href="https://github.com/fungland/film-perfs/releases/latest"
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            <span data-i18n="hero.cta">下載 macOS 版</span>
+          </a>
+          <p class="hero-meta" data-release-meta>
+            v1.0.0-beta.8 · 免費 · 支援 Apple Silicon 與 Intel
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span class="footer-brand">
+          Perfs · <span data-i18n="footer.license">MIT 開源授權</span>
+        </span>
+        <nav class="footer-locales" aria-label="語言版本">
+          <a data-locale-link="en" href="../" hreflang="en">English</a>
+          <a data-locale-link="zh-HK" href="../zh-hk/" hreflang="zh-HK">繁體中文（香港）</a>
+          <a data-locale-link="zh-TW" href="../zh-tw/" hreflang="zh-TW" class="is-current" aria-current="page">繁體中文（台灣）</a>
+          <a data-locale-link="ja" href="../ja/" hreflang="ja">日本語</a>
+        </nav>
+        <div class="footer-links">
+          <a
+            href="https://github.com/fungland/film-perfs"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub
+          </a>
+          <a
+            href="https://github.com/fungland/film-perfs/releases"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-i18n="footer.releases"
+          >
+            版本發布
+          </a>
+          <a
+            href="https://github.com/fungland/film-perfs/issues"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-i18n="footer.issues"
+          >
+            回報問題
+          </a>
+        </div>
+      </div>
+    </footer>
+
+    <script src="../app.js" defer></script>
+  </body>
+</html>

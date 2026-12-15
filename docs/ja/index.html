@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>Perfs | macOS 無料フィルムスキャン EXIF 一括編集ツール</title>
+    <meta name="description" content="フィルムカメラ本体・オールドレンズ・銘柄・撮影日時を元のスキャン画像を変更せず一括で EXIF に書き込める無料オープンソース macOS アプリ。Apple 写真への自動読み込みにも対応。" />
+    <link rel="canonical" href="https://fungland.github.io/film-perfs/ja/" />
+    <link rel="alternate" hreflang="en" href="https://fungland.github.io/film-perfs/" />
+    <link rel="alternate" hreflang="zh-HK" href="https://fungland.github.io/film-perfs/zh-hk/" />
+    <link rel="alternate" hreflang="zh-TW" href="https://fungland.github.io/film-perfs/zh-tw/" />
+    <link rel="alternate" hreflang="ja" href="https://fungland.github.io/film-perfs/ja/" />
+    <link rel="alternate" hreflang="x-default" href="https://fungland.github.io/film-perfs/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Perfs" />
+    <meta property="og:url" content="https://fungland.github.io/film-perfs/ja/" />
+    <meta property="og:title" content="Perfs | macOS 無料フィルムスキャン EXIF 一括編集ツール" />
+    <meta property="og:description" content="フィルムカメラ本体・オールドレンズ・銘柄・撮影日時を元のスキャン画像を変更せず一括で EXIF に書き込める無料オープンソース macOS アプリ。Apple 写真への自動読み込みにも対応。" />
+    <meta property="og:locale" content="ja_JP" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta property="og:locale:alternate" content="zh_HK" />
+    <meta property="og:locale:alternate" content="zh_TW" />
+    <meta property="og:image" content="https://fungland.github.io/film-perfs/assets/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Perfs 無料 macOS フィルムスキャン EXIF 編集ツールプレビュー" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Perfs | macOS 無料フィルムスキャン EXIF 一括編集ツール" />
+    <meta name="twitter:description" content="フィルムカメラ本体・オールドレンズ・銘柄・撮影日時を元のスキャン画像を変更せず一括で EXIF に書き込める無料オープンソース macOS アプリ。Apple 写真への自動読み込みにも対応。" />
+    <meta name="twitter:image" content="https://fungland.github.io/film-perfs/assets/og-image.png" />
+    <meta name="twitter:image:alt" content="Perfs 無料 macOS フィルムスキャン EXIF 編集ツールプレビュー" />
+    <link rel="icon" type="image/png" href="../assets/app-icon.png" />
+    <link rel="apple-touch-icon" href="../assets/app-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../styles.css" />
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Perfs",
+  "alternateName": "Perfs macOS フィルムスキャン EXIF 一括整理ツール",
+  "applicationCategory": "PhotographyApplication",
+  "operatingSystem": "macOS",
+  "softwareVersion": "v1.0.0-beta.8",
+  "url": "https://fungland.github.io/film-perfs/ja/",
+  "inLanguage": "ja",
+  "description": "フィルムカメラ本体・オールドレンズ・銘柄・撮影日時を元のスキャン画像を変更せず一括で EXIF に書き込める無料オープンソース macOS アプリ。Apple 写真への自動読み込みにも対応。",
+  "downloadUrl": "https://github.com/fungland/film-perfs/releases/latest",
+  "softwareHelp": "https://github.com/fungland/film-perfs",
+  "license": "https://github.com/fungland/film-perfs/blob/main/LICENSE",
+  "image": "https://fungland.github.io/film-perfs/assets/og-image.png",
+  "screenshot": [
+    "https://fungland.github.io/film-perfs/assets/preview-dark.png",
+    "https://fungland.github.io/film-perfs/assets/preview-light.png"
+  ],
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "author": {
+    "@type": "Person",
+    "name": "fungland",
+    "url": "https://github.com/fungland"
+  }
+}
+    </script>
+  </head>
+  <body data-page-locale="ja" data-asset-base="../">
+    <header class="site-header" id="site-header">
+      <div class="header-inner">
+        <a class="brand" href="#top" aria-label="Perfs ホーム">
+          <svg
+            class="brand-mark"
+            width="24"
+            height="24"
+            viewBox="0 0 64 64"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="perfsBg" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#593800" />
+                <stop offset="100%" stop-color="#362100" />
+              </linearGradient>
+            </defs>
+            <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#perfsBg)" />
+            <rect
+              x="2.75"
+              y="2.75"
+              width="58.5"
+              height="58.5"
+              rx="13.25"
+              fill="none"
+              stroke="rgba(255, 210, 130, 0.2)"
+              stroke-width="1.5"
+            />
+            <rect x="13" y="26" width="16" height="24" rx="4" fill="#FFFFFF" />
+          </svg>
+          <span class="brand-name">Perfs</span>
+        </a>
+
+        <nav class="header-nav" aria-label="メインナビゲーション">
+          <a class="nav-link nav-hide-mobile" href="#compare" data-i18n="nav.compare">整理前・後</a>
+          <a class="nav-link nav-hide-mobile" href="#workflow" data-i18n="nav.workflow">使い方</a>
+          <a class="nav-link nav-hide-mobile" href="#install" data-i18n="nav.install">導入手順</a>
+          <a
+            class="nav-link"
+            href="https://github.com/fungland/film-perfs"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub
+          </a>
+
+          <div class="lang-control">
+            <svg
+              class="lang-icon"
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+              <path d="M2 12h20" />
+            </svg>
+            <select id="lang-select" aria-label="言語">
+              <option value="zh-HK">繁體中文（香港）</option>
+              <option value="zh-TW">繁體中文（台灣）</option>
+              <option value="en">English</option>
+              <option value="ja" selected>日本語</option>
+            </select>
+          </div>
+        </nav>
+      </div>
+    </header>
+
+    <main id="top">
+      <section class="hero-section">
+        <div class="container hero-copy">
+          <h1 class="hero-title" data-i18n="hero.title">
+            すべてのスキャン画像に、本当のフィルムカメラを。
+          </h1>
+          <p class="hero-subtitle" data-i18n="hero.subtitle">
+            フィルムカメラ本体・オールドレンズ・銘柄・コマ順の撮影日時を、元のスキャン画像を変更せずに一括で記録できる macOS アプリ。
+          </p>
+          <div class="hero-action">
+            <a
+              class="cta-primary"
+              data-download-btn
+              href="https://github.com/fungland/film-perfs/releases/latest"
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              <span data-i18n="hero.cta">macOS 版をダウンロード</span>
+            </a>
+            <p class="hero-meta" data-release-meta>
+              v1.0.0-beta.8 · 無料 · Apple Silicon &amp; Intel 対応
+            </p>
+          </div>
+        </div>
+
+        <div class="container showcase-wrap">
+          <div class="showcase-frame" id="showcase-frame">
+            <img
+              id="showcase-img"
+              src="../assets/preview-dark.png"
+              alt="Perfs macOS フィルムスキャン EXIF 一括編集コンタクトシート画面"
+              width="1280"
+              height="800"
+              fetchpriority="high"
+              decoding="async"
+            />
+          </div>
+
+          <div class="showcase-controls">
+            <div
+              class="segmented-control"
+              role="tablist"
+              aria-label="プレビューテーマ"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected="true"
+                class="segmented-btn is-active"
+                data-preview-theme="dark"
+                data-i18n="hero.themeDark"
+              >
+                暗室ダーク
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected="false"
+                class="segmented-btn"
+                data-preview-theme="light"
+                data-i18n="hero.themeLight"
+              >
+                ライト
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section surface-subtle" id="compare">
+        <div class="container">
+          <div class="section-header-split">
+            <div>
+              <h2 class="section-title" data-i18n="compare.title">
+                画像内の EXIF がどう変わるか確認する。
+              </h2>
+              <p class="section-lead" data-i18n="compare.subtitle">
+                現像所のスキャナーは機材情報を上書きし、すべてのコマに同じ作成日時を付けがちです。下のスイッチで変換前後を見比べられます。
+              </p>
+            </div>
+
+            <div class="compare-toolbar">
+              <div
+                class="segmented-control"
+                role="tablist"
+                aria-label="メタデータ状態"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected="false"
+                  class="segmented-btn"
+                  data-exif-state="before"
+                  data-i18n="compare.beforeTab"
+                >
+                  ラボスキャン（整理前）
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected="true"
+                  class="segmented-btn is-active"
+                  data-exif-state="after"
+                  data-i18n="compare.afterTab"
+                >
+                  Perfs で整理（整理後）
+                </button>
+              </div>
+
+              <select
+                id="compare-preset-select"
+                class="preset-select"
+                aria-label="サンプルカメラとフィルム"
+              >
+                <option value="leica">Leica M6 TTL · Kodak Portra 400</option>
+                <option value="nikon">Nikon FM3A · Ilford HP5 Plus 400</option>
+                <option value="quicksnap">Fujifilm 写ルンです / QuickSnap 400</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="compare-stage reveal-block" id="compare-stage">
+            <div class="frame-stage">
+              <div class="frame-reticle is-tagged" id="compare-reticle">
+                <span class="corner tl" aria-hidden="true"></span>
+                <span class="corner tr" aria-hidden="true"></span>
+                <span class="corner bl" aria-hidden="true"></span>
+                <span class="corner br" aria-hidden="true"></span>
+                <div class="frame-artwork" aria-hidden="true">
+                  <svg viewBox="0 0 480 320" width="480" height="320">
+                    <defs>
+                      <linearGradient id="filmSunset" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#9a3412" />
+                        <stop offset="55%" stop-color="#d97706" />
+                        <stop offset="100%" stop-color="#78350f" />
+                      </linearGradient>
+                    </defs>
+                    <rect width="480" height="320" fill="#181512" />
+                    <rect x="20" y="20" width="440" height="280" rx="8" fill="url(#filmSunset)" />
+                    <circle cx="354" cy="96" r="34" fill="#fde68a" fill-opacity="0.9" />
+                    <path
+                      d="M20 252 L134 156 L248 230 L348 168 L460 252 L460 300 L20 300 Z"
+                      fill="rgba(17, 17, 19, 0.48)"
+                    />
+                  </svg>
+                </div>
+              </div>
+              <div class="frame-caption-row">
+                <span class="frame-num">01 · R01_0001.JPG</span>
+                <span class="frame-time is-tagged" id="compare-frame-time">2026-12-15 10:00</span>
+              </div>
+            </div>
+
+            <dl class="exif-list" id="exif-readout-list">
+              <div class="exif-row">
+                <dt data-i18n="compare.fieldCamera">カメラ</dt>
+                <dd id="exif-camera">Leica M6 TTL</dd>
+              </div>
+              <div class="exif-row">
+                <dt data-i18n="compare.fieldLens">レンズ</dt>
+                <dd id="exif-lens">Summicron-M 35mm f/2 ASPH (35mm f/2)</dd>
+              </div>
+              <div class="exif-row">
+                <dt data-i18n="compare.fieldFilm">フィルム &amp; ISO</dt>
+                <dd id="exif-film" class="is-after-accent">Kodak Portra 400 · ISO 400</dd>
+              </div>
+              <div class="exif-row">
+                <dt data-i18n="compare.fieldDate">撮影日時</dt>
+                <dd id="exif-date">2026:12:15 10:00:00（コマごとに +1m）</dd>
+              </div>
+              <div class="exif-row">
+                <dt data-i18n="compare.fieldGps">位置情報 / GPS</dt>
+                <dd id="exif-gps">書き出し時に自動削除</dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="workflow">
+        <div class="container">
+          <h2 class="section-title" data-i18n="workflow.title">
+            現像データの受け取りから整理まで 3 ステップ。
+          </h2>
+
+          <div class="workflow-grid reveal-block">
+            <article class="workflow-step">
+              <div class="step-head">
+                <span class="step-index">1</span>
+                <svg
+                  class="step-icon"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
+                </svg>
+              </div>
+              <h3 data-i18n="workflow.step1Title">フォルダ・ZIP・URL を読み込み</h3>
+              <p data-i18n="workflow.step1Desc">
+                ローカルのフォルダや .zip ファイルのドロップに加え、Google Drive・Dropbox・Nextcloud の公開リンクもロールごとに自動分類します。
+              </p>
+            </article>
+
+            <article class="workflow-step">
+              <div class="step-head">
+                <span class="step-index">2</span>
+                <svg
+                  class="step-icon"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="9" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              </div>
+              <h3 data-i18n="workflow.step2Title">機材タグとコマ順の日時を設定</h3>
+              <p data-i18n="workflow.step2Desc">
+                140 種類以上のフィルムカメラ・マニュアルレンズ・銘柄を収録。複数コマ選択でのレンズ変更や撮影時刻の自動連番にも対応します。
+              </p>
+            </article>
+
+            <article class="workflow-step">
+              <div class="step-head">
+                <span class="step-index">3</span>
+                <svg
+                  class="step-icon"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
+                  <circle cx="9" cy="9" r="2" />
+                  <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+                </svg>
+              </div>
+              <h3 data-i18n="workflow.step3Title">非破壊書き出し＆Apple 写真へ</h3>
+              <p data-i18n="workflow.step3Desc">
+                標準 ASCII EXIF を書き込んだ JPEG・TIFF・PNG・WebP・DNG のコピーを出力し、Apple 写真のアルバムへ自動読み込みできます。
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section hairline-top" id="highlights">
+        <div class="container editorial-rows">
+          <div class="editorial-row reveal-block">
+            <h2 class="editorial-heading" data-i18n="highlights.row1Title">
+              フィルム写真だけのために設計。
+            </h2>
+            <p class="editorial-copy" data-i18n="highlights.row1Desc">
+              内蔵カタログからデジタルカメラを除外。35mm 一眼レフ、レンジファインダー、中判カメラ、レンズ付きフィルムまで対応し、固定レンズや基準 ISO も自動入力。オフラインでも完全に動作します。
+            </p>
+          </div>
+
+          <div class="editorial-row reveal-block">
+            <h2 class="editorial-heading" data-i18n="highlights.row2Title">
+              元データはそのまま、完全にローカル完結。
+            </h2>
+            <p class="editorial-copy" data-i18n="highlights.row2Desc">
+              ラボから届いたオリジナル画像は一切書き換えません。EXIF は新しいコピーに保存され、スキャナー由来の GPS タグも標準で削除。アカウント登録やデータ収集は一切ありません。
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section surface-subtle" id="install">
+        <div class="container install-wrap">
+          <div class="install-intro">
+            <h2 class="section-title" data-i18n="install.title">
+              1 分で終わる macOS 初回セットアップ。
+            </h2>
+            <p class="section-lead" data-i18n="install.subtitle">
+              Perfs は公開ベータ版のオープンソースアプリであり、Apple 公証をまだ取得していません。初回起動時のみ確認が表示されます。
+            </p>
+          </div>
+
+          <ol class="install-steps reveal-block">
+            <li>
+              <strong data-i18n="install.step1Title">「アプリケーション」へ移動</strong>
+              <span data-i18n="install.step1Desc">
+                ダウンロードした Universal .dmg を開き、Perfs を「アプリケーション」フォルダへドラッグします。
+              </span>
+            </li>
+            <li>
+              <strong data-i18n="install.step2Title">初回のみ開くを許可</strong>
+              <span data-i18n="install.step2Desc">
+                未確認の開発元に関する警告が出た場合は、「システム設定 → プライバシーとセキュリティ」から「このまま開く」をクリックしてください。
+              </span>
+            </li>
+            <li>
+              <strong data-i18n="install.step3Title">以降は自動アップデート</strong>
+              <span data-i18n="install.step3Desc">
+                セットアップ後は署名済みの GitHub Releases をバックグラウンドで確認し、ワンクリックで最新ベータへ更新できます。
+              </span>
+            </li>
+          </ol>
+
+          <details class="install-help">
+            <summary data-i18n="install.troubleshootSummary">
+              開けない場合や「破損している」と表示される場合
+            </summary>
+            <div class="install-help-body">
+              <p data-i18n="install.troubleshootDesc">
+                ターミナルを開き、次のコマンドを 1 回実行して隔離属性を解除してください：
+              </p>
+              <div class="command-bar">
+                <code id="xattr-cmd">xattr -cr /Applications/Perfs.app</code>
+                <button
+                  type="button"
+                  id="copy-xattr-btn"
+                  class="copy-btn"
+                  data-i18n="install.copyBtn"
+                >
+                  コピー
+                </button>
+              </div>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <section class="section closing-section">
+        <div class="container closing-inner">
+          <h2 class="section-title" data-i18n="closing.title">
+            すべてのフィルムロールの記憶を正しく残そう。
+          </h2>
+          <a
+            class="cta-primary"
+            data-download-btn
+            href="https://github.com/fungland/film-perfs/releases/latest"
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            <span data-i18n="hero.cta">macOS 版をダウンロード</span>
+          </a>
+          <p class="hero-meta" data-release-meta>
+            v1.0.0-beta.8 · 無料 · Apple Silicon &amp; Intel 対応
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span class="footer-brand">
+          Perfs · <span data-i18n="footer.license">MIT オープンソースライセンス</span>
+        </span>
+        <nav class="footer-locales" aria-label="言語バージョン">
+          <a data-locale-link="en" href="../" hreflang="en">English</a>
+          <a data-locale-link="zh-HK" href="../zh-hk/" hreflang="zh-HK">繁體中文（香港）</a>
+          <a data-locale-link="zh-TW" href="../zh-tw/" hreflang="zh-TW">繁體中文（台灣）</a>
+          <a data-locale-link="ja" href="../ja/" hreflang="ja" class="is-current" aria-current="page">日本語</a>
+        </nav>
+        <div class="footer-links">
+          <a
+            href="https://github.com/fungland/film-perfs"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub
+          </a>
+          <a
+            href="https://github.com/fungland/film-perfs/releases"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-i18n="footer.releases"
+          >
+            リリース一覧
+          </a>
+          <a
+            href="https://github.com/fungland/film-perfs/issues"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-i18n="footer.issues"
+          >
+            問題を報告
+          </a>
+        </div>
+      </div>
+    </footer>
+
+    <script src="../app.js" defer></script>
+  </body>
+</html>

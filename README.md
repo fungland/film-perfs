@@ -112,14 +112,21 @@ Perfs works **100% offline** out of the box. The only network requests in the en
 ### Installation
 1. Go to the [**Releases**](https://github.com/fungland/film-perfs/releases) page and download the latest `Perfs_x.x.x-beta.x_universal.dmg` (current Public Beta: `v1.0.0-beta.8`).
 2. Open the `.dmg` and drag **Perfs** into your **Applications** folder.
-3. **First Launch (Unsigned Public Beta):**  
-   Public Beta builds are not yet notarized with an Apple Developer ID. On first launch, if macOS displays an unverified developer warning:
-   - Open **System Settings → Privacy & Security** and click **Open Anyway** (or right-click `Perfs.app` → **Open**).
-   - If macOS still reports the app cannot be opened or is damaged due to quarantine attributes, run:
-     ```bash
-     xattr -cr /Applications/Perfs.app
-     ```
+3. Launch **Perfs** (on first launch, see the Gatekeeper steps directly below).
 4. Future beta updates can be downloaded automatically in the background with a one-click restart (or disabled anytime in **Settings → About**).
+
+#### First-Launch Gatekeeper Notice (macOS)
+Because **Perfs** is an independent, free open-source project without a paid Apple Developer notarization certificate, macOS displays a `"Perfs" Not Opened` Gatekeeper prompt the first time you open it. All source code is publicly verifiable in this repository.
+
+- **Option 1 — Recommended (System Settings):**
+  1. Click **Done** on the prompt (do *not* click **Move to Bin**).
+  2. Open **System Settings → Privacy & Security**.
+  3. Scroll down to the **Security** section and click **Open Anyway** next to `"Perfs" was blocked to protect your Mac`, then confirm once with your password or Touch ID.
+- **Option 2 — Quick Terminal Alternative:**  
+  After dragging **Perfs** into **Applications**, open Terminal and run:
+  ```bash
+  xattr -cr /Applications/Perfs.app
+  ```
 
 ### Beta Feedback & Missing Gear
 During the Public Beta, feedback is especially welcome! Use **Settings → About → Report an Issue** inside the app (which keeps your local paths redacted) or open an issue directly on [GitHub Issues](https://github.com/fungland/film-perfs/issues) to report bugs, suggest workflow improvements, or request missing film cameras, lenses, and film stocks.

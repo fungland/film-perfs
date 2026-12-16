@@ -112,14 +112,21 @@ Perfs 開箱即可 **100% 離線運作**。整個應用程式僅有下列可選�
 ### 安裝步驟
 1. 前往 [**Releases**](https://github.com/fungland/film-perfs/releases) 頁面下載最新的 `Perfs_x.x.x-beta.x_universal.dmg`（目前公開測試版本：`v1.0.0-beta.8`）。
 2. 開啟 `.dmg` 並將 **Perfs** 拖入「**應用程式**」資料夾。
-3. **首次啟動（未經 Apple 公證的公開測試版）：**  
-   公開測試版目前尚未加入 Apple Developer 公證簽章。首次開啟若出現「無法驗證開發者」提示：
-   - 前往 **系統設定 → 隱私權與安全性**，點擊「**強制打開**」（或於 `Perfs.app` 按右鍵 → **打開**）。
-   - 若 macOS 仍因隔離屬性（quarantine）提示無法開啟或檔案已損毀，請於終端機執行：
-     ```bash
-     xattr -cr /Applications/Perfs.app
-     ```
+3. 啟動 **Perfs**（初次開啟請參閱下方 Gatekeeper 提示步驟）。
 4. 後續公開測試版本可於應用程式內背景自動下載，一鍵重啟即可完成更新（亦可隨時於 **設定 → 關於** 中關閉）。
+
+#### 首次開啟 Gatekeeper 提示說明（macOS）
+由於 **Perfs** 為獨立免費開源專案，尚未申請付費 Apple Developer 公證憑證，初次啟動時 macOS 會顯示 `無法打開「Perfs」` 的 Gatekeeper 安全提示。所有原始碼均公開於本 Repository，敬請安心使用。
+
+- **方法一（推薦：系統設定）：**
+  1. 於提示視窗點擊「**完成**」（請勿點擊「**移到垃圾桶**」）。
+  2. 開啟 **系統設定 → 隱私權與安全性**。
+  3. 向下捲動至「**安全性**」區塊，在 `已阻擋使用「Perfs」` 旁點擊「**強制打開**」，並以密碼或 Touch ID 確認一次即可。
+- **方法二（快速終端機指令）：**  
+  將 **Perfs** 拖入「**應用程式**」資料夾後，開啟終端機並執行：
+  ```bash
+  xattr -cr /Applications/Perfs.app
+  ```
 
 ### 公開測試意見回饋與器材補全
 歡迎在公開測試期間與我們分享使用體驗！您可透過應用程式內的 **設定 → 關於 → 回報問題**（會自動過濾本機路徑），或直接前往 [GitHub Issues](https://github.com/fungland/film-perfs/issues) 回報錯誤、提出功能建議，或申請新增尚未收錄的底片相機、鏡頭與底片型號。

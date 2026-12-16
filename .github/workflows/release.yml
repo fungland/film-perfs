@@ -12,6 +12,7 @@ permissions:
 jobs:
   create-release:
     name: Create Shared GitHub Release
+    if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     outputs:
       release_id: ${{ steps.create.outputs.release_id }}
@@ -58,6 +59,7 @@ jobs:
   build-tauri:
     name: Build (${{ matrix.label }})
     needs: create-release
+    if: "!cancelled() && (needs.create-release.result == 'success' || needs.create-release.result == 'skipped')"
     strategy:
       fail-fast: false
       matrix:
@@ -66,10 +68,16 @@ jobs:
             label: macOS Universal
             rust_targets: aarch64-apple-darwin,x86_64-apple-darwin
             args: --target universal-apple-darwin
+            artifact_name: perfs-macos-test
+            artifact_paths: src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
           - platform: windows-latest
             label: Windows x64
             rust_targets: x86_64-pc-windows-msvc
             args: --target x86_64-pc-windows-msvc
+            artifact_name: perfs-windows-test
+            artifact_paths: |
+              src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe
+              src-tauri/target/x86_64-pc-windows-msvc/release/bundle/msi/*.msi
     runs-on: ${{ matrix.platform }}
     steps:
       - name: Checkout repository
@@ -113,6 +121,7 @@ jobs:
           /usr/libexec/PlistBuddy -c "Add :CFBundleVersion string ${BUILD_NUM}" src-tauri/Info.plist
 
       - name: Build & Upload Tauri Bundle + latest.json (${{ matrix.label }})
+        if: startsWith(github.ref, 'refs/tags/')
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -126,8 +135,28 @@ jobs:
           retryAttempts: 3
           args: ${{ matrix.args }}
 
+      - name: Build Test Bundle (${{ matrix.label }})
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: "-"
+          VITE_BUILD_NUMBER: ${{ github.run_number }}
+        run: npm run tauri build -- ${{ matrix.args }}
+
+      - name: Upload Test Build Artifact (${{ matrix.label }})
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: ${{ matrix.artifact_paths }}
+          if-no-files-found: error
+          retention-days: 14
+
   publish-release:
     name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/')
     needs:
       - create-release
       - build-tauri

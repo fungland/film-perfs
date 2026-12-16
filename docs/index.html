@@ -4,8 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#ffffff" />
-    <title>Perfs | Free Film Scan EXIF Editor for macOS</title>
-    <meta name="description" content="Batch-tag real film cameras, manual lenses, film stocks, and frame timestamps into lab scans on macOS without touching original files. Free and open source." />
+    <title>Perfs | Free Film Scan EXIF Editor for macOS &amp; Windows</title>
+    <meta name="description" content="Batch-tag real film cameras, manual lenses, film stocks, and frame timestamps into lab scans on macOS and Windows without touching original files. Free and open source." />
     <link rel="canonical" href="https://fungland.github.io/film-perfs/" />
     <link rel="alternate" hreflang="en" href="https://fungland.github.io/film-perfs/" />
     <link rel="alternate" hreflang="zh-HK" href="https://fungland.github.io/film-perfs/zh-hk/" />
@@ -16,8 +16,8 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Perfs" />
     <meta property="og:url" content="https://fungland.github.io/film-perfs/" />
-    <meta property="og:title" content="Perfs | Free Film Scan EXIF Editor for macOS" />
-    <meta property="og:description" content="Batch-tag real film cameras, manual lenses, film stocks, and frame timestamps into lab scans on macOS without touching original files. Free and open source." />
+    <meta property="og:title" content="Perfs | Free Film Scan EXIF Editor for macOS &amp; Windows" />
+    <meta property="og:description" content="Batch-tag real film cameras, manual lenses, film stocks, and frame timestamps into lab scans on macOS and Windows without touching original files. Free and open source." />
     <meta property="og:locale" content="en_US" />
     <meta property="og:locale:alternate" content="zh_HK" />
     <meta property="og:locale:alternate" content="zh_TW" />
@@ -25,12 +25,12 @@
     <meta property="og:image" content="https://fungland.github.io/film-perfs/assets/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Perfs free macOS film scan EXIF batch editor preview" />
+    <meta property="og:image:alt" content="Perfs free macOS and Windows film scan EXIF batch editor preview" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Perfs | Free Film Scan EXIF Editor for macOS" />
-    <meta name="twitter:description" content="Batch-tag real film cameras, manual lenses, film stocks, and frame timestamps into lab scans on macOS without touching original files. Free and open source." />
+    <meta name="twitter:title" content="Perfs | Free Film Scan EXIF Editor for macOS &amp; Windows" />
+    <meta name="twitter:description" content="Batch-tag real film cameras, manual lenses, film stocks, and frame timestamps into lab scans on macOS and Windows without touching original files. Free and open source." />
     <meta name="twitter:image" content="https://fungland.github.io/film-perfs/assets/og-image.png" />
-    <meta name="twitter:image:alt" content="Perfs free macOS film scan EXIF batch editor preview" />
+    <meta name="twitter:image:alt" content="Perfs free macOS and Windows film scan EXIF batch editor preview" />
     <link rel="icon" type="image/png" href="./assets/app-icon.png" />
     <link rel="apple-touch-icon" href="./assets/app-icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -47,11 +47,11 @@
   "name": "Perfs",
   "alternateName": "Perfs Film Scan EXIF Editor",
   "applicationCategory": "PhotographyApplication",
-  "operatingSystem": "macOS",
+  "operatingSystem": "macOS, Windows",
   "softwareVersion": "v1.0.0-beta.8",
   "url": "https://fungland.github.io/film-perfs/",
   "inLanguage": "en",
-  "description": "Batch-tag real film cameras, manual lenses, film stocks, and frame timestamps into lab scans on macOS without touching original files. Free and open source.",
+  "description": "Batch-tag real film cameras, manual lenses, film stocks, and frame timestamps into lab scans on macOS and Windows without touching original files. Free and open source.",
   "downloadUrl": "https://github.com/fungland/film-perfs/releases/latest",
   "softwareHelp": "https://github.com/fungland/film-perfs",
   "license": "https://github.com/fungland/film-perfs/blob/main/LICENSE",
@@ -154,12 +154,12 @@
             Your film camera belongs in every scan.
           </h1>
           <p class="hero-subtitle" data-i18n="hero.subtitle">
-            Batch-tag analog camera, lens, film stock, and chronological frame times on macOS without touching your original lab scans.
+            Batch-tag analog camera, lens, film stock, and chronological frame times on macOS and Windows without touching your original lab scans.
           </p>
           <div class="hero-action">
             <a
               class="cta-primary"
-              data-download-btn
+              data-download-primary
               href="https://github.com/fungland/film-perfs/releases/latest"
             >
               <svg
@@ -177,10 +177,17 @@
                 <polyline points="7 10 12 15 17 10" />
                 <line x1="12" y1="15" x2="12" y2="3" />
               </svg>
-              <span data-i18n="hero.cta">Download for macOS</span>
+              <span data-download-primary-label>Download for macOS</span>
+            </a>
+            <a
+              class="cta-secondary-link"
+              data-download-secondary
+              href="https://github.com/fungland/film-perfs/releases/latest"
+            >
+              Also available for Windows (.exe)
             </a>
             <p class="hero-meta" data-release-meta>
-              v1.0.0-beta.8 · Free · macOS Apple Silicon &amp; Intel
+              v1.0.0-beta.8 · Free · macOS &amp; Windows
             </p>
           </div>
         </div>
@@ -190,7 +197,7 @@
             <img
               id="showcase-img"
               src="./assets/preview-dark.png"
-              alt="Perfs macOS film scan EXIF batch editor contact sheet workspace"
+              alt="Perfs film scan EXIF batch editor contact sheet workspace"
               width="1280"
               height="800"
               fetchpriority="high"
@@ -415,9 +422,9 @@
                   <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
                 </svg>
               </div>
-              <h3 data-i18n="workflow.step3Title">Export straight to Apple Photos</h3>
+              <h3 data-i18n="workflow.step3Title">Export clean copies or Apple Photos</h3>
               <p data-i18n="workflow.step3Desc">
-                Write universal ASCII EXIF into clean exported JPEG, TIFF, PNG, WebP, or DNG copies and optionally import each roll into its own Apple Photos album.
+                Write universal ASCII EXIF into clean exported JPEG, TIFF, PNG, WebP, or DNG copies and reveal folders in Finder or File Explorer (with Apple Photos album import on macOS).
               </p>
             </article>
           </div>
@@ -437,7 +444,7 @@
 
           <div class="editorial-row reveal-block">
             <h2 class="editorial-heading" data-i18n="highlights.row2Title">
-              Non-destructive and private on your Mac.
+              Non-destructive and private on your computer.
             </h2>
             <p class="editorial-copy" data-i18n="highlights.row2Desc">
               Your original lab scans are never overwritten. EXIF updates write to fresh exported copies, GPS tags from lab scanners are stripped by default, and Perfs runs locally with zero accounts or analytics tracking.
@@ -448,57 +455,114 @@
 
       <section class="section surface-subtle" id="install">
         <div class="container install-wrap">
-          <div class="install-intro">
-            <h2 class="section-title" data-i18n="install.title">
-              Easy macOS setup in under a minute.
-            </h2>
-            <p class="section-lead" data-i18n="install.subtitle">
-              Perfs is an independent open-source Public Beta and is not yet notarized with Apple. macOS asks once on your first launch.
-            </p>
+          <div class="install-header-row">
+            <div class="install-intro">
+              <h2 class="section-title" data-i18n="install.title">
+                First-launch setup in under a minute.
+              </h2>
+              <p class="section-lead" data-i18n="install.subtitle">
+                Perfs is an independent open-source Public Beta without paid notarization or EV signing certificates yet. Both macOS and Windows ask once on your first launch.
+              </p>
+            </div>
+
+            <div
+              class="segmented-control"
+              role="tablist"
+              aria-label="Operating system setup instructions"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected="true"
+                class="segmented-btn is-active"
+                data-install-os="macos"
+                data-i18n="install.tabMac"
+              >
+                macOS
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected="false"
+                class="segmented-btn"
+                data-install-os="windows"
+                data-i18n="install.tabWin"
+              >
+                Windows 10/11
+              </button>
+            </div>
           </div>
 
-          <ol class="install-steps reveal-block">
-            <li>
-              <strong data-i18n="install.step1Title">Move Perfs to Applications</strong>
-              <span data-i18n="install.step1Desc">
-                Open the downloaded Universal .dmg file and drag Perfs into your Applications folder.
-              </span>
-            </li>
-            <li>
-              <strong data-i18n="install.step2Title">Allow first open once</strong>
-              <span data-i18n="install.step2Desc">
-                If macOS shows an unverified developer prompt on first launch, open System Settings, Privacy &amp; Security, and click Open Anyway.
-              </span>
-            </li>
-            <li>
-              <strong data-i18n="install.step3Title">Keep up to date automatically</strong>
-              <span data-i18n="install.step3Desc">
-                After installation, Perfs checks signed GitHub Releases in the background so future beta updates take a single click.
-              </span>
-            </li>
-          </ol>
+          <div class="install-panel" id="install-panel-macos">
+            <ol class="install-steps reveal-block">
+              <li>
+                <strong data-i18n="install.macStep1Title">Move Perfs to Applications</strong>
+                <span data-i18n="install.macStep1Desc">
+                  Open the downloaded Universal .dmg file and drag Perfs into your Applications folder.
+                </span>
+              </li>
+              <li>
+                <strong data-i18n="install.macStep2Title">Allow first open in Privacy &amp; Security</strong>
+                <span data-i18n="install.macStep2Desc">
+                  On the Gatekeeper prompt click Done (do not click Move to Bin), then open System Settings, Privacy &amp; Security, and click Open Anyway.
+                </span>
+              </li>
+              <li>
+                <strong data-i18n="install.macStep3Title">Keep up to date automatically</strong>
+                <span data-i18n="install.macStep3Desc">
+                  After installation, Perfs checks signed GitHub Releases in the background so future beta updates take a single click.
+                </span>
+              </li>
+            </ol>
 
-          <details class="install-help">
-            <summary data-i18n="install.troubleshootSummary">
-              Still blocked or seeing a &quot;damaged&quot; warning?
-            </summary>
-            <div class="install-help-body">
-              <p data-i18n="install.troubleshootDesc">
-                Open Terminal and run this command once to clear the macOS quarantine attribute:
-              </p>
-              <div class="command-bar">
-                <code id="xattr-cmd">xattr -cr /Applications/Perfs.app</code>
-                <button
-                  type="button"
-                  id="copy-xattr-btn"
-                  class="copy-btn"
-                  data-i18n="install.copyBtn"
-                >
-                  Copy
-                </button>
+            <details class="install-help">
+              <summary data-i18n="install.troubleshootSummary">
+                Still blocked or seeing a &quot;damaged&quot; warning?
+              </summary>
+              <div class="install-help-body">
+                <p data-i18n="install.troubleshootDesc">
+                  Open Terminal and run this command once to clear the macOS quarantine attribute:
+                </p>
+                <div class="command-bar">
+                  <code id="xattr-cmd">xattr -cr /Applications/Perfs.app</code>
+                  <button
+                    type="button"
+                    id="copy-xattr-btn"
+                    class="copy-btn"
+                    data-i18n="install.copyBtn"
+                  >
+                    Copy
+                  </button>
+                </div>
               </div>
-            </div>
-          </details>
+            </details>
+          </div>
+
+          <div class="install-panel" id="install-panel-windows" hidden>
+            <ol class="install-steps">
+              <li>
+                <strong data-i18n="install.winStep1Title">Run the Windows 64-bit installer</strong>
+                <span data-i18n="install.winStep1Desc">
+                  Launch the downloaded .exe (or .msi) installer. WebView2 Runtime is built into Windows 11 and installed automatically on Windows 10 if needed.
+                </span>
+              </li>
+              <li>
+                <strong data-i18n="install.winStep2Title">Approve SmartScreen on first run</strong>
+                <span data-i18n="install.winStep2Desc">
+                  If Windows Defender SmartScreen displays &quot;Windows protected your PC&quot;, click More info and then click Run anyway.
+                </span>
+              </li>
+              <li>
+                <strong data-i18n="install.winStep3Title">Drop folders or scans anytime</strong>
+                <span data-i18n="install.winStep3Desc">
+                  Drag scan folders onto the app window or Perfs.exe, and let Perfs check signed GitHub Releases for future updates.
+                </span>
+              </li>
+            </ol>
+            <p class="install-note" data-i18n="install.winPlatformNote">
+              Note: Exported roll folders open in File Explorer. Apple Photos album auto-import is macOS-only.
+            </p>
+          </div>
         </div>
       </section>
 
@@ -509,7 +573,7 @@
           </h2>
           <a
             class="cta-primary"
-            data-download-btn
+            data-download-primary
             href="https://github.com/fungland/film-perfs/releases/latest"
           >
             <svg
@@ -527,10 +591,17 @@
               <polyline points="7 10 12 15 17 10" />
               <line x1="12" y1="15" x2="12" y2="3" />
             </svg>
-            <span data-i18n="hero.cta">Download for macOS</span>
+            <span data-download-primary-label>Download for macOS</span>
+          </a>
+          <a
+            class="cta-secondary-link"
+            data-download-secondary
+            href="https://github.com/fungland/film-perfs/releases/latest"
+          >
+            Also available for Windows (.exe)
           </a>
           <p class="hero-meta" data-release-meta>
-            v1.0.0-beta.8 · Free · macOS Apple Silicon &amp; Intel
+            v1.0.0-beta.8 · Free · macOS &amp; Windows
           </p>
         </div>
       </section>

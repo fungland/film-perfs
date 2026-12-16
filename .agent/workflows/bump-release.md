@@ -22,11 +22,12 @@ description: Bump Perfs app version across config files and generate localized W
    - Update `"version"` in `src-tauri/tauri.conf.json`.
    - Update `version = "..."` under `[package]` in `src-tauri/Cargo.toml` (and run `cargo check` in `src-tauri` so `Cargo.lock` updates cleanly).
 
-5. **Update Version References Across All Localized READMEs:**
+5. **Update Version References Across All Localized READMEs & Landing Site:**
    - Discover `README.md` and all localized variants (`README.zh-HK.md`, `README.zh-TW.md`, `README.ja.md`, and any localized docs).
-   - Replace all hardcoded version strings matching the previous version (e.g., `1.0.0-beta.6` / `v1.0.0-beta.6`) with the new target version (`<NEW_VERSION>` / `v<NEW_VERSION>`), including:
-     - Direct `.dmg` / release download URLs (e.g., `/releases/download/v<OLD_VERSION>/Perfs_<OLD_VERSION>_...dmg` -> `/releases/download/v<NEW_VERSION>/Perfs_<NEW_VERSION>_...dmg`).
+   - Replace all hardcoded version strings matching the previous version (e.g., `1.0.0-beta.8` / `v1.0.0-beta.8`) with the new target version (`<NEW_VERSION>` / `v<NEW_VERSION>`), including:
+     - Direct macOS `.dmg` and Windows `.exe` / `.msi` installer download URLs or filenames (e.g., `Perfs_<OLD_VERSION>_universal.dmg` -> `Perfs_<NEW_VERSION>_universal.dmg` and `Perfs_<OLD_VERSION>_x64-setup.exe` -> `Perfs_<NEW_VERSION>_x64-setup.exe`).
      - Any plain-text version callouts or remaining shields.io badge strings (escaping hyphens as `--` inside shields.io static badge URLs if any remain).
+   - Run `npm run build:landing` so `docs/` HTML pages (`index.html`, `zh-hk/`, `zh-tw/`, `ja/`), `docs/llms.md`, and `docs/llms.txt` sync with the new version in `src-tauri/tauri.conf.json`.
    - Ensure all cross-language navigation links and Markdown formatting remain intact.
 
 6. **Build Verification & Git Summary:**

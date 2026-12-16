@@ -237,6 +237,23 @@ select {
   transform: translateY(0);
 }
 
+.cta-secondary-link {
+  display: inline-block;
+  margin-top: 2px;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--text-secondary);
+  text-decoration: underline;
+  text-decoration-color: var(--hairline-strong);
+  text-underline-offset: 4px;
+  transition: color 150ms var(--ease-out), text-decoration-color 150ms var(--ease-out);
+}
+
+.cta-secondary-link:hover {
+  color: var(--accent-amber);
+  text-decoration-color: var(--accent-amber);
+}
+
 .hero-meta {
   margin: 0;
   font-size: var(--text-sm);
@@ -584,6 +601,26 @@ select {
 /* Section 5: Install Steps + Disclosure */
 .install-wrap {
   max-width: 820px;
+}
+
+.install-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.install-panel[hidden] {
+  display: none;
+}
+
+.install-note {
+  margin: 22px 0 0;
+  padding-left: 14px;
+  border-left: 2px solid var(--hairline-strong);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
 }
 
 .install-steps {

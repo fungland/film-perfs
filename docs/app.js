@@ -2,15 +2,17 @@
   const STORAGE_LOCALE_KEY = "perfs_landing_locale";
   const GITHUB_RELEASES_API =
     "https://api.github.com/repos/fungland/film-perfs/releases/latest";
+  const GITHUB_RELEASES_LIST_API =
+    "https://api.github.com/repos/fungland/film-perfs/releases?per_page=1";
   const FALLBACK_VERSION = "v1.0.0-beta.8";
   const FALLBACK_DOWNLOAD_URL =
     "https://github.com/fungland/film-perfs/releases/latest";
 
   const TRANSLATIONS = {
     en: {
-      pageTitle: "Perfs | Free Film Scan EXIF Editor for macOS",
+      pageTitle: "Perfs | Free Film Scan EXIF Editor for macOS & Windows",
       metaDescription:
-        "Batch-tag real film cameras, manual lenses, film stocks, and frame timestamps into lab scans on macOS without touching original files. Free and open source.",
+        "Batch-tag real film cameras, manual lenses, film stocks, and frame timestamps into lab scans on macOS and Windows without touching original files. Free and open source.",
       nav: {
         compare: "Before & After",
         workflow: "How It Works",
@@ -19,9 +21,12 @@
       hero: {
         title: "Your film camera belongs in every scan.",
         subtitle:
-          "Batch-tag analog camera, lens, film stock, and chronological frame times on macOS without touching your original lab scans.",
-        cta: "Download for macOS",
-        metaTemplate: "{version} · Free · macOS Apple Silicon & Intel",
+          "Batch-tag analog camera, lens, film stock, and chronological frame times on macOS and Windows without touching your original lab scans.",
+        ctaMac: "Download for macOS",
+        ctaWin: "Download for Windows",
+        altMac: "Also available for macOS (.dmg)",
+        altWin: "Also available for Windows (.exe)",
+        metaTemplate: "{version} · Free · macOS & Windows",
         themeDark: "Darkroom",
         themeLight: "Light",
       },
@@ -86,36 +91,49 @@
         step2Title: "Tag gear and chronological times",
         step2Desc:
           "Pick from 140+ analog cameras, manual lenses, and film stocks. Override lenses on selected frames and auto-stagger timestamps so rolls sort in order.",
-        step3Title: "Export straight to Apple Photos",
+        step3Title: "Export clean copies or Apple Photos",
         step3Desc:
-          "Write universal ASCII EXIF into clean exported JPEG, TIFF, PNG, WebP, or DNG copies and optionally import each roll into its own Apple Photos album.",
+          "Write universal ASCII EXIF into clean exported JPEG, TIFF, PNG, WebP, or DNG copies and reveal folders in Finder or File Explorer (with Apple Photos album import on macOS).",
       },
       highlights: {
         row1Title: "Built strictly for film photography.",
         row1Desc:
           "Digital bodies are filtered out of the built-in catalog. Choose 35mm SLRs, rangefinders, medium format bodies, or disposable cameras with automatic lens, aperture, shutter, and ISO fill. Works completely offline whenever you need it.",
-        row2Title: "Non-destructive and private on your Mac.",
+        row2Title: "Non-destructive and private on your computer.",
         row2Desc:
           "Your original lab scans are never overwritten. EXIF updates write to fresh exported copies, GPS tags from lab scanners are stripped by default, and Perfs runs locally with zero accounts or analytics tracking.",
       },
       install: {
-        title: "Easy macOS setup in under a minute.",
+        title: "First-launch setup in under a minute.",
         subtitle:
-          "Perfs is an independent open-source Public Beta and is not yet notarized with Apple. macOS asks once on your first launch.",
-        step1Title: "Move Perfs to Applications",
-        step1Desc:
+          "Perfs is an independent open-source Public Beta without paid notarization or EV signing certificates yet. Both macOS and Windows ask once on your first launch.",
+        tabMac: "macOS",
+        tabWin: "Windows 10/11",
+        macStep1Title: "Move Perfs to Applications",
+        macStep1Desc:
           "Open the downloaded Universal .dmg file and drag Perfs into your Applications folder.",
-        step2Title: "Allow first open once",
-        step2Desc:
-          "If macOS shows an unverified developer prompt on first launch, open System Settings, Privacy & Security, and click Open Anyway.",
-        step3Title: "Keep up to date automatically",
-        step3Desc:
+        macStep2Title: "Allow first open in Privacy & Security",
+        macStep2Desc:
+          "On the Gatekeeper prompt click Done (do not click Move to Bin), then open System Settings, Privacy & Security, and click Open Anyway.",
+        macStep3Title: "Keep up to date automatically",
+        macStep3Desc:
           "After installation, Perfs checks signed GitHub Releases in the background so future beta updates take a single click.",
         troubleshootSummary: "Still blocked or seeing a \"damaged\" warning?",
         troubleshootDesc:
           "Open Terminal and run this command once to clear the macOS quarantine attribute:",
         copyBtn: "Copy",
         copiedBtn: "Copied",
+        winStep1Title: "Run the Windows 64-bit installer",
+        winStep1Desc:
+          "Launch the downloaded .exe (or .msi) installer. WebView2 Runtime is built into Windows 11 and installed automatically on Windows 10 if needed.",
+        winStep2Title: "Approve SmartScreen on first run",
+        winStep2Desc:
+          "If Windows Defender SmartScreen displays \"Windows protected your PC\", click More info and then click Run anyway.",
+        winStep3Title: "Drop folders or scans anytime",
+        winStep3Desc:
+          "Drag scan folders onto the app window or Perfs.exe, and let Perfs check signed GitHub Releases for future updates.",
+        winPlatformNote:
+          "Note: Exported roll folders open in File Explorer. Apple Photos album auto-import is macOS-only.",
       },
       closing: {
         title: "Keep every roll's story intact.",
@@ -127,9 +145,9 @@
       },
     },
     "zh-HK": {
-      pageTitle: "Perfs | 免費 macOS 菲林掃描 EXIF 批次寫入工具",
+      pageTitle: "Perfs | 免費 macOS & Windows 菲林掃描 EXIF 批次寫入工具",
       metaDescription:
-        "專為 macOS 而設嘅免費開源菲林掃描 EXIF 工具，批次寫入菲林相機、手動鏡頭、菲林型號同過片時間，完全唔改動沖曬原檔，並支援直接匯入 Apple 相簿。",
+        "專為 macOS 同 Windows 而設嘅免費開源菲林掃描 EXIF 工具，批次寫入菲林相機、手動鏡頭、菲林型號同過片時間，完全唔改動沖曬原檔。",
       nav: {
         compare: "前後對比",
         workflow: "使用步驟",
@@ -138,9 +156,12 @@
       hero: {
         title: "為每格菲林掃描相片，保留真正機鏡記錄。",
         subtitle:
-          "喺 macOS 批次寫入菲林相機、手動鏡頭、菲林型號與過片時間，完全唔會改動沖曬舖原檔。",
-        cta: "下載 macOS 版",
-        metaTemplate: "{version} · 免費 · 支援 Apple Silicon 及 Intel",
+          "喺 macOS 同 Windows 批次寫入菲林相機、手動鏡頭、菲林型號與過片時間，完全唔會改動沖曬舖原檔。",
+        ctaMac: "下載 macOS 版",
+        ctaWin: "下載 Windows 版",
+        altMac: "亦支援 macOS（.dmg）下載",
+        altWin: "亦支援 Windows 10/11（.exe）下載",
+        metaTemplate: "{version} · 免費 · macOS & Windows",
         themeDark: "黑房深色",
         themeLight: "淺色",
       },
@@ -205,9 +226,9 @@
         step2Title: "填寫器材與過片順序時間",
         step2Desc:
           "內建 140+ 款菲林機、手動鏡及菲林型號。支援多選相片單獨設定中段換鏡，並按檔名自動遞增過片時間。",
-        step3Title: "非破壞性匯出並建立 Apple 相簿",
+        step3Title: "非破壞性匯出並打開相片資料夾",
         step3Desc:
-          "將標準 ASCII EXIF 寫入全新 JPEG、TIFF、PNG、WebP 或 DNG 副本，亦可選擇自動建立 Apple 相片（Photos）相簿並匯入。",
+          "將標準 ASCII EXIF 寫入全新 JPEG、TIFF、PNG、WebP 或 DNG 副本，自動喺 Finder 或檔案總管顯示（macOS 更可建立 Apple 相簿並匯入）。",
       },
       highlights: {
         row1Title: "純粹為菲林攝影而設。",
@@ -218,21 +239,36 @@
           "所有修改只會輸出至新副本，沖曬原檔維持不變。匯出時預設自動清除掃描器殘留嘅 GPS 位置，無需登入任何帳號，亦絕無遙測追蹤。",
       },
       install: {
-        title: "一分鐘完成 macOS 首次安裝。",
+        title: "一分鐘完成首次安全安裝。",
         subtitle:
-          "Perfs 目前屬於獨立開源公開測試版，暫未經過 Apple 公證，首次打開時 macOS 會詢問確認一次。",
-        step1Title: "拖入「應用程式」資料夾",
-        step1Desc: "打開下載嘅 Universal .dmg 安裝檔，將 Perfs 圖示拖入「應用程式」。",
-        step2Title: "喺私隱設定允許打開",
-        step2Desc:
-          "首次開啟若見到未經認證提示，請打開「系統設定 → 私隱與保安」，再撳「強制打開」即可。",
-        step3Title: "之後自動檢查更新",
-        step3Desc:
+          "Perfs 為獨立開源公開測試版，暫未購買付費公證或商業 EV 簽章憑證，macOS 同 Windows 首次開啟時會詢問確認一次。",
+        tabMac: "macOS",
+        tabWin: "Windows 10/11",
+        macStep1Title: "拖入「應用程式」資料夾",
+        macStep1Desc:
+          "打開下載嘅 Universal .dmg 安裝檔，將 Perfs 圖示拖入「應用程式」。",
+        macStep2Title: "喺私隱設定允許打開",
+        macStep2Desc:
+          "見到提示請撳「完成」（切勿撳「移至垃圾桶」），再打開「系統設定 → 私隱與保安」並撳「仍要打開」。",
+        macStep3Title: "之後自動檢查更新",
+        macStep3Desc:
           "完成設定後，Perfs 會喺背景檢查已簽署嘅 GitHub 版本，日後更新只需撳一下。",
         troubleshootSummary: "仍然開唔到，或者見到「已損毀」提示？",
-        troubleshootDesc: "打開「終端機」並執行以下指令一次，即可清除 macOS 隔離標記：",
+        troubleshootDesc:
+          "打開「終端機」並執行以下指令一次，即可清除 macOS 隔離標記：",
         copyBtn: "複製",
         copiedBtn: "已複製",
+        winStep1Title: "執行 Windows 64-bit 安裝檔",
+        winStep1Desc:
+          "打開下載嘅 .exe（或 .msi）安裝程式。Windows 11 已內建 WebView2 Runtime；Windows 10 如缺少時會自動安裝。",
+        winStep2Title: "通過 SmartScreen 提示",
+        winStep2Desc:
+          "如果 Windows Defender SmartScreen 顯示「Windows 已保護您的電腦」，請撳「更多資訊」，再撳「仍要執行」。",
+        winStep3Title: "拖放資料夾或自動更新",
+        winStep3Desc:
+          "安裝後可直接將資料夾或相片拖曳至視窗或 Perfs.exe 載入，之後亦會喺背景檢查已簽署嘅 GitHub 更新。",
+        winPlatformNote:
+          "備註：匯出後可喺檔案總管打開資料夾；Apple 相片（Photos）自動建立相簿屬於 macOS 限定功能。",
       },
       closing: {
         title: "留住每一筒菲林嘅真實記憶。",
@@ -244,9 +280,9 @@
       },
     },
     "zh-TW": {
-      pageTitle: "Perfs | 免費 macOS 底片掃描 EXIF 批次寫入工具",
+      pageTitle: "Perfs | 免費 macOS & Windows 底片掃描 EXIF 批次寫入工具",
       metaDescription:
-        "專為 macOS 打造的免費開源底片掃描 EXIF 工具，批次寫入底片相機、手動鏡頭、底片型號與過片時間，不更動沖印店原始檔，並支援自動建立 Apple 相簿。",
+        "專為 macOS 與 Windows 打造的免費開源底片掃描 EXIF 工具，批次寫入底片相機、手動鏡頭、底片型號與過片時間，完全不更動沖印店原始檔。",
       nav: {
         compare: "前後對比",
         workflow: "使用步驟",
@@ -255,9 +291,12 @@
       hero: {
         title: "為每張底片掃描照片，保留真實機鏡紀錄。",
         subtitle:
-          "在 macOS 批次寫入底片相機、手動鏡頭、底片型號與過片時間，完全不更動沖印店原始檔案。",
-        cta: "下載 macOS 版",
-        metaTemplate: "{version} · 免費 · 支援 Apple Silicon 與 Intel",
+          "在 macOS 與 Windows 批次寫入底片相機、手動鏡頭、底片型號與過片時間，完全不更動沖印店原始檔案。",
+        ctaMac: "下載 macOS 版",
+        ctaWin: "下載 Windows 版",
+        altMac: "亦提供 macOS（.dmg）下載",
+        altWin: "亦提供 Windows 10/11（.exe）下載",
+        metaTemplate: "{version} · 免費 · macOS & Windows",
         themeDark: "暗房深色",
         themeLight: "淺色",
       },
@@ -322,9 +361,9 @@
         step2Title: "填寫器材與過片順序時間",
         step2Desc:
           "內建 140+ 款底片機、手動鏡與底片型號。支援多選照片單獨設定捲中換鏡，並依檔名自動遞增過片時間。",
-        step3Title: "非破壞性匯出並建立 Apple 相簿",
+        step3Title: "非破壞性匯出並開啟輸出資料夾",
         step3Desc:
-          "將標準 ASCII EXIF 寫入全新 JPEG、TIFF、PNG、WebP 或 DNG 副本，並可選在匯出後自動建立 Apple 照片相簿匯入。",
+          "將標準 ASCII EXIF 寫入全新 JPEG、TIFF、PNG、WebP 或 DNG 副本，自動在 Finder 或檔案總管顯示（macOS 另支援建立 Apple 相簿匯入）。",
       },
       highlights: {
         row1Title: "專為底片攝影打造。",
@@ -335,21 +374,36 @@
           "所有編輯僅輸出至全新副本，沖印店原檔維持不變。匯出時預設自動移除掃描器殘留的 GPS 座標，免帳號免登入，完全無追蹤遙測。",
       },
       install: {
-        title: "一分鐘完成 macOS 初次安裝。",
+        title: "一分鐘完成初次安全安裝。",
         subtitle:
-          "Perfs 為獨立開源公開測試版，尚未經過 Apple 公證，首次啟動時 macOS 會請您確認一次。",
-        step1Title: "拖入「應用程式」資料夾",
-        step1Desc: "開啟下載的 Universal .dmg 安裝檔，將 Perfs 拖入「應用程式」。",
-        step2Title: "在隱私設定允許開啟",
-        step2Desc:
-          "若首次啟動顯示未經認證警告，請打開「系統設定 → 隱私權與安全性」，點擊「強制打開」即可。",
-        step3Title: "後續自動保持最新",
-        step3Desc:
+          "Perfs 為獨立開源公開測試版，尚未申請付費公證或商業 EV 程式碼簽章憑證，macOS 與 Windows 初次啟動時會請您確認一次。",
+        tabMac: "macOS",
+        tabWin: "Windows 10/11",
+        macStep1Title: "拖入「應用程式」資料夾",
+        macStep1Desc:
+          "開啟下載的 Universal .dmg 安裝檔，將 Perfs 拖入「應用程式」。",
+        macStep2Title: "在隱私設定允許開啟",
+        macStep2Desc:
+          "看到提示時請點擊「完成」（請勿點擊「移到垃圾桶」），接著打開「系統設定 → 隱私權與安全性」並點擊「強制打開」。",
+        macStep3Title: "後續自動保持最新",
+        macStep3Desc:
           "完成後 Perfs 會在背景檢查已簽章的 GitHub 版本，日後更新只需點擊一次。",
         troubleshootSummary: "仍無法開啟，或看見「已損毀」提示？",
-        troubleshootDesc: "打開「終端機」並執行以下指令一次，即可清除 macOS 隔離屬性：",
+        troubleshootDesc:
+          "打開「終端機」並執行以下指令一次，即可清除 macOS 隔離屬性：",
         copyBtn: "複製",
         copiedBtn: "已複製",
+        winStep1Title: "執行 Windows 64-bit 安裝程式",
+        winStep1Desc:
+          "開啟下載的 .exe（或 .msi）安裝檔。Windows 11 已原生內建 WebView2 Runtime；Windows 10 若缺少時會自動安裝。",
+        winStep2Title: "允許 SmartScreen 首次執行",
+        winStep2Desc:
+          "若 Windows Defender SmartScreen 顯示「Windows 已保護您的電腦」，請點擊「更多資訊」，再點擊「仍要執行」。",
+        winStep3Title: "拖放資料夾或自動檢查更新",
+        winStep3Desc:
+          "安裝後可直接將資料夾或照片拖曳至視窗或 Perfs.exe 載入，之後亦會在背景檢查已簽章的 GitHub 更新。",
+        winPlatformNote:
+          "備註：匯出後可在檔案總管開啟輸出資料夾；Apple 照片（Photos）自動建立相簿為 macOS 限定功能。",
       },
       closing: {
         title: "讓每一捲底片的紀錄完整留下。",
@@ -361,9 +415,9 @@
       },
     },
     ja: {
-      pageTitle: "Perfs | macOS 無料フィルムスキャン EXIF 一括編集ツール",
+      pageTitle: "Perfs | macOS & Windows 無料フィルムスキャン EXIF 一括編集ツール",
       metaDescription:
-        "フィルムカメラ本体・オールドレンズ・銘柄・撮影日時を元のスキャン画像を変更せず一括で EXIF に書き込める無料オープンソース macOS アプリ。Apple 写真への自動読み込みにも対応。",
+        "フィルムカメラ本体・オールドレンズ・銘柄・撮影日時を元のスキャン画像を変更せず一括で EXIF に書き込める無料オープンソース macOS・Windows アプリ。",
       nav: {
         compare: "整理前・後",
         workflow: "使い方",
@@ -372,9 +426,12 @@
       hero: {
         title: "すべてのスキャン画像に、本当のフィルムカメラを。",
         subtitle:
-          "フィルムカメラ本体・オールドレンズ・銘柄・コマ順の撮影日時を、元のスキャン画像を変更せずに一括で記録できる macOS アプリ。",
-        cta: "macOS 版をダウンロード",
-        metaTemplate: "{version} · 無料 · Apple Silicon & Intel 対応",
+          "フィルムカメラ本体・オールドレンズ・銘柄・コマ順の撮影日時を、元のスキャン画像を変更せずに一括で記録できる macOS / Windows アプリ。",
+        ctaMac: "macOS 版をダウンロード",
+        ctaWin: "Windows 版をダウンロード",
+        altMac: "macOS 版（.dmg）もダウンロード可能",
+        altWin: "Windows 10/11 版（.exe）もダウンロード可能",
+        metaTemplate: "{version} · 無料 · macOS & Windows 対応",
         themeDark: "暗室ダーク",
         themeLight: "ライト",
       },
@@ -439,9 +496,9 @@
         step2Title: "機材タグとコマ順の日時を設定",
         step2Desc:
           "140 種類以上のフィルムカメラ・マニュアルレンズ・銘柄を収録。複数コマ選択でのレンズ変更や撮影時刻の自動連番にも対応します。",
-        step3Title: "非破壊書き出し＆Apple 写真へ",
+        step3Title: "非破壊書き出し＆出力先を開く",
         step3Desc:
-          "標準 ASCII EXIF を書き込んだ JPEG・TIFF・PNG・WebP・DNG のコピーを出力し、Apple 写真のアルバムへ自動読み込みできます。",
+          "標準 ASCII EXIF を書き込んだ JPEG・TIFF・PNG・WebP・DNG を出力し、Finder やエクスプローラーで表示します（macOS は Apple 写真のアルバム作成にも対応）。",
       },
       highlights: {
         row1Title: "フィルム写真だけのために設計。",
@@ -452,23 +509,36 @@
           "ラボから届いたオリジナル画像は一切書き換えません。EXIF は新しいコピーに保存され、スキャナー由来の GPS タグも標準で削除。アカウント登録やデータ収集は一切ありません。",
       },
       install: {
-        title: "1 分で終わる macOS 初回セットアップ。",
+        title: "1 分で終わる初回セットアップ。",
         subtitle:
-          "Perfs は公開ベータ版のオープンソースアプリであり、Apple 公証をまだ取得していません。初回起動時のみ確認が表示されます。",
-        step1Title: "「アプリケーション」へ移動",
-        step1Desc:
+          "Perfs は有料の公証や商用コード署名証明書を持たない公開ベータ版のため、初回起動時のみ確認が表示されます。",
+        tabMac: "macOS",
+        tabWin: "Windows 10/11",
+        macStep1Title: "「アプリケーション」へ移動",
+        macStep1Desc:
           "ダウンロードした Universal .dmg を開き、Perfs を「アプリケーション」フォルダへドラッグします。",
-        step2Title: "初回のみ開くを許可",
-        step2Desc:
-          "未確認の開発元に関する警告が出た場合は、「システム設定 → プライバシーとセキュリティ」から「このまま開く」をクリックしてください。",
-        step3Title: "以降は自動アップデート",
-        step3Desc:
+        macStep2Title: "初回のみ「このまま開く」を許可",
+        macStep2Desc:
+          "警告画面では「完了」を押し（「ゴミ箱に入れる」は押さない）、「システム設定 → プライバシーとセキュリティ」から「このまま開く」をクリックしてください。",
+        macStep3Title: "以降は自動アップデート",
+        macStep3Desc:
           "セットアップ後は署名済みの GitHub Releases をバックグラウンドで確認し、ワンクリックで最新ベータへ更新できます。",
         troubleshootSummary: "開けない場合や「破損している」と表示される場合",
         troubleshootDesc:
           "ターミナルを開き、次のコマンドを 1 回実行して隔離属性を解除してください：",
         copyBtn: "コピー",
         copiedBtn: "コピー済み",
+        winStep1Title: "Windows 64-bit インストーラーを実行",
+        winStep1Desc:
+          "ダウンロードした .exe（または .msi）を実行します。WebView2 Runtime は Windows 11 に標準搭載されており、Windows 10 でも自動導入されます。",
+        winStep2Title: "SmartScreen で「実行」を許可",
+        winStep2Desc:
+          "Windows Defender SmartScreen に「Windows によって PC が保護されました」と表示された場合は、「詳細情報」→「実行」をクリックします。",
+        winStep3Title: "フォルダや写真をドロップして開始",
+        winStep3Desc:
+          "ロールフォルダをウィンドウや Perfs.exe へドラッグしてすぐ整理でき、今後の更新もアプリ内で自動チェックできます。",
+        winPlatformNote:
+          "注記：書き出し後はエクスプローラーで出力フォルダを開けます。Apple 写真アルバム自動作成は macOS 限定機能です。",
       },
       closing: {
         title: "すべてのフィルムロールの記憶を正しく残そう。",
@@ -574,11 +644,58 @@
     return false;
   }
 
+  function detectVisitorOS() {
+    const uaDataPlatform =
+      navigator.userAgentData && typeof navigator.userAgentData.platform === "string"
+        ? navigator.userAgentData.platform
+        : "";
+    const hint = `${uaDataPlatform} ${navigator.platform || ""} ${navigator.userAgent || ""}`;
+    return /win/i.test(hint) ? "windows" : "macos";
+  }
+
   let activeLocale = TRANSLATIONS[pageLocale] ? pageLocale : "en";
   let activeVersion = FALLBACK_VERSION;
+  let visitorOs = detectVisitorOS();
+  let activeInstallOs = visitorOs;
+  let macDownloadUrl = FALLBACK_DOWNLOAD_URL;
+  let winDownloadUrl = FALLBACK_DOWNLOAD_URL;
   let activeExifState = "after";
   let activePresetKey = "leica";
   let activePreviewTheme = "dark";
+
+  function updateDownloadButtons() {
+    const dict = TRANSLATIONS[activeLocale] || TRANSLATIONS.en;
+    const isWin = visitorOs === "windows";
+    const primaryUrl = isWin ? winDownloadUrl : macDownloadUrl;
+    const secondaryUrl = isWin ? macDownloadUrl : winDownloadUrl;
+    const primaryLabel = isWin ? dict.hero.ctaWin : dict.hero.ctaMac;
+    const secondaryLabel = isWin ? dict.hero.altMac : dict.hero.altWin;
+
+    document.querySelectorAll("[data-download-primary]").forEach((btn) => {
+      btn.setAttribute("href", primaryUrl);
+    });
+    document.querySelectorAll("[data-download-primary-label]").forEach((el) => {
+      el.textContent = primaryLabel;
+    });
+    document.querySelectorAll("[data-download-secondary]").forEach((link) => {
+      link.setAttribute("href", secondaryUrl);
+      link.textContent = secondaryLabel;
+    });
+  }
+
+  function setInstallOsTab(os) {
+    activeInstallOs = os === "windows" ? "windows" : "macos";
+    const isWin = activeInstallOs === "windows";
+    document.querySelectorAll("[data-install-os]").forEach((btn) => {
+      const active = btn.getAttribute("data-install-os") === activeInstallOs;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-selected", active ? "true" : "false");
+    });
+    const macPanel = document.getElementById("install-panel-macos");
+    const winPanel = document.getElementById("install-panel-windows");
+    if (macPanel) macPanel.hidden = isWin;
+    if (winPanel) winPanel.hidden = !isWin;
+  }
 
   function updateReleaseMeta() {
     const dict = TRANSLATIONS[activeLocale] || TRANSLATIONS.en;
@@ -664,42 +781,82 @@
     }
 
     updateReleaseMeta();
+    updateDownloadButtons();
     updateCompareView();
+  }
+
+  function pickLatestAssetUrls(releaseData) {
+    const assets = Array.isArray(releaseData && releaseData.assets)
+      ? releaseData.assets
+      : [];
+    const fallbackHtml =
+      releaseData && typeof releaseData.html_url === "string"
+        ? releaseData.html_url
+        : FALLBACK_DOWNLOAD_URL;
+
+    const dmgAsset =
+      assets.find(
+        (a) =>
+          typeof a.name === "string" &&
+          a.name.toLowerCase().endsWith("_universal.dmg")
+      ) ||
+      assets.find(
+        (a) =>
+          typeof a.name === "string" && a.name.toLowerCase().endsWith(".dmg")
+      );
+
+    const winAsset =
+      assets.find(
+        (a) =>
+          typeof a.name === "string" &&
+          a.name.toLowerCase().endsWith("-setup.exe")
+      ) ||
+      assets.find(
+        (a) =>
+          typeof a.name === "string" && a.name.toLowerCase().endsWith(".exe")
+      ) ||
+      assets.find(
+        (a) =>
+          typeof a.name === "string" && a.name.toLowerCase().endsWith(".msi")
+      );
+
+    macDownloadUrl =
+      dmgAsset && typeof dmgAsset.browser_download_url === "string"
+        ? dmgAsset.browser_download_url
+        : fallbackHtml;
+    winDownloadUrl =
+      winAsset && typeof winAsset.browser_download_url === "string"
+        ? winAsset.browser_download_url
+        : fallbackHtml;
   }
 
   async function fetchLatestRelease() {
     try {
-      const resp = await fetch(GITHUB_RELEASES_API, {
+      let data = null;
+      const latestResp = await fetch(GITHUB_RELEASES_API, {
         headers: { Accept: "application/vnd.github+json" },
       });
-      if (!resp.ok) return;
-      const data = await resp.json();
+      if (latestResp.ok) {
+        data = await latestResp.json();
+      } else {
+        const listResp = await fetch(GITHUB_RELEASES_LIST_API, {
+          headers: { Accept: "application/vnd.github+json" },
+        });
+        if (listResp.ok) {
+          const list = await listResp.json();
+          if (Array.isArray(list) && list.length > 0) {
+            data = list[0];
+          }
+        }
+      }
+      if (!data) return;
+
       if (typeof data.tag_name === "string" && data.tag_name.trim()) {
         activeVersion = data.tag_name.trim();
         updateReleaseMeta();
       }
-      const assets = Array.isArray(data.assets) ? data.assets : [];
-      const dmgAsset =
-        assets.find(
-          (a) =>
-            typeof a.name === "string" &&
-            a.name.toLowerCase().endsWith("_universal.dmg")
-        ) ||
-        assets.find(
-          (a) =>
-            typeof a.name === "string" && a.name.toLowerCase().endsWith(".dmg")
-        );
-
-      const resolvedUrl =
-        dmgAsset && typeof dmgAsset.browser_download_url === "string"
-          ? dmgAsset.browser_download_url
-          : typeof data.html_url === "string"
-          ? data.html_url
-          : FALLBACK_DOWNLOAD_URL;
-
-      document.querySelectorAll("[data-download-btn]").forEach((btn) => {
-        btn.setAttribute("href", resolvedUrl);
-      });
+      pickLatestAssetUrls(data);
+      updateDownloadButtons();
     } catch {
       // Offline or GitHub API rate-limited: keep fallback Releases link gracefully
     }
@@ -805,6 +962,14 @@
       });
     }
 
+    const installOsButtons = document.querySelectorAll("[data-install-os]");
+    installOsButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const nextOs = btn.getAttribute("data-install-os") || "macos";
+        setInstallOsTab(nextOs);
+      });
+    });
+
     const copyBtn = document.getElementById("copy-xattr-btn");
     const cmdEl = document.getElementById("xattr-cmd");
     if (copyBtn && cmdEl) {
@@ -835,6 +1000,7 @@
   document.addEventListener("DOMContentLoaded", () => {
     if (maybeRedirectRootLocale()) return;
     applyLocale(activeLocale);
+    setInstallOsTab(activeInstallOs);
     initHeaderScroll();
     initScrollReveal();
     initControls();

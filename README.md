@@ -4,12 +4,13 @@
 
 # Perfs
 
-**A minimalist batch EXIF tool for analog film scans on macOS.**
+**A minimalist batch EXIF tool for analog film scans on macOS & Windows.**
 
 **English** · [繁體中文（香港）](README.zh-HK.md) · [繁體中文（台灣）](README.zh-TW.md) · [日本語](README.ja.md)
 
 [![Latest Release](https://img.shields.io/github/v/release/fungland/film-perfs?include_prereleases&style=flat-square&label=Release&color=f59e0b)](https://github.com/fungland/film-perfs/releases)
 [![Platform: macOS Universal](https://img.shields.io/badge/macOS-Apple_Silicon_%26_Intel-18181b?style=flat-square)](https://github.com/fungland/film-perfs/releases)
+[![Platform: Windows 10/11 x64](https://img.shields.io/badge/Windows-10%2F11_64--bit-18181b?style=flat-square)](https://github.com/fungland/film-perfs/releases)
 [![Privacy: 100% Local](https://img.shields.io/badge/Privacy-100%25_Local_%C2%B7_Zero_Telemetry-10b981?style=flat-square)](#privacy)
 [![License: MIT](https://img.shields.io/badge/License-MIT-3f3f46?style=flat-square)](LICENSE)
 
@@ -17,7 +18,7 @@
 
 > [!NOTE]
 > **Status: Public Beta (`v1.0.0-beta.8`)**  
-> Perfs is now in **Public Beta**. Download the Universal macOS `.dmg` (Apple Silicon & Intel) from the [**Perfs Download Page**](https://fungland.github.io/film-perfs/) or [GitHub Releases](https://github.com/fungland/film-perfs/releases), with seamless in-app background updates.  
+> Perfs is now in **Public Beta**. Download the Universal **macOS** installer (`.dmg`, Apple Silicon & Intel) or the **Windows 10/11 64-bit** installer (`.exe` / `.msi`) from the [**Perfs Download Page**](https://fungland.github.io/film-perfs/) or [GitHub Releases](https://github.com/fungland/film-perfs/releases), with seamless in-app background updates.  
 > Found a bug or missing a camera, lens, or film stock? Report it anytime via the in-app **Report an Issue** dialog or on [GitHub Issues](https://github.com/fungland/film-perfs/issues).
 
 ---
@@ -107,13 +108,18 @@ Perfs works **100% offline** out of the box. The only network requests in the en
 ## 🚀 Getting Started (Public Beta)
 
 ### System Requirements
-- **OS:** macOS (Universal binary for **Apple Silicon** & **Intel**)
+- **macOS:** Universal binary for **Apple Silicon** & **Intel**
+- **Windows:** **Windows 10 / 11 (64-bit)** (WebView2 Runtime is built into Windows 11 and automatically bootstrapped by the `.exe` installer on Windows 10 if needed)
 
 ### Installation
-1. Go to the [**Releases**](https://github.com/fungland/film-perfs/releases) page and download the latest `Perfs_x.x.x-beta.x_universal.dmg` (current Public Beta: `v1.0.0-beta.8`).
-2. Open the `.dmg` and drag **Perfs** into your **Applications** folder.
-3. Launch **Perfs** (on first launch, see the Gatekeeper steps directly below).
-4. Future beta updates can be downloaded automatically in the background with a one-click restart (or disabled anytime in **Settings → About**).
+| Platform | Download (Latest Public Beta `v1.0.0-beta.8`) | How to Install |
+| :--- | :--- | :--- |
+| **macOS** (Apple Silicon & Intel) | `Perfs_1.0.0-beta.8_universal.dmg` on [GitHub Releases](https://github.com/fungland/film-perfs/releases/latest) | Open `.dmg`, drag **Perfs** to **Applications**, then follow Gatekeeper steps below |
+| **Windows** (10 / 11 64-bit) | `Perfs_1.0.0-beta.8_x64-setup.exe` or `.msi` on [GitHub Releases](https://github.com/fungland/film-perfs/releases/latest) | Run the installer (or drag folders/images onto `Perfs.exe` once installed), then follow SmartScreen steps below |
+
+> Note: Exported roll folders open automatically in **Finder** (macOS) or **File Explorer** (Windows). **Apple Photos** album auto-import is macOS-exclusive.
+
+Future beta updates can be downloaded automatically in the background with a one-click restart (or disabled anytime in **Settings → About**).
 
 #### First-Launch Gatekeeper Notice (macOS)
 Because **Perfs** is an independent, free open-source project without a paid Apple Developer notarization certificate, macOS displays a `"Perfs" Not Opened` Gatekeeper prompt the first time you open it. All source code is publicly verifiable in this repository.
@@ -128,6 +134,13 @@ Because **Perfs** is an independent, free open-source project without a paid App
   xattr -cr /Applications/Perfs.app
   ```
 
+#### First-Launch SmartScreen Notice (Windows)
+Because **Perfs** is an open-source release without a commercial EV code-signing certificate, **Windows Defender SmartScreen** may show *"Windows protected your PC"* on first launch.
+
+1. Click **More info** on the SmartScreen prompt.
+2. Click **Run anyway** to install and launch **Perfs**.
+3. Windows 11 includes the required WebView2 Runtime out of the box; on Windows 10, the `.exe` NSIS installer automatically installs it if missing.
+
 ### Beta Feedback & Missing Gear
 During the Public Beta, feedback is especially welcome! Use **Settings → About → Report an Issue** inside the app (which keeps your local paths redacted) or open an issue directly on [GitHub Issues](https://github.com/fungland/film-perfs/issues) to report bugs, suggest workflow improvements, or request missing film cameras, lenses, and film stocks.
 
@@ -137,7 +150,7 @@ During the Public Beta, feedback is especially welcome! Use **Settings → About
 
 - **Frontend:** React 18, TypeScript, Tailwind CSS, `i18next`
 - **Backend & Native Integration:** Rust, Tauri v2, `little_exif`, `rayon`
-- **Platform:** macOS Universal (Apple Silicon & Intel)
+- **Platform:** macOS Universal (Apple Silicon & Intel) & Windows 10/11 (x64)
 
 ---
 

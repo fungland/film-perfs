@@ -4,12 +4,13 @@
 
 # Perfs
 
-**macOS 極簡菲林掃描 EXIF 批次工具。**
+**支援 macOS 及 Windows 嘅極簡菲林掃描 EXIF 批次工具。**
 
 [English](README.md) · **繁體中文（香港）** · [繁體中文（台灣）](README.zh-TW.md) · [日本語](README.ja.md)
 
 [![Latest Release](https://img.shields.io/github/v/release/fungland/film-perfs?include_prereleases&style=flat-square&label=Release&color=f59e0b)](https://github.com/fungland/film-perfs/releases)
 [![Platform: macOS Universal](https://img.shields.io/badge/macOS-Apple_Silicon_%26_Intel-18181b?style=flat-square)](https://github.com/fungland/film-perfs/releases)
+[![Platform: Windows 10/11 x64](https://img.shields.io/badge/Windows-10%2F11_64--bit-18181b?style=flat-square)](https://github.com/fungland/film-perfs/releases)
 [![Privacy: 100% Local](https://img.shields.io/badge/Privacy-100%25_Local_%C2%B7_Zero_Telemetry-10b981?style=flat-square)](#privacy)
 [![License: MIT](https://img.shields.io/badge/License-MIT-3f3f46?style=flat-square)](LICENSE)
 
@@ -17,7 +18,7 @@
 
 > [!NOTE]
 > **狀態：公開測試中（Public Beta `v1.0.0-beta.8`）**  
-> Perfs 現已進入**公開測試**階段！支援 Apple Silicon 與 Intel 嘅 macOS Universal `.dmg` 安裝檔可於 [**Perfs 官方下載頁**](https://fungland.github.io/film-perfs/zh-hk/) 或 [GitHub Releases](https://github.com/fungland/film-perfs/releases) 下載，並內建背景自動更新。  
+> Perfs 現已進入**公開測試**階段！支援 **macOS**（Universal `.dmg`，Apple Silicon 及 Intel）與 **Windows 10/11 64-bit**（`.exe` / `.msi`）安裝檔可於 [**Perfs 官方下載頁**](https://fungland.github.io/film-perfs/zh-hk/) 或 [GitHub Releases](https://github.com/fungland/film-perfs/releases) 下載，並內建背景自動更新。  
 > 如遇任何問題、建議功能或缺少某款菲林機身／鏡頭／菲林，歡迎隨時透過應用程式內嘅「**回報問題**」或 [GitHub Issues](https://github.com/fungland/film-perfs/issues) 回報！
 
 ---
@@ -107,13 +108,18 @@ Perfs 開箱即可 **100% 離線使用**。成個應用程式只有以下可選�
 ## 🚀 開始使用（公開測試版）
 
 ### 系統需求
-- **作業系統：** macOS（Universal 通用版本，支援 **Apple Silicon** 及 **Intel**）
+- **macOS：** Universal 通用版本（支援 **Apple Silicon** 及 **Intel**）
+- **Windows：** **Windows 10 / 11（64-bit）**（Windows 11 已內建 WebView2 Runtime；Windows 10 若缺少時 `.exe` 安裝程式會自動下載補齊）
 
 ### 安裝步驟
-1. 前往 [**Releases**](https://github.com/fungland/film-perfs/releases) 頁面下載最新嘅 `Perfs_x.x.x-beta.x_universal.dmg`（目前公開測試版本：`v1.0.0-beta.8`）。
-2. 打開 `.dmg` 並將 **Perfs** 拖入「**應用程式**」資料夾。
-3. 開啟 **Perfs**（首次啟動請參考下方 Gatekeeper 提示步驟）。
-4. 之後嘅公開測試更新可於應用程式內背景自動下載，一鍵重啟即可完成更新（亦可喺 **設定 → 關於** 關閉）。
+| 平台 | 最新公開測試版本（`v1.0.0-beta.8`） | 安裝方式 |
+| :--- | :--- | :--- |
+| **macOS**（Apple Silicon & Intel） | 於 [GitHub Releases](https://github.com/fungland/film-perfs/releases/latest) 下載 `Perfs_1.0.0-beta.8_universal.dmg` | 打開 `.dmg`，將 **Perfs** 拖入「**應用程式**」，再跟從下方 Gatekeeper 步驟 |
+| **Windows**（10 / 11 64-bit） | 於 [GitHub Releases](https://github.com/fungland/film-perfs/releases/latest) 下載 `Perfs_1.0.0-beta.8_x64-setup.exe` 或 `.msi` | 執行安裝程式（安裝後可直接將資料夾或相片拖曳至 `Perfs.exe` 開啟），初次啟動請參考下方 SmartScreen 說明 |
+
+> 提示：匯出完成後可自動喺 **Finder**（macOS）或 **檔案總管**（Windows）打開輸出資料夾；而 **Apple 相片（Photos）自動建立相簿匯入** 屬於 macOS 專屬功能。
+
+之後嘅公開測試更新可於應用程式內背景自動下載，一鍵重啟即可完成更新（亦可喺 **設定 → 關於** 關閉）。
 
 #### 首次開啟 Gatekeeper 提示說明（macOS）
 因為 **Perfs** 係獨立免費開源專案，暫時未購買 Apple Developer 付費公證憑證，所以第一次開啟時 macOS 會彈出 `未能打開「Perfs」` 嘅 Gatekeeper 安全提示。所有原始碼均公開於本 Repository 供查閱，請放心使用。
@@ -128,6 +134,13 @@ Perfs 開箱即可 **100% 離線使用**。成個應用程式只有以下可選�
   xattr -cr /Applications/Perfs.app
   ```
 
+#### 首次開啟 SmartScreen 提示說明（Windows）
+因為 **Perfs** 屬於開源免費發佈，暫未購買商業 EV 程式碼簽章憑證，初次執行時 **Windows Defender SmartScreen** 可能會顯示「*Windows 已保護您的電腦*」。
+
+1. 喺提示視窗撳一下「**更多資訊**」。
+2. 再撳「**仍要執行**」即可完成安裝並啟動 **Perfs**。
+3. Windows 11 系統已原生內建 WebView2 Runtime；如喺 Windows 10 首次安裝時缺少該元件，`.exe` 安裝程式會自動幫你裝妥。
+
 ### 公開測試意見回饋與補全器材
 非常歡迎喺公開測試期間提供意見！你可以透過應用程式內嘅 **設定 → 關於 → 回報問題**（已自動過濾本機路徑），或者直接喺 [GitHub Issues](https://github.com/fungland/film-perfs/issues) 回報錯誤、提出工作流程建議，或者申請補加你手頭上嘅菲林相機、鏡頭與菲林型號。
 
@@ -137,7 +150,7 @@ Perfs 開箱即可 **100% 離線使用**。成個應用程式只有以下可選�
 
 - **前端介面：** React 18、TypeScript、Tailwind CSS、`i18next`
 - **後端與原生整合：** Rust、Tauri v2、`little_exif`、`rayon`
-- **支援平台：** macOS Universal（Apple Silicon & Intel）
+- **支援平台：** macOS Universal（Apple Silicon & Intel）及 Windows 10/11（64-bit）
 
 ---
 

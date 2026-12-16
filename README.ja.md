@@ -4,12 +4,13 @@
 
 # Perfs
 
-**macOS 向けミニマルなフィルムスキャン一括 EXIF ツール。**
+**macOS & Windows 向けミニマルなフィルムスキャン一括 EXIF ツール。**
 
 [English](README.md) · [繁體中文（香港）](README.zh-HK.md) · [繁體中文（台灣）](README.zh-TW.md) · **日本語**
 
 [![Latest Release](https://img.shields.io/github/v/release/fungland/film-perfs?include_prereleases&style=flat-square&label=Release&color=f59e0b)](https://github.com/fungland/film-perfs/releases)
 [![Platform: macOS Universal](https://img.shields.io/badge/macOS-Apple_Silicon_%26_Intel-18181b?style=flat-square)](https://github.com/fungland/film-perfs/releases)
+[![Platform: Windows 10/11 x64](https://img.shields.io/badge/Windows-10%2F11_64--bit-18181b?style=flat-square)](https://github.com/fungland/film-perfs/releases)
 [![Privacy: 100% Local](https://img.shields.io/badge/Privacy-100%25_Local_%C2%B7_Zero_Telemetry-10b981?style=flat-square)](#privacy)
 [![License: MIT](https://img.shields.io/badge/License-MIT-3f3f46?style=flat-square)](LICENSE)
 
@@ -17,7 +18,7 @@
 
 > [!NOTE]
 > **ステータス：パブリックベータ公開中（`v1.0.0-beta.8`）**  
-> Perfs は現在 **パブリックベータ** として公開中です。Apple Silicon & Intel 対応の macOS Universal `.dmg` インストーラーは [**Perfs ダウンロードページ**](https://fungland.github.io/film-perfs/ja/) または [GitHub Releases](https://github.com/fungland/film-perfs/releases) からダウンロードでき、アプリ内でのバックグラウンド自動アップデートにも対応しています。  
+> Perfs は現在 **パブリックベータ** として公開中です。**macOS**（Universal `.dmg`、Apple Silicon & Intel 対応）および **Windows 10/11 64-bit**（`.exe` / `.msi`）インストーラーは [**Perfs ダウンロードページ**](https://fungland.github.io/film-perfs/ja/) または [GitHub Releases](https://github.com/fungland/film-perfs/releases) からダウンロードでき、アプリ内でのバックグラウンド自動アップデートにも対応しています。  
 > バグの報告や未登録のフィルムカメラ・レンズ・フィルム銘柄のリクエストは、アプリ内の「**問題を報告**」または [GitHub Issues](https://github.com/fungland/film-perfs/issues) よりお寄せください。
 
 ---
@@ -107,13 +108,18 @@ Perfs は初期状態から **100% オフライン** で動作します。アプ
 ## 🚀 はじめかた（パブリックベータ）
 
 ### 動作環境
-- **OS：** macOS（**Apple Silicon** & **Intel** 対応 Universal バイナリ）
+- **macOS：** **Apple Silicon** & **Intel** 対応 Universal バイナリ
+- **Windows：** **Windows 10 / 11（64-bit）**（WebView2 Runtime は Windows 11 に標準搭載されており、Windows 10 で未導入の場合は `.exe` インストーラーが自動でセットアップします）
 
 ### インストール手順
-1. [**Releases**](https://github.com/fungland/film-perfs/releases) ページから最新の `Perfs_x.x.x-beta.x_universal.dmg`（現在のパブリックベータ：`v1.0.0-beta.8`）をダウンロードします。
-2. `.dmg` を開き、**Perfs** を「**アプリケーション**」フォルダへドラッグします。
-3. **Perfs** を起動します（初回起動時はすぐ下の Gatekeeper 案内をご確認ください）。
-4. 以降のベータアップデートはアプリ内のバックグラウンド自動更新からワンクリックで再起動・適用できます（**設定 → 情報** から無効化も可能）。
+| OS | 最新パブリックベータ（`v1.0.0-beta.8`） | 導入手順 |
+| :--- | :--- | :--- |
+| **macOS**（Apple Silicon & Intel） | [GitHub Releases](https://github.com/fungland/film-perfs/releases/latest) から `Perfs_1.0.0-beta.8_universal.dmg` を入手 | `.dmg` を開き **Perfs** を「**アプリケーション**」へドラッグ後、下記の Gatekeeper 手順を実行 |
+| **Windows**（10 / 11 64-bit） | [GitHub Releases](https://github.com/fungland/film-perfs/releases/latest) から `Perfs_1.0.0-beta.8_x64-setup.exe` または `.msi` を入手 | インストーラーを実行後、必要に応じて下記の SmartScreen 手順を実行（フォルダや写真を `Perfs.exe` へドラッグして直接起動も可能） |
+
+> 注記：書き出し完了後は **Finder**（macOS）または **エクスプローラー**（Windows）で出力先フォルダを開けます。**Apple 写真（Photos）アルバム自動作成** は macOS 限定機能です。
+
+以降のベータアップデートはアプリ内のバックグラウンド自動更新からワンクリックで再起動・適用できます（**設定 → 情報** から無効化も可能）。
 
 #### 初回起動時の Gatekeeper 警告について（macOS）
 **Perfs** は有料の Apple Developer 公証証明書を取得していない独立系オープンソースアプリであるため、初回起動時に macOS が `“Perfs”を開けません` という Gatekeeper 警告を表示します。ソースコードは本リポジトリですべて公開されています。
@@ -128,6 +134,13 @@ Perfs は初期状態から **100% オフライン** で動作します。アプ
   xattr -cr /Applications/Perfs.app
   ```
 
+#### 初回起動時の SmartScreen 警告について（Windows）
+**Perfs** は商用の EV コード署名証明書を持たないオープンソース版であるため、初回起動時に **Windows Defender SmartScreen** が「*Windows によって PC が保護されました*」と表示する場合があります。
+
+1. 警告画面の「**詳細情報**」をクリックします。
+2. 表示された「**実行**」をクリックするとインストールおよび起動が完了します。
+3. Windows 11 には WebView2 Runtime が標準搭載されています。Windows 10 で未導入の場合も、`.exe`（NSIS）インストーラーが自動で導入を行います。
+
 ### ベータ版フィードバック・未登録機材の追加リクエスト
 パブリックベータ期間中のフィードバックをぜひお寄せください！バグ報告、機能のご提案、未収録のフィルムカメラ・レンズ・フィルム銘柄の追加リクエストは、アプリ内の **設定 → 情報 → 問題を報告**（ローカルパス自動除外済み）または [GitHub Issues](https://github.com/fungland/film-perfs/issues) からお気軽に送信できます。
 
@@ -137,7 +150,7 @@ Perfs は初期状態から **100% オフライン** で動作します。アプ
 
 - **フロントエンド：** React 18、TypeScript、Tailwind CSS、`i18next`
 - **バックエンド＆ネイティブ統合：** Rust、Tauri v2、`little_exif`、`rayon`
-- **対応プラットフォーム：** macOS Universal（Apple Silicon & Intel）
+- **対応プラットフォーム：** macOS Universal（Apple Silicon & Intel）& Windows 10/11（64-bit）
 
 ---
 

@@ -196,6 +196,11 @@ select {
   color: var(--text-primary);
 }
 
+:is(:lang(zh-HK), :lang(zh-TW), :lang(ja)) .hero-title {
+  max-width: 14em;
+  text-wrap: balance;
+}
+
 .hero-subtitle {
   margin: 20px auto 0;
   max-width: 54ch;

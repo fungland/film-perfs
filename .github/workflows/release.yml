@@ -67,17 +67,15 @@ jobs:
           - platform: macos-latest
             label: macOS Universal
             rust_targets: aarch64-apple-darwin,x86_64-apple-darwin
-            args: --target universal-apple-darwin
+            args: --target universal-apple-darwin --bundles app,dmg
             artifact_name: perfs-macos-test
             artifact_paths: src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
           - platform: windows-latest
             label: Windows x64
             rust_targets: x86_64-pc-windows-msvc
-            args: --target x86_64-pc-windows-msvc
+            args: --target x86_64-pc-windows-msvc --bundles nsis
             artifact_name: perfs-windows-test
-            artifact_paths: |
-              src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe
-              src-tauri/target/x86_64-pc-windows-msvc/release/bundle/msi/*.msi
+            artifact_paths: src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe
     runs-on: ${{ matrix.platform }}
     steps:
       - name: Checkout repository

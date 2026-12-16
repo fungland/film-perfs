@@ -14,11 +14,13 @@ import {
   type FilmRoll,
   isRollConfigured,
 } from "../types/exif";
+import { getSettingsShortcutLabel, isMacPlatform } from "../utils/platform";
 
 interface TopToolbarProps {
   rolls: FilmRoll[];
   activeRollId: string | null;
   isBusy: boolean;
+  isMacOS?: boolean;
   updateState: AppUpdateState;
   onRestartToUpdate: () => void;
   onOpenSettings: () => void;
@@ -32,6 +34,7 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
   rolls,
   activeRollId,
   isBusy,
+  isMacOS = isMacPlatform(),
   updateState,
   onRestartToUpdate,
   onOpenSettings,
@@ -65,10 +68,16 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
     };
   }, [isAddMenuOpen]);
 
+  const settingsTooltip = t("header.settingsTooltip", {
+    shortcut: getSettingsShortcutLabel(),
+  });
+
   return (
     <header
       data-tauri-drag-region
-      className="shrink-0 min-h-[2.6rem] py-1.5 border-b border-[#8B7355]/20 dark:border-[#2C2621] bg-[#FAF7F2]/90 dark:bg-[#161310]/90 backdrop-blur-md pl-[78px] pr-3.5 flex items-center justify-between gap-3"
+      className={`shrink-0 min-h-[2.6rem] py-1.5 border-b border-[#8B7355]/20 dark:border-[#2C2621] bg-[#FAF7F2]/90 dark:bg-[#161310]/90 backdrop-blur-md ${
+        isMacOS ? "pl-[78px]" : "pl-3.5"
+      } pr-3.5 flex items-center justify-between gap-3`}
     >
       {/* Left: Roll Tabs + Floating Add Roll Menu */}
       <div
@@ -235,8 +244,8 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
           type="button"
           data-testid="open-settings-btn"
           onClick={onOpenSettings}
-          title={t("header.settingsTooltip")}
-          aria-label={t("header.settingsTooltip")}
+          title={settingsTooltip}
+          aria-label={settingsTooltip}
           className="w-7 h-7 rounded-lg inline-flex items-center justify-center bg-[#EFE8DC]/55 dark:bg-[#1D1915] hover:bg-[#E8DFCF] dark:hover:bg-[#25201B] text-[#5C4936] dark:text-[#A89C8E] hover:text-[#8C5A1E] dark:hover:text-amber-400 transition-colors"
         >
           <Settings className="w-3.5 h-3.5" />

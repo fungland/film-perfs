@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { RollExportSummary } from "../types/exif";
+import { getFileManagerKey } from "../utils/platform";
 
 interface CompletionModalProps {
   summary: RollExportSummary | null;
@@ -28,6 +29,8 @@ export const CompletionModal: React.FC<CompletionModalProps> = ({
   const [finderClicked, setFinderClicked] = useState(false);
 
   if (!summary) return null;
+
+  const fileManager = t(`platform.fileManager.${getFileManagerKey()}`);
 
   const handleFinder = async () => {
     await onShowInFinder(summary.outputDir);
@@ -183,7 +186,7 @@ export const CompletionModal: React.FC<CompletionModalProps> = ({
 
           {finderClicked && (
             <p className="text-[0.6875rem] text-emerald-600 dark:text-emerald-400 font-medium">
-              {t("completionModal.openedInFinder")}
+              {t("completionModal.openedInFinder", { fileManager })}
             </p>
           )}
         </div>
@@ -197,7 +200,7 @@ export const CompletionModal: React.FC<CompletionModalProps> = ({
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-[#25201B] hover:bg-[#EFE8DC]/75 dark:hover:bg-[#2E2822] text-[#2C2218] dark:text-[#F4EFE6] shadow-[0_1px_2px_rgba(44,34,24,0.06)] ring-1 ring-[#8B7355]/15 dark:ring-white/[0.08] transition-colors"
           >
             <FolderOpen className="w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-400" />
-            {t("completionModal.showInFinder")}
+            {t("completionModal.showInFinder", { fileManager })}
           </button>
 
           <button

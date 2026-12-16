@@ -1,4 +1,11 @@
 {
+  "platform": {
+    "fileManager": {
+      "macos": "Finder",
+      "windows": "File Explorer",
+      "other": "File Manager"
+    }
+  },
   "header": {
     "addRollTooltip": "Add Film Roll Folder(s)",
     "addRollFolderOption": "Add Roll Folder(s)…",
@@ -13,7 +20,7 @@
     "themeLight": "Light",
     "themeDark": "Dark",
     "themeSystem": "System",
-    "settingsTooltip": "Settings (⌘,)",
+    "settingsTooltip": "Settings ({{shortcut}})",
     "restartToUpdate": "Restart to Update (v{{version}})",
     "restartToUpdateTooltip": "Update v{{version}} is installed and ready — click to restart Perfs"
   },
@@ -44,7 +51,7 @@
     "scanDate": "Scanned",
     "gpsPresent": "GPS tag in scan",
     "gpsClean": "No GPS",
-    "multiSelectTip": "Tip: Hold Shift + Click to select a range, or Cmd + Click to select multiple photos.",
+    "multiSelectTip": "Tip: Hold Shift + Click to select a range, or {{modKey}} + Click to select multiple photos.",
     "dismissMultiSelectTip": "Dismiss tip",
     "duplicateTimestampTooltip": "Duplicate timestamp: {{time}}",
     "customTimestampTooltip": "Custom timestamp: {{time}}"
@@ -138,8 +145,8 @@
     "createdSubfolders": "Roll Folders ({{count}})",
     "failedFrames_one": "{{count}} photo failed",
     "failedFrames_other": "{{count}} photos failed",
-    "openedInFinder": "Opened in Finder.",
-    "showInFinder": "Show in Finder",
+    "openedInFinder": "Opened in {{fileManager}}.",
+    "showInFinder": "Show in {{fileManager}}",
     "applePhotosImported_one": "Imported {{photos}} photos into Apple Photos ({{count}} album)",
     "applePhotosImported_other": "Imported {{photos}} photos into Apple Photos ({{count}} albums)",
     "doneAndReset": "Done & Next Batch",
@@ -150,7 +157,7 @@
     "savedCustomGear": "Saved “{{model}}” to catalog",
     "invalidJsonImport": "Could not parse custom gear JSON file.",
     "sampleJsonSaved": "Saved sample JSON to {{path}}",
-    "databaseFolderOpened": "Opened database folder in Finder",
+    "databaseFolderOpened": "Opened database folder in {{fileManager}}",
     "reportAction": "Report",
     "dismiss": "Dismiss"
   },
@@ -166,7 +173,7 @@
     "general": {
       "appearanceTitle": "Appearance",
       "themeLabel": "Theme",
-      "themeDesc": "Switch between light, darkroom, or macOS system theme.",
+      "themeDesc": "Switch between light, darkroom, or system theme.",
       "languageLabel": "Language",
       "languageDesc": "Interface language (written EXIF tags always stay standard ASCII).",
       "helpAndGuideTitle": "Help & Guide",
@@ -179,7 +186,7 @@
       "resetTipsDone": "Reset!",
       "resetTipsToast": "Onboarding, What's New, and contact sheet tips reset",
       "behaviorTitle": "Behavior",
-      "revealAfterExportLabel": "Reveal exported folder in Finder after export",
+      "revealAfterExportLabel": "Reveal exported folder in {{fileManager}} after export",
       "revealAfterExportDesc": "Automatically open the output directory when batch export finishes.",
       "gdriveImportDirLabel": "Cloud Import Folder",
       "gdriveImportDirDesc": "Local folder where shared cloud film roll downloads are saved.",
@@ -329,17 +336,19 @@
     "step1Desc": "Bring in lab scans the way you work—each folder becomes its own film roll tab.",
     "step1Bullet1": "Drag & drop local roll folders, .zip archives, or loose scan photos",
     "step1Bullet2": "Import folders or .zip archives via Finder Open With or Dock drop",
+    "step1Bullet2Windows": "Import folders or .zip archives via Open With or dragging onto Perfs.exe",
     "step1Bullet3": "Paste a public Google Drive, Dropbox, Nextcloud, or .zip lab link",
     "step2Title": "Tag & Sequence Frames",
     "step2Desc": "Batch-fill analog camera, lens, and film stock metadata across the contact sheet.",
     "step2Bullet1": "Offline catalog of 140+ film cameras, manual lenses & film stocks",
-    "step2Bullet2": "Multi-select frames (Shift / Cmd + Click) for mid-roll lens overrides",
+    "step2Bullet2": "Multi-select frames (Shift / {{modKey}} + Click) for mid-roll lens overrides",
     "step2Bullet3": "Auto-increment frame timestamps sequentially with duplicate guard",
     "step3Title": "Non-Destructive Export",
     "step3Desc": "Keep original lab scans untouched while exporting standard ASCII EXIF copies.",
     "step3Bullet1": "Originals stay intact—updated copies write to your export folder",
     "step3Bullet2": "Flexible scanner EXIF handling & automatic GPS tag stripping",
-    "step3Bullet3": "Optionally create an Apple Photos album automatically on macOS"
+    "step3Bullet3": "Optionally create an Apple Photos album automatically on macOS",
+    "step3Bullet3NonMac": "Automatically open the exported folder in {{fileManager}} when finished"
   },
   "whatsNewModal": {
     "badge": "What's New",

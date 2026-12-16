@@ -3,7 +3,7 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { open, save } from "@tauri-apps/plugin-dialog";
-import { platform } from "@tauri-apps/plugin-os";
+import { getAppPlatform, isMacPlatform } from "../utils/platform";
 import {
   type AddCustomGearInput,
   type AppMetadata,
@@ -109,14 +109,7 @@ function overlayBrowserCustomGear(base: GearCatalog): GearCatalog {
 export const runningInTauri = (): boolean => isTauri();
 
 export function isMacOSPlatform(): boolean {
-  try {
-    if (isTauri()) {
-      return platform() === "macos";
-    }
-    return /Mac/i.test(navigator.platform || navigator.userAgent);
-  } catch {
-    return false;
-  }
+  return isMacPlatform();
 }
 
 function svgFilmFrameThumb(
@@ -586,15 +579,13 @@ export async function getDiagnosticInfoCommand(
     const bundled = getBundledDefaultCatalog();
     const custom = readBrowserCustomGear();
     const merged = await loadGearCatalogCommand();
-    const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
-    const isMac = /Mac/i.test(ua);
     const sanitized = recentError ? sanitizeDiagnosticText(recentError) : "";
     return {
       appVersion:
         typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "1.0.0",
       buildNumber:
         typeof __APP_BUILD_NUMBER__ !== "undefined" ? __APP_BUILD_NUMBER__ : "1",
-      osPlatform: isMac ? "macos" : "web",
+      osPlatform: getAppPlatform(),
       osVersion: "browser",
       cpuArch: "unknown",
       catalogStats: {
@@ -727,7 +718,7 @@ export async function exportRollsCommand(
     let completed = 0;
     const rollSubfolders: string[] = [];
     const exportedRolls: ExportedRollFiles[] = [];
-    const baseClean = baseOutputDir.replace(/\/$/, "");
+    const baseClean = baseOutputDir.replace(/[\\/]+$/, "");
 
     for (const r of rolls) {
       const rollOutDir = createSubfolders
@@ -740,7 +731,7 @@ export async function exportRollsCommand(
       for (const fp of r.framePaths) {
         await new Promise((res) => setTimeout(res, 35));
         completed++;
-        const fileName = fp.split("/").pop() ?? fp;
+        const fileName = fp.split(/[\\/]/).pop() ?? fp;
         exportedPaths.push(`${rollOutDir}/${fileName}`);
         onBrowserProgress?.({
           phase: "exporting",

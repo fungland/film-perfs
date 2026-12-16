@@ -1,4 +1,11 @@
 {
+  "platform": {
+    "fileManager": {
+      "macos": "Finder",
+      "windows": "檔案總管",
+      "other": "檔案管理員"
+    }
+  },
   "header": {
     "addRollTooltip": "新增菲林資料夾",
     "addRollFolderOption": "新增菲林資料夾…",
@@ -13,7 +20,7 @@
     "themeLight": "淺色",
     "themeDark": "深色黑房",
     "themeSystem": "系統設定",
-    "settingsTooltip": "設定（⌘,）",
+    "settingsTooltip": "設定（{{shortcut}}）",
     "restartToUpdate": "重啟以更新（v{{version}}）",
     "restartToUpdateTooltip": "新版本 v{{version}} 已喺背景準備就緒，撳一下立即重啟更新"
   },
@@ -44,7 +51,7 @@
     "scanDate": "掃描時間",
     "gpsPresent": "含有 GPS 座標",
     "gpsClean": "無 GPS",
-    "multiSelectTip": "提示：按住 Shift 點擊可連續選取多張相片，或按住 Cmd 點擊逐張加選。",
+    "multiSelectTip": "提示：按住 Shift 點擊可連續選取多張相片，或按住 {{modKey}} 點擊逐張加選。",
     "dismissMultiSelectTip": "關閉提示",
     "duplicateTimestampTooltip": "重複時間戳記：{{time}}",
     "customTimestampTooltip": "自訂時間戳記：{{time}}"
@@ -138,8 +145,8 @@
     "createdSubfolders": "菲林筒子資料夾（{{count}}）",
     "failedFrames_one": "{{count}} 張相片失敗",
     "failedFrames_other": "{{count}} 張相片失敗",
-    "openedInFinder": "已喺 Finder 顯示。",
-    "showInFinder": "喺 Finder 顯示",
+    "openedInFinder": "已喺{{fileManager}}顯示。",
+    "showInFinder": "喺{{fileManager}}顯示",
     "applePhotosImported_one": "已匯入 Apple Photos 相簿（{{count}} 個相簿 · {{photos}} 張相片）",
     "applePhotosImported_other": "已匯入 Apple Photos 相簿（{{count}} 個相簿 · {{photos}} 張相片）",
     "doneAndReset": "完成並開始下一批",
@@ -150,7 +157,7 @@
     "savedCustomGear": "已將「{{model}}」儲存至器材庫",
     "invalidJsonImport": "無法讀取自訂器材 JSON 檔案。",
     "sampleJsonSaved": "已儲存範例 JSON 至 {{path}}",
-    "databaseFolderOpened": "已喺 Finder 開啟資料庫資料夾",
+    "databaseFolderOpened": "已喺{{fileManager}}開啟資料庫資料夾",
     "reportAction": "回報",
     "dismiss": "關閉"
   },
@@ -166,7 +173,7 @@
     "general": {
       "appearanceTitle": "外觀與語言",
       "themeLabel": "外觀主題",
-      "themeDesc": "切換淺色、深色黑房或跟隨 macOS 系統外觀。",
+      "themeDesc": "切換淺色、深色黑房或跟隨系統外觀。",
       "languageLabel": "介面語言",
       "languageDesc": "切換應用程式顯示語言（寫入相片嘅 EXIF 標籤保持標準英文格式）。",
       "helpAndGuideTitle": "說明與導覽",
@@ -179,7 +186,7 @@
       "resetTipsDone": "已重設！",
       "resetTipsToast": "已重設新手導覽、更新摘要及操作提示",
       "behaviorTitle": "匯出行為",
-      "revealAfterExportLabel": "匯出完成後自動喺 Finder 顯示輸出資料夾",
+      "revealAfterExportLabel": "匯出完成後自動喺{{fileManager}}顯示輸出資料夾",
       "revealAfterExportDesc": "批次匯出菲林掃描相片完成時自動打開輸出目錄。",
       "gdriveImportDirLabel": "雲端匯入儲存位置",
       "gdriveImportDirDesc": "儲存從公開雲端連結下載並解壓嘅菲林筒資料夾及掃描相片。",
@@ -329,17 +336,19 @@
     "step1Desc": "按你習慣嘅方式匯入沖曬掃描相片——每個資料夾會自動變成獨立菲林筒分頁。",
     "step1Bullet1": "直接拖放本機菲林資料夾、.zip 壓縮檔或散裝相片",
     "step1Bullet2": "經由 Finder「打開方式」或拖曳資料夾／.zip 至 Dock 圖示即時匯入",
+    "step1Bullet2Windows": "經由右鍵「開啟檔案」或將資料夾／.zip 拖曳至 Perfs.exe 即時匯入",
     "step1Bullet3": "貼上沖印店 Google Drive、Dropbox、Nextcloud 或 .zip 公開連結（免登入）",
     "step2Title": "填寫器材與過片順序",
     "step2Desc": "喺黑房索引紙批次套用菲林機身、鏡頭、菲林型號與拍攝時間。",
     "step2Bullet1": "內建 140+ 款菲林相機（含即棄相機）、手動鏡頭與菲林資料庫",
-    "step2Bullet2": "多選相片（Shift / Cmd + 點擊）即可單獨設定中段換鏡覆寫",
+    "step2Bullet2": "多選相片（Shift / {{modKey}} + 點擊）即可單獨設定中段換鏡覆寫",
     "step2Bullet3": "按自然檔名順序自動遞增過片時間，並自動偵測重複時間",
     "step3Title": "非破壞性匯出",
     "step3Desc": "原始沖曬掃描檔絲毫無損，所有標準 ASCII EXIF 會寫入新匯出副本。",
     "step3Bullet1": "原檔保持不變——更新 EXIF 嘅相片將輸出至你揀選嘅資料夾",
     "step3Bullet2": "自由選擇保留或取代掃描器標籤，並預設清除 GPS 座標",
-    "step3Bullet3": "macOS 可選喺匯出後自動建立 Apple Photos 相簿並匯入"
+    "step3Bullet3": "macOS 可選喺匯出後自動建立 Apple Photos 相簿並匯入",
+    "step3Bullet3NonMac": "匯出完成後可自動喺{{fileManager}}打開輸出資料夾"
   },
   "whatsNewModal": {
     "badge": "更新摘要",

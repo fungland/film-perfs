@@ -1,4 +1,11 @@
 {
+  "platform": {
+    "fileManager": {
+      "macos": "Finder",
+      "windows": "エクスプローラー",
+      "other": "ファイルマネージャー"
+    }
+  },
   "header": {
     "addRollTooltip": "ロールフォルダを追加",
     "addRollFolderOption": "ロールフォルダを追加…",
@@ -13,7 +20,7 @@
     "themeLight": "ライト",
     "themeDark": "ダーク暗室",
     "themeSystem": "システム",
-    "settingsTooltip": "設定（⌘,）",
+    "settingsTooltip": "設定（{{shortcut}}）",
     "restartToUpdate": "再起動して更新（v{{version}}）",
     "restartToUpdateTooltip": "新バージョン v{{version}} の準備が完了しました。クリックして再起動"
   },
@@ -44,7 +51,7 @@
     "scanDate": "日時",
     "gpsPresent": "GPSあり",
     "gpsClean": "GPSなし",
-    "multiSelectTip": "ヒント：Shift + クリックで範囲選択、Cmd + クリックで複数枚を選択できます。",
+    "multiSelectTip": "ヒント：Shift + クリックで範囲選択、{{modKey}} + クリックで複数枚を選択できます。",
     "dismissMultiSelectTip": "ヒントを閉じる",
     "duplicateTimestampTooltip": "重複したタイムスタンプ: {{time}}",
     "customTimestampTooltip": "カスタム日時: {{time}}"
@@ -138,8 +145,8 @@
     "createdSubfolders": "ロール別フォルダ（{{count}}）",
     "failedFrames_one": "{{count}} 枚の書き出し失敗",
     "failedFrames_other": "{{count}} 枚の書き出し失敗",
-    "openedInFinder": "Finder で表示しました。",
-    "showInFinder": "Finderで表示",
+    "openedInFinder": "{{fileManager}} で表示しました。",
+    "showInFinder": "{{fileManager}}で表示",
     "applePhotosImported_one": "Apple 写真へ読み込み完了（{{count}} アルバム · {{photos}} 枚）",
     "applePhotosImported_other": "Apple 写真へ読み込み完了（{{count}} アルバム · {{photos}} 枚）",
     "doneAndReset": "完了して次へ",
@@ -150,7 +157,7 @@
     "savedCustomGear": "「{{model}}」をカタログに保存しました",
     "invalidJsonImport": "カスタム機材JSONを読み込めませんでした。",
     "sampleJsonSaved": "サンプルJSONを保存しました: {{path}}",
-    "databaseFolderOpened": "データベースフォルダをFinderで開きました",
+    "databaseFolderOpened": "データベースフォルダを{{fileManager}}で開きました",
     "reportAction": "報告",
     "dismiss": "閉じる"
   },
@@ -166,7 +173,7 @@
     "general": {
       "appearanceTitle": "外観と言語",
       "themeLabel": "テーマ",
-      "themeDesc": "ライト、ダーク暗室、またはmacOSのシステム設定に合わせます。",
+      "themeDesc": "ライト、ダーク暗室、またはシステム設定に合わせます。",
       "languageLabel": "表示言語",
       "languageDesc": "UI表示言語を切り替えます（書き出されるEXIFタグは標準ASCII英語を維持）。",
       "helpAndGuideTitle": "ヘルプ＆ガイド",
@@ -179,7 +186,7 @@
       "resetTipsDone": "リセット済み",
       "resetTipsToast": "ガイド、新機能通知、およびヒントをリセットしました",
       "behaviorTitle": "動作",
-      "revealAfterExportLabel": "書き出し完了後にFinderで出力先を表示",
+      "revealAfterExportLabel": "書き出し完了後に{{fileManager}}で出力先を表示",
       "revealAfterExportDesc": "一括書き出しが完了した際、自動的に出力先フォルダを開きます。",
       "gdriveImportDirLabel": "クラウド読み込み保存先",
       "gdriveImportDirDesc": "公開リンクからダウンロード・展開したフィルムロールの保存先です。",
@@ -329,17 +336,19 @@
     "step1Desc": "ラボスキャンのフォルダをそのまま読み込み—フォルダごとにロールタブへ自動分類されます。",
     "step1Bullet1": "ロールフォルダ、.zip アーカイブ、単体スキャン画像をドラッグ＆ドロップ",
     "step1Bullet2": "Finder「このアプリケーションで開く」や Dock へのドロップ（.zip 含む）に対応",
+    "step1Bullet2Windows": "「プログラムから開く」や Perfs.exe へのドラッグ＆ドロップ（.zip 含む）に対応",
     "step1Bullet3": "現像所の Google Drive / Dropbox / Nextcloud / .zip 公開リンクを貼り付け",
     "step2Title": "機材タグ付け＆コマ順連番",
     "step2Desc": "コンタクトシート上でフィルムカメラ・レンズ・銘柄・撮影日時を一括設定します。",
     "step2Bullet1": "140 機種以上のフィルムカメラ・マニュアルレンズ・銘柄カタログを内蔵",
-    "step2Bullet2": "複数コマ選択（Shift / Cmd + クリック）でロール途中のレンズ交換に対応",
+    "step2Bullet2": "複数コマ選択（Shift / {{modKey}} + クリック）でロール途中のレンズ交換に対応",
     "step2Bullet3": "ファイル名自然順で撮影時刻を自動連番し、重複日時も自動検出",
     "step3Title": "非破壊書き出し＆アルバム作成",
     "step3Desc": "元データを一切変更せず、標準 ASCII EXIF を書き込んだコピーを出力します。",
     "step3Bullet1": "オリジナル画像はそのまま保持—指定した出力先フォルダへ書き出し",
     "step3Bullet2": "スキャナー EXIF の保持／置き換え選択＆標準での GPS タグ削除",
-    "step3Bullet3": "macOS では書き出し後に Apple 写真のアルバムを自動作成して読み込み可能"
+    "step3Bullet3": "macOS では書き出し後に Apple 写真のアルバムを自動作成して読み込み可能",
+    "step3Bullet3NonMac": "書き出し完了後に {{fileManager}} で出力先フォルダを自動で表示"
   },
   "whatsNewModal": {
     "badge": "新機能",

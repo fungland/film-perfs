@@ -59,6 +59,10 @@ import {
   takeOpenedPathsCommand,
 } from "./services/tauriBridge";
 import {
+  getFileManagerKey,
+  isPrimaryModifierPressed,
+} from "./utils/platform";
+import {
   checkAndDownloadAppUpdate,
   INITIAL_APP_UPDATE_STATE,
   relaunchInstalledUpdate,
@@ -197,10 +201,10 @@ export const App: React.FC = () => {
     []
   );
 
-  // Global macOS Settings shortcut: Cmd + , (or Ctrl + ,)
+  // Global Settings shortcut: Cmd + , on macOS or Ctrl + , on Windows/Linux
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === ",") {
+      if (isPrimaryModifierPressed(e) && e.key === ",") {
         e.preventDefault();
         setSettingsInitialTab("general");
         setIsSettingsOpen((open) => !open);
@@ -661,7 +665,7 @@ export const App: React.FC = () => {
       objectUrlsRef.current.push(url);
       const rel = (file as File & { webkitRelativePath?: string })
         .webkitRelativePath;
-      const parts = rel ? rel.split("/").filter(Boolean) : [];
+      const parts = rel ? rel.split(/[\\/]/).filter(Boolean) : [];
       const parentFolder =
         parts.length >= 2 ? parts[parts.length - 2] : null;
 
@@ -959,7 +963,10 @@ export const App: React.FC = () => {
   const handleOpenDatabaseFolder = useCallback(async () => {
     try {
       await openDatabaseFolderCommand();
-      showTimedToast(t("notifications.databaseFolderOpened"));
+      const fileManager = t(`platform.fileManager.${getFileManagerKey()}`);
+      showTimedToast(
+        t("notifications.databaseFolderOpened", { fileManager })
+      );
     } catch (err) {
       setErrorMessage(String(err));
     }
@@ -1230,7 +1237,7 @@ export const App: React.FC = () => {
           activeEl.tagName === "SELECT" ||
           activeEl.isContentEditable);
 
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "a") {
+      if (isPrimaryModifierPressed(e) && e.key.toLowerCase() === "a") {
         if (isTextInput) return;
         e.preventDefault();
         const targetRollId = activeRoll.id;
@@ -1457,6 +1464,7 @@ export const App: React.FC = () => {
         rolls={rolls}
         activeRollId={activeRoll?.id ?? null}
         isBusy={isBusy}
+        isMacOS={isMacOS}
         updateState={updateState}
         onRestartToUpdate={() => void handleRestartToUpdate()}
         onOpenSettings={() => {

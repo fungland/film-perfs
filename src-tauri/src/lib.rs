@@ -23,8 +23,15 @@ pub fn run() {
         .plugin(tauri_plugin_os::init())
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
-        .setup(|_app| {
+        .setup(|app| {
             cloud_import::TempZipCacheState::cleanup_stale_startup_cache();
+
+            let startup_paths =
+                commands::collect_startup_paths_from_args(std::env::args().skip(1));
+            if !startup_paths.is_empty() {
+                app.state::<commands::OpenedPathsState>()
+                    .push_paths(&startup_paths);
+            }
 
             #[cfg(all(target_os = "macos", debug_assertions))]
             {

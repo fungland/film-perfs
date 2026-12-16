@@ -1,6 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, Sparkles } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import {
+  getFileManagerKey,
+  getPrimaryModLabel,
+  isMacPlatform,
+} from "../utils/platform";
 import { OnboardingArtwork } from "./OnboardingArtwork";
 import { PerfsLogo } from "./PerfsLogo";
 
@@ -17,6 +22,9 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
 }) => {
   const { t } = useTranslation();
   const [stepIndex, setStepIndex] = useState(0);
+  const isMacOS = isMacPlatform();
+  const modKey = getPrimaryModLabel();
+  const fileManager = t(`platform.fileManager.${getFileManagerKey()}`);
 
   const steps = [
     {
@@ -24,7 +32,9 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
       description: t("onboarding.step1Desc"),
       bullets: [
         t("onboarding.step1Bullet1"),
-        t("onboarding.step1Bullet2"),
+        isMacOS
+          ? t("onboarding.step1Bullet2")
+          : t("onboarding.step1Bullet2Windows"),
         t("onboarding.step1Bullet3"),
       ],
     },
@@ -33,7 +43,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
       description: t("onboarding.step2Desc"),
       bullets: [
         t("onboarding.step2Bullet1"),
-        t("onboarding.step2Bullet2"),
+        t("onboarding.step2Bullet2", { modKey }),
         t("onboarding.step2Bullet3"),
       ],
     },
@@ -43,7 +53,9 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
       bullets: [
         t("onboarding.step3Bullet1"),
         t("onboarding.step3Bullet2"),
-        t("onboarding.step3Bullet3"),
+        isMacOS
+          ? t("onboarding.step3Bullet3")
+          : t("onboarding.step3Bullet3NonMac", { fileManager }),
       ],
     },
   ];

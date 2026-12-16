@@ -423,29 +423,47 @@ pub async fn export_rolls(
 pub fn reveal_in_finder(path: String) -> Result<(), String> {
     let target = PathBuf::from(&path);
     if !target.exists() {
-        return Err(format!("Directory does not exist: {path}"));
+        return Err(format!("Path does not exist: {path}"));
     }
 
     #[cfg(target_os = "macos")]
     {
-        Command::new("open")
-            .arg(&target)
-            .spawn()
+        let mut cmd = Command::new("open");
+        if target.is_file() {
+            cmd.arg("-R").arg(&target);
+        } else {
+            cmd.arg(&target);
+        }
+        cmd.spawn()
             .map_err(|e| format!("Failed to open Finder: {e}"))?;
     }
 
     #[cfg(target_os = "windows")]
     {
-        Command::new("explorer")
-            .arg(&target)
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x08000000;
+
+        let mut cmd = Command::new("explorer");
+        if target.is_file() {
+            let safe_path = target.to_string_lossy().replace('"', "");
+            cmd.raw_arg(format!("/select,\"{safe_path}\""));
+        } else {
+            cmd.arg(&target);
+        }
+        cmd.creation_flags(CREATE_NO_WINDOW)
             .spawn()
-            .map_err(|e| format!("Failed to open Explorer: {e}"))?;
+            .map_err(|e| format!("Failed to open File Explorer: {e}"))?;
     }
 
     #[cfg(all(unix, not(target_os = "macos")))]
     {
+        let open_target = if target.is_file() {
+            target.parent().unwrap_or(&target)
+        } else {
+            &target
+        };
         Command::new("xdg-open")
-            .arg(&target)
+            .arg(open_target)
             .spawn()
             .map_err(|e| format!("Failed to open file manager: {e}"))?;
     }
@@ -603,8 +621,12 @@ pub fn open_external_url(url: String) -> Result<(), String> {
 
     #[cfg(target_os = "windows")]
     {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x08000000;
+
         Command::new("cmd")
             .args(["/C", "start", "", trimmed])
+            .creation_flags(CREATE_NO_WINDOW)
             .spawn()
             .map_err(|e| format!("Failed to open browser: {e}"))?;
     }
@@ -789,6 +811,58 @@ impl OpenedPathsState {
     }
 }
 
+pub fn collect_startup_paths_from_args<I, S>(args: I) -> Vec<String>
+where
+    I: IntoIterator<Item = S>,
+    S: AsRef<str>,
+{
+    let mut out = Vec::new();
+    let mut seen: HashSet<String> = HashSet::new();
+
+    for raw_arg in args {
+        let mut candidate = raw_arg.as_ref().trim();
+        if (candidate.starts_with('"') && candidate.ends_with('"') && candidate.len() >= 2)
+            || (candidate.starts_with('\'') && candidate.ends_with('\'') && candidate.len() >= 2)
+        {
+            candidate = candidate[1..candidate.len() - 1].trim();
+        }
+        if candidate.is_empty() || candidate.starts_with('-') {
+            continue;
+        }
+
+        let resolved_path: PathBuf = if candidate.len() >= 7
+            && candidate[..7].eq_ignore_ascii_case("file://")
+        {
+            match tauri::Url::parse(candidate)
+                .ok()
+                .and_then(|u| u.to_file_path().ok())
+            {
+                Some(p) => p,
+                None => continue,
+            }
+        } else {
+            PathBuf::from(candidate)
+        };
+
+        if !resolved_path.exists() {
+            continue;
+        }
+        if !(resolved_path.is_dir()
+            || is_supported_image(&resolved_path)
+            || is_zip_file(&resolved_path))
+        {
+            continue;
+        }
+
+        let path_str = resolved_path.to_string_lossy().to_string();
+        if !path_str.is_empty() && seen.insert(path_str.clone()) {
+            out.push(path_str);
+        }
+    }
+
+    out
+}
+
 #[tauri::command]
 pub fn take_opened_paths(state: tauri::State<'_, OpenedPathsState>) -> Vec<String> {
     state.take_all()
@@ -921,6 +995,42 @@ mod tests {
             ]
         );
         assert!(state.take_all().is_empty());
+    }
+
+    #[test]
+    fn test_collect_startup_paths_from_args_filters_flags_and_accepts_rolls_images_zips() {
+        let tmp = tempdir().unwrap();
+        let roll_dir = tmp.path().join("Roll_01");
+        std::fs::create_dir_all(&roll_dir).unwrap();
+        let img_path = tmp.path().join("0001.jpg");
+        make_jpg(&img_path);
+        let zip_path = tmp.path().join("scans.zip");
+        std::fs::write(&zip_path, b"PK\x05\x06").unwrap();
+        let txt_path = tmp.path().join("notes.txt");
+        std::fs::write(&txt_path, b"ignored").unwrap();
+        let missing_path = tmp.path().join("does_not_exist.jpg");
+
+        let quoted_roll = format!("\"{}\"", roll_dir.display());
+        let args = vec![
+            "--devtools".to_string(),
+            "-psn_0_12345".to_string(),
+            quoted_roll,
+            img_path.to_string_lossy().to_string(),
+            zip_path.to_string_lossy().to_string(),
+            txt_path.to_string_lossy().to_string(),
+            missing_path.to_string_lossy().to_string(),
+            img_path.to_string_lossy().to_string(),
+        ];
+
+        let collected = collect_startup_paths_from_args(args);
+        assert_eq!(
+            collected,
+            vec![
+                roll_dir.to_string_lossy().to_string(),
+                img_path.to_string_lossy().to_string(),
+                zip_path.to_string_lossy().to_string(),
+            ]
+        );
     }
 
     #[test]

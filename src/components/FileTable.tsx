@@ -28,6 +28,11 @@ import {
   type RollTimestampResolution,
   type TimeIncrementStepSeconds,
 } from "../types/exif";
+import {
+  getPrimaryModLabel,
+  isMacPlatform,
+  isPrimaryModifierPressed,
+} from "../utils/platform";
 
 interface FileTableProps {
   roll: FilmRoll;
@@ -45,8 +50,8 @@ interface FileTableProps {
   onClearSelection: () => void;
 }
 
-function renderTipWithKeycaps(text: string): React.ReactNode {
-  const parts = text.split(/(Shift|Cmd)/g);
+function renderTipWithKeycaps(text: string, isMac: boolean): React.ReactNode {
+  const parts = text.split(/(Shift|Cmd|Ctrl)/g);
   return parts.map((part, idx) => {
     if (part === "Shift") {
       return (
@@ -54,17 +59,17 @@ function renderTipWithKeycaps(text: string): React.ReactNode {
           key={idx}
           className="inline-flex items-center px-1.5 py-0.5 mx-0.5 rounded-md bg-[#EFE8DC] dark:bg-[#2A241E] border border-[#8B7355]/20 dark:border-white/[0.08] text-[0.6875rem] font-mono font-medium text-[#6E4A22] dark:text-amber-300 shadow-sm leading-none"
         >
-          ⇧ Shift
+          {isMac ? "⇧ Shift" : "Shift"}
         </kbd>
       );
     }
-    if (part === "Cmd") {
+    if (part === "Cmd" || part === "Ctrl") {
       return (
         <kbd
           key={idx}
           className="inline-flex items-center px-1.5 py-0.5 mx-0.5 rounded-md bg-[#EFE8DC] dark:bg-[#2A241E] border border-[#8B7355]/20 dark:border-white/[0.08] text-[0.6875rem] font-mono font-medium text-[#6E4A22] dark:text-amber-300 shadow-sm leading-none"
         >
-          ⌘ Cmd
+          {part === "Cmd" ? "⌘ Cmd" : "Ctrl"}
         </kbd>
       );
     }
@@ -363,7 +368,7 @@ export const FileTable: React.FC<FileTableProps> = ({
                 e.stopPropagation();
                 setOpenInfoPath(null);
                 onFrameClick(item.path, {
-                  metaOrCtrl: e.metaKey || e.ctrlKey,
+                  metaOrCtrl: isPrimaryModifierPressed(e),
                   shiftKey: e.shiftKey,
                 });
               }}
@@ -615,7 +620,12 @@ export const FileTable: React.FC<FileTableProps> = ({
         <div className="bg-white/95 dark:bg-[#1D1915]/95 backdrop-blur-md border border-[#8B7355]/20 dark:border-amber-500/25 shadow-xl rounded-2xl sm:rounded-full px-4 py-2 flex items-center gap-3 text-xs text-[#2C2218] dark:text-[#F4EFE6]">
           <Lightbulb className="w-4 h-4 text-[#8C5A1E] dark:text-amber-400 shrink-0" />
           <span className="leading-snug">
-            {renderTipWithKeycaps(t("contactSheet.multiSelectTip"))}
+            {renderTipWithKeycaps(
+              t("contactSheet.multiSelectTip", {
+                modKey: getPrimaryModLabel(),
+              }),
+              isMacPlatform()
+            )}
           </span>
           <button
             type="button"

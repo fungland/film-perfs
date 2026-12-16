@@ -52,6 +52,7 @@ import {
   type ThemeMode,
   type TimeIncrementStepSeconds,
 } from "../types/exif";
+import { getFileManagerKey } from "../utils/platform";
 import { PerfsLogo } from "./PerfsLogo";
 
 export type SettingsTabId = "general" | "export" | "catalog" | "about";
@@ -663,7 +664,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <div className="p-3.5 flex items-center justify-between gap-4">
                       <div className="min-w-0">
                         <div className="font-medium text-[#2C2218] dark:text-[#F4EFE6]">
-                          {t("settings.general.revealAfterExportLabel")}
+                          {t("settings.general.revealAfterExportLabel", {
+                            fileManager: t(
+                              `platform.fileManager.${getFileManagerKey()}`
+                            ),
+                          })}
                         </div>
                         <p className="text-[0.6875rem] text-[#6E563D] dark:text-[#A89C8E] mt-0.5">
                           {t("settings.general.revealAfterExportDesc")}
@@ -671,7 +676,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       </div>
                       <SwitchToggle
                         checked={preferences.revealInFinderAfterExport}
-                        ariaLabel={t("settings.general.revealAfterExportLabel")}
+                        ariaLabel={t("settings.general.revealAfterExportLabel", {
+                          fileManager: t(
+                            `platform.fileManager.${getFileManagerKey()}`
+                          ),
+                        })}
                         testId="toggle-reveal-after-export"
                         onChange={(next) =>
                           onUpdatePreferences({
@@ -705,7 +714,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         >
                           {preferences.gdriveImportDir ||
                             defaultGDriveImportDir ||
-                            "~/Pictures/Perfs Imports"}
+                            (isMacOS
+                              ? "~/Pictures/Perfs Imports"
+                              : "Pictures\\Perfs Imports")}
                         </span>
                       </div>
                     </div>

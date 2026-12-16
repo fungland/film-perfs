@@ -4,7 +4,7 @@
     "https://api.github.com/repos/fungland/film-perfs/releases/latest";
   const GITHUB_RELEASES_LIST_API =
     "https://api.github.com/repos/fungland/film-perfs/releases?per_page=1";
-  const FALLBACK_VERSION = "v1.0.0-beta.8";
+  const FALLBACK_VERSION = "v1.0.0-beta.9";
   const FALLBACK_DOWNLOAD_URL =
     "https://github.com/fungland/film-perfs/releases/latest";
 

@@ -27,6 +27,57 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW_RELEASES: WhatsNewRelease[] = [
   {
+    version: "1.0.0-beta.9",
+    date: "2026-12-16",
+    highlights: [
+      {
+        icon: "Sparkles",
+        title: {
+          en: "Windows 10/11 Support",
+          "zh-HK": "正式支援 Windows 10/11",
+          "zh-TW": "正式支援 Windows 10/11",
+          ja: "Windows 10/11 に正式対応",
+        },
+        description: {
+          en: "Perfs now ships as a native 64-bit Windows installer (.exe) alongside macOS Universal, with automatic OS-native shortcut hints (Ctrl vs ⌘).",
+          "zh-HK": "除 macOS Universal 外，現已提供原生 64 位元 Windows 安裝程式（.exe），並自動按系統切換快捷鍵提示（Ctrl / ⌘）。",
+          "zh-TW": "除了 macOS Universal，現在也提供原生 64 位元 Windows 安裝程式（.exe），並依作業系統自動切換快捷鍵提示（Ctrl / ⌘）。",
+          ja: "macOS Universal に加えて 64-bit Windows 向けインストーラー（.exe）を提供し、OS に応じてショートカット表記（Ctrl / ⌘）を自動調整します。",
+        },
+      },
+      {
+        icon: "FolderOpen",
+        title: {
+          en: "Native File Explorer & Launch Import",
+          "zh-HK": "原生檔案總管與拖曳開啟匯入",
+          "zh-TW": "原生檔案總管與拖曳開啟匯入",
+          ja: "エクスプローラー連携＆起動時インポート",
+        },
+        description: {
+          en: "Reveal exported rolls directly in File Explorer on Windows or Finder on macOS, and drag folders, images, or .zip archives onto the app icon to import immediately.",
+          "zh-HK": "匯出後可直接喺 Windows 檔案總管或 macOS Finder 開啟目標資料夾，亦支援將資料夾、相片或 .zip 拖放至程式圖示即時匯入。",
+          "zh-TW": "匯出後可直接於 Windows 檔案總管或 macOS Finder 開啟目標資料夾，並支援將資料夾、照片或 .zip 拖放至應用程式圖示立即匯入。",
+          ja: "書き出し後に Windows のエクスプローラーや macOS の Finder でフォルダを直接表示でき、フォルダ・スキャン画像・.zip をアプリアイコンへドロップして即座に読み込めます。",
+        },
+      },
+      {
+        icon: "SlidersHorizontal",
+        title: {
+          en: "Official Download Page & Install Guides",
+          "zh-HK": "全新官方下載頁與安裝指引",
+          "zh-TW": "全新官方下載頁與安裝指南",
+          ja: "公式ダウンロードページ＆導入ガイド",
+        },
+        description: {
+          en: "Launched the four-language Perfs download website with auto OS detection and added clear first-launch guides for macOS Gatekeeper and Windows SmartScreen.",
+          "zh-HK": "推出支援四語系及自動偵測系統嘅官方下載頁，並於說明文件加入清晰嘅 macOS Gatekeeper 與 Windows SmartScreen 首次開啟教學。",
+          "zh-TW": "推出支援四語系並自動偵測作業系統的官方下載頁，並於說明文件加入清楚的 macOS Gatekeeper 與 Windows SmartScreen 首次開啟教學。",
+          ja: "OS 自動判定を備えた 4 言語対応の公式ダウンロードページを公開し、macOS Gatekeeper と Windows SmartScreen の初回起動ガイドを整備しました。",
+        },
+      },
+    ],
+  },
+  {
     version: "1.0.0-beta.8",
     date: "2026-12-15",
     highlights: [

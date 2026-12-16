@@ -15,7 +15,7 @@ const ISSUES_URL = `${REPO_URL}/issues`;
 const LICENSE_URL = `${REPO_URL}/blob/main/LICENSE`;
 
 const tauriConf = JSON.parse(fs.readFileSync(TAURI_CONF_PATH, "utf8"));
-const rawVersion = String(tauriConf.version || "1.0.0-beta.8").trim();
+const rawVersion = String(tauriConf.version || "1.0.0-beta.9").trim();
 const displayVersion = rawVersion.startsWith("v") ? rawVersion : `v${rawVersion}`;
 const todayIso = new Date().toISOString().slice(0, 10);
 

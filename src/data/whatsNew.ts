@@ -27,6 +27,57 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW_RELEASES: WhatsNewRelease[] = [
   {
+    version: "1.0.0-beta.10",
+    date: "2026-12-17",
+    highlights: [
+      {
+        icon: "Clock",
+        title: {
+          en: "Offline Film Date Imprint Detector",
+          "zh-HK": "離線菲林日期印自動偵測",
+          "zh-TW": "離線底片日期印自動偵測",
+          ja: "フィルム日付写し込みのオフライン自動検出",
+        },
+        description: {
+          en: "Scan bottom-right quartz date stamps across a whole roll or selected frames using native macOS Vision / Windows OCR and fill EXIF dates while keeping your time offsets intact.",
+          "zh-HK": "使用系統原生 macOS Vision / Windows OCR 掃描整筒或所選相片右下角嘅打印日期，自動填入 EXIF 日期同時保留原本過片時間順序。",
+          "zh-TW": "透過系統原生 macOS Vision / Windows OCR 掃描整捲或所選照片右下角的日期印，自動填入 EXIF 日期並保留原本過片時間順序。",
+          ja: "macOS Vision や Windows 標準 OCR を使ってロール全体または選択コマ右下の写し込み日付を読み取り、コマ順の時刻オフセットを保ったまま EXIF 日付へ自動反映します。",
+        },
+      },
+      {
+        icon: "Sparkles",
+        title: {
+          en: "Multi-Pass Quartz LED Isolation",
+          "zh-HK": "多階段橘紅日期印精準分離",
+          "zh-TW": "多階段橘紅日期印精準分離",
+          ja: "マルチパス発光文字フィルタリング",
+        },
+        description: {
+          en: "Chromatic red-orange filtering and 7-segment stroke bridging cleanly separate glowing quartz digits from bright foliage and highlights, with 2x grayscale fallbacks.",
+          "zh-HK": "透過橘紅色譜過濾與數碼管筆畫補全，就算日期印疊喺光亮樹葉或高光背景上都能清晰辨識，並提供 2 倍灰階後備掃描。",
+          "zh-TW": "透過橘紅色譜過濾與七段顯示器筆畫補全，即使日期印重疊在明亮樹葉或高光背景上也能清晰辨識，並支援 2 倍灰階備援掃描。",
+          ja: "オレンジ〜赤色の色抽出と 7 セグメント文字のストローク補完により、明るい背景や葉に重なった写し込みも高精度に読み取り、2 倍グレースケール処理にもフォールバックします。",
+        },
+      },
+      {
+        icon: "SlidersHorizontal",
+        title: {
+          en: "YY/MM/DD & DD/MM/YY Format Support",
+          "zh-HK": "支援 YY/MM/DD 與 DD/MM/YY 格式",
+          "zh-TW": "支援 YY/MM/DD 與 DD/MM/YY 格式",
+          ja: "YY/MM/DD・DD/MM/YY 並び順切替",
+        },
+        description: {
+          en: "Switch date order directly inside the inspector to accurately parse classic apostrophe imprints like '26  8 28, '98 12 16, or 16 12 '98 with live scan progress.",
+          "zh-HK": "喺右側面板即時切換日期排列順序，準確解析 '26  8 28、'98 12 16 或 16 12 '98 等經典日期印，並顯示即時掃描進度。",
+          "zh-TW": "在右側面板即時切換日期排列順序，準確解析 '26  8 28、'98 12 16 或 16 12 '98 等經典日期印，並顯示即時掃描進度。",
+          ja: "インスペクタ内で並び順を切り替えられ、'26  8 28 や '98 12 16、16 12 '98 などのクラシックな写し込み形式を進捗表示付きで正確に解析します。",
+        },
+      },
+    ],
+  },
+  {
     version: "1.0.0-beta.9",
     date: "2026-12-16",
     highlights: [

@@ -17,7 +17,7 @@
 </div>
 
 > [!NOTE]
-> **狀態：公開測試中（Public Beta `v1.0.0-beta.9`）**  
+> **狀態：公開測試中（Public Beta `v1.0.0-beta.10`）**  
 > Perfs 現已進入**公開測試**階段！支援 **macOS**（Universal `.dmg`，Apple Silicon 與 Intel）及 **Windows 10/11 64-bit**（`.exe` / `.msi`）安裝檔可於 [**Perfs 官方下載頁**](https://fungland.github.io/film-perfs/zh-tw/) 或 [GitHub Releases](https://github.com/fungland/film-perfs/releases) 下載，並內建背景自動更新。  
 > 若遇到任何問題、功能建議，或找不到特定的底片相機／鏡頭／底片型號，歡迎隨時透過應用程式內的「**回報問題**」或 [GitHub Issues](https://github.com/fungland/film-perfs/issues) 回報！
 
@@ -112,10 +112,10 @@ Perfs 開箱即可 **100% 離線運作**。整個應用程式僅有下列可選�
 - **Windows：** **Windows 10 / 11（64-bit）**（Windows 11 已內建 WebView2 Runtime；Windows 10 若缺少時 `.exe` 安裝程式會自動引導安裝）
 
 ### 安裝步驟
-| 平台 | 最新公開測試版本（`v1.0.0-beta.9`） | 安裝方式 |
+| 平台 | 最新公開測試版本（`v1.0.0-beta.10`） | 安裝方式 |
 | :--- | :--- | :--- |
-| **macOS**（Apple Silicon & Intel） | 前往 [GitHub Releases](https://github.com/fungland/film-perfs/releases/latest) 下載 `Perfs_1.0.0-beta.9_universal.dmg` | 開啟 `.dmg` 並將 **Perfs** 拖入「**應用程式**」，再依下方 Gatekeeper 步驟開啟 |
-| **Windows**（10 / 11 64-bit） | 前往 [GitHub Releases](https://github.com/fungland/film-perfs/releases/latest) 下載 `Perfs_1.0.0-beta.9_x64-setup.exe` 或 `.msi` | 執行安裝程式（安裝後可直接將資料夾或照片拖曳至 `Perfs.exe` 開啟），初次啟動請參閱下方 SmartScreen 說明 |
+| **macOS**（Apple Silicon & Intel） | 前往 [GitHub Releases](https://github.com/fungland/film-perfs/releases/latest) 下載 `Perfs_1.0.0-beta.10_universal.dmg` | 開啟 `.dmg` 並將 **Perfs** 拖入「**應用程式**」，再依下方 Gatekeeper 步驟開啟 |
+| **Windows**（10 / 11 64-bit） | 前往 [GitHub Releases](https://github.com/fungland/film-perfs/releases/latest) 下載 `Perfs_1.0.0-beta.10_x64-setup.exe` 或 `.msi` | 執行安裝程式（安裝後可直接將資料夾或照片拖曳至 `Perfs.exe` 開啟），初次啟動請參閱下方 SmartScreen 說明 |
 
 > 說明：匯出完成後可自動在 **Finder**（macOS）或 **檔案總管**（Windows）中開啟輸出資料夾；**Apple 照片（Photos）自動建立相簿匯入** 為 macOS 限定功能。
 

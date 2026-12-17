@@ -945,6 +945,50 @@ pub async fn import_roll_to_apple_photos(
     .map_err(|e| format!("Task join error while importing to Apple Photos: {e}"))?
 }
 
+#[tauri::command]
+pub async fn detect_date_imprints(
+    app: AppHandle,
+    paths: Vec<String>,
+    date_order: String,
+) -> Result<Vec<crate::date_imprint::DateImprintMatch>, String> {
+    use tauri::Emitter;
+
+    let order = crate::date_imprint::DateOrder::from_str_lossy(&date_order);
+    let total = paths.len();
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut results = Vec::with_capacity(total);
+        let mut matched = 0usize;
+
+        for (idx, path) in paths.iter().enumerate() {
+            let file_name = Path::new(path)
+                .file_name()
+                .map(|n| n.to_string_lossy().to_string())
+                .unwrap_or_else(|| path.clone());
+
+            let item = crate::date_imprint::detect_single_date_imprint(path, order);
+            if item.detected_date.is_some() {
+                matched += 1;
+            }
+            results.push(item);
+
+            let _ = app.emit(
+                "date-imprint-progress",
+                crate::date_imprint::DateImprintProgressEvent {
+                    completed: idx + 1,
+                    total,
+                    matched,
+                    current_file: file_name,
+                },
+            );
+        }
+
+        results
+    })
+    .await
+    .map_err(|e| format!("Task join error during date imprint detection: {e}"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

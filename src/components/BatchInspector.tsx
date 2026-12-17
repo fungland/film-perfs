@@ -11,10 +11,12 @@ import {
   CopyCheck,
   Film,
   Layers,
+  Loader2,
   Lock,
   MapPinOff,
   MoreHorizontal,
   RotateCcw,
+  ScanLine,
   Send,
   Trash2,
   X,
@@ -25,6 +27,8 @@ import {
   type CatalogCamera,
   type CatalogFilm,
   type CatalogLens,
+  type DateImprintOrder,
+  type DateImprintProgressEvent,
   type ExifPreset,
   extractLensOpticsFromModel,
   type FilmRoll,
@@ -55,6 +59,11 @@ interface BatchInspectorProps {
   ) => void;
   onResetSelectedFramesTimestamp: () => void;
   onAutoStaggerRollTimestamps: () => void;
+  dateImprintOrder: DateImprintOrder;
+  onChangeDateImprintOrder: (next: DateImprintOrder) => void;
+  isDetectingDateImprints: boolean;
+  dateImprintProgress: DateImprintProgressEvent | null;
+  onDetectDateImprints: () => void;
   onClearFrameSelection: () => void;
   onResetRollConfig: () => void;
   onCopyCameraLensToAllRolls: () => void;
@@ -176,6 +185,11 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
   onApplyMultiFrameTimestamps,
   onResetSelectedFramesTimestamp,
   onAutoStaggerRollTimestamps,
+  dateImprintOrder,
+  onChangeDateImprintOrder,
+  isDetectingDateImprints,
+  dateImprintProgress,
+  onDetectDateImprints,
   onClearFrameSelection,
   onResetRollConfig,
   onCopyCameraLensToAllRolls,
@@ -1427,6 +1441,69 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
               </button>
             </div>
           )}
+
+          <div className="flex items-center justify-between gap-2 pt-0.5">
+            <button
+              type="button"
+              data-testid="detect-date-imprint-btn"
+              disabled={isDetectingDateImprints || roll.frames.length === 0}
+              onClick={onDetectDateImprints}
+              title={
+                isFrameMode
+                  ? t("inspector.detectDateImprintTooltipSelected")
+                  : t("inspector.detectDateImprintTooltipRoll")
+              }
+              className="flex-1 min-w-0 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[0.6875rem] font-medium bg-[#EFE8DC]/70 dark:bg-[#1D1915] text-[#5C4934] dark:text-[#D5C9BA] hover:bg-[#E8DFCF] dark:hover:bg-[#26201A] hover:text-[#2C2218] dark:hover:text-[#F4EFE6] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            >
+              {isDetectingDateImprints ? (
+                <Loader2 className="w-3.5 h-3.5 text-amber-500 animate-spin shrink-0" />
+              ) : (
+                <ScanLine className="w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-400 shrink-0" />
+              )}
+              <span className="truncate">
+                {isDetectingDateImprints && dateImprintProgress
+                  ? t("inspector.detectingDateImprint", {
+                      completed: dateImprintProgress.completed,
+                      total: dateImprintProgress.total,
+                    })
+                  : t("inspector.detectDateImprint")}
+              </span>
+            </button>
+
+            <div
+              role="group"
+              aria-label={t("inspector.dateOrderTooltip")}
+              title={t("inspector.dateOrderTooltip")}
+              className="inline-flex items-center rounded-lg p-0.5 bg-[#EFE8DC]/70 dark:bg-[#1D1915] shrink-0"
+            >
+              <button
+                type="button"
+                data-testid="date-order-ymd"
+                disabled={isDetectingDateImprints}
+                aria-pressed={dateImprintOrder === "ymd"}
+                onClick={() => onChangeDateImprintOrder("ymd")}
+                className={`px-1.5 py-1 rounded-md text-[0.625rem] font-mono font-semibold transition-colors ${dateImprintOrder === "ymd"
+                  ? "bg-amber-500/20 text-[#8C5A1E] dark:text-amber-300"
+                  : "text-[#7D664D] dark:text-[#8E8173] hover:text-[#3A2C1E] dark:hover:text-[#EAE0D2]"
+                  }`}
+              >
+                YY/MM/DD
+              </button>
+              <button
+                type="button"
+                data-testid="date-order-dmy"
+                disabled={isDetectingDateImprints}
+                aria-pressed={dateImprintOrder === "dmy"}
+                onClick={() => onChangeDateImprintOrder("dmy")}
+                className={`px-1.5 py-1 rounded-md text-[0.625rem] font-mono font-semibold transition-colors ${dateImprintOrder === "dmy"
+                  ? "bg-amber-500/20 text-[#8C5A1E] dark:text-amber-300"
+                  : "text-[#7D664D] dark:text-[#8E8173] hover:text-[#3A2C1E] dark:hover:text-[#EAE0D2]"
+                  }`}
+              >
+                DD/MM/YY
+              </button>
+            </div>
+          </div>
 
           {timestampResolution.duplicateFrameCount > 0 && (
             <div

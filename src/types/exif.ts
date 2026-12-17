@@ -1215,3 +1215,76 @@ export function extractRollAlbumTokenValues(
     lab: roll.config.userComment.value.trim(),
   };
 }
+
+export type DateImprintOrder = "ymd" | "dmy";
+
+export interface DateImprintMatch {
+  path: string;
+  detectedDate: string | null;
+  rawText: string | null;
+  error: string | null;
+}
+
+export interface DateImprintProgressEvent {
+  completed: number;
+  total: number;
+  matched: number;
+  currentFile: string;
+}
+
+/**
+ * Applies an OCR-detected `YYYY-MM-DD` film imprint date to a frame while
+ * keeping its existing time-of-day (or sequential step offset if unset).
+ */
+export function applyDetectedDatePreservingTime(
+  detectedDateYmd: string,
+  existingLocalInput: string | null | undefined,
+  fallbackBaseDateTime: string,
+  frameIndex: number,
+  autoIncrement: boolean,
+  stepSeconds: TimeIncrementStepSeconds
+): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(detectedDateYmd.trim());
+  if (!m) return existingLocalInput?.trim() || "";
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+
+  let hours = 12;
+  let minutes = 0;
+  let seconds = 0;
+  let includeSeconds = stepSeconds < 60;
+
+  const existingParsed = existingLocalInput?.trim()
+    ? parseLocalDateTime(existingLocalInput.trim())
+    : null;
+  const fallbackBaseParsed = fallbackBaseDateTime.trim()
+    ? parseLocalDateTime(fallbackBaseDateTime.trim())
+    : null;
+
+  if (existingParsed) {
+    hours = existingParsed.getHours();
+    minutes = existingParsed.getMinutes();
+    seconds = existingParsed.getSeconds();
+    includeSeconds = includeSeconds || seconds !== 0;
+  } else if (fallbackBaseParsed) {
+    const offsetMs = autoIncrement ? frameIndex * stepSeconds * 1000 : 0;
+    const seq = new Date(fallbackBaseParsed.getTime() + offsetMs);
+    hours = seq.getHours();
+    minutes = seq.getMinutes();
+    seconds = seq.getSeconds();
+    includeSeconds = includeSeconds || seconds !== 0;
+  } else if (autoIncrement) {
+    const baseNoon = new Date(year, month - 1, day, 12, 0, 0);
+    const seq = new Date(baseNoon.getTime() + frameIndex * stepSeconds * 1000);
+    hours = seq.getHours();
+    minutes = seq.getMinutes();
+    seconds = seq.getSeconds();
+    includeSeconds = includeSeconds || seconds !== 0;
+  }
+
+  return formatDateToLocalInput(
+    new Date(year, month - 1, day, hours, minutes, seconds),
+    includeSeconds
+  );
+}

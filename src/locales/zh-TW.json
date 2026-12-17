@@ -98,7 +98,12 @@
     "resetToRollSequence": "還原為整捲順序",
     "duplicateTimestampWarning_one": "有 {{count}} 張照片使用完全相同的拍攝時間",
     "duplicateTimestampWarning_other": "有 {{count}} 張照片使用完全相同的拍攝時間",
-    "autoStaggerButton": "自動錯開 (+1m)"
+    "autoStaggerButton": "自動錯開 (+1m)",
+    "detectDateImprint": "偵測底片日期印",
+    "detectingDateImprint": "掃描中 {{completed}}/{{total}}…",
+    "detectDateImprintTooltipRoll": "掃描整捲底片右下角的日期印並套用至 EXIF",
+    "detectDateImprintTooltipSelected": "掃描所選照片右下角的日期印並套用至 EXIF",
+    "dateOrderTooltip": "日期印格式：YY/MM/DD 或 DD/MM/YY"
   },
   "combobox": {
     "saveToCatalog": "儲存",
@@ -158,6 +163,9 @@
     "invalidJsonImport": "無法讀取自訂器材 JSON 檔案。",
     "sampleJsonSaved": "已儲存範例 JSON 至 {{path}}",
     "databaseFolderOpened": "已在{{fileManager}}中開啟資料庫資料夾",
+    "dateImprintDetected": "已偵測 {{matched}} / {{total}} 張照片的日期印",
+    "dateImprintNone": "未偵測到底片日期印（已掃描 {{total}} 張照片）",
+    "dateImprintFailed": "日期印偵測失敗：{{error}}",
     "reportAction": "回報",
     "dismiss": "關閉"
   },

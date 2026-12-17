@@ -98,7 +98,12 @@
     "resetToRollSequence": "ロール順に戻す",
     "duplicateTimestampWarning_one": "{{count}} 枚の写真が同じ撮影日時になっています",
     "duplicateTimestampWarning_other": "{{count}} 枚の写真が同じ撮影日時になっています",
-    "autoStaggerButton": "自動でずらす (+1m)"
+    "autoStaggerButton": "自動でずらす (+1m)",
+    "detectDateImprint": "日付写し込み検出",
+    "detectingDateImprint": "検出中 {{completed}}/{{total}}…",
+    "detectDateImprintTooltipRoll": "ロール全体の右下にあるフィルム日付写し込みを読み取り EXIF に反映",
+    "detectDateImprintTooltipSelected": "選択コマの右下にあるフィルム日付写し込みを読み取り EXIF に反映",
+    "dateOrderTooltip": "写し込みの並び順：YY/MM/DD または DD/MM/YY"
   },
   "combobox": {
     "saveToCatalog": "保存",
@@ -158,6 +163,9 @@
     "invalidJsonImport": "カスタム機材JSONを読み込めませんでした。",
     "sampleJsonSaved": "サンプルJSONを保存しました: {{path}}",
     "databaseFolderOpened": "データベースフォルダを{{fileManager}}で開きました",
+    "dateImprintDetected": "{{matched}} / {{total}} 枚から日付を検出しました",
+    "dateImprintNone": "日付写し込みが見つかりませんでした（{{total}} 枚スキャン）",
+    "dateImprintFailed": "日付写し込みの検出に失敗しました: {{error}}",
     "reportAction": "報告",
     "dismiss": "閉じる"
   },

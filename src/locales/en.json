@@ -98,7 +98,12 @@
     "resetToRollSequence": "Reset to Roll Sequence",
     "duplicateTimestampWarning_one": "{{count}} photo shares a duplicate timestamp",
     "duplicateTimestampWarning_other": "{{count}} photos share the exact same timestamp",
-    "autoStaggerButton": "Auto-Stagger (+1m)"
+    "autoStaggerButton": "Auto-Stagger (+1m)",
+    "detectDateImprint": "Detect Date Imprint",
+    "detectingDateImprint": "Scanning {{completed}}/{{total}}…",
+    "detectDateImprintTooltipRoll": "Scan bottom-right corners for imprinted film dates across this roll",
+    "detectDateImprintTooltipSelected": "Scan bottom-right corners for imprinted film dates on selected frames",
+    "dateOrderTooltip": "Date imprint order: YY/MM/DD vs DD/MM/YY"
   },
   "combobox": {
     "saveToCatalog": "Save",
@@ -158,6 +163,9 @@
     "invalidJsonImport": "Could not parse custom gear JSON file.",
     "sampleJsonSaved": "Saved sample JSON to {{path}}",
     "databaseFolderOpened": "Opened database folder in {{fileManager}}",
+    "dateImprintDetected": "Detected dates on {{matched}} / {{total}} frames",
+    "dateImprintNone": "No film date imprints found ({{total}} frames scanned)",
+    "dateImprintFailed": "Date imprint detection failed: {{error}}",
     "reportAction": "Report",
     "dismiss": "Dismiss"
   },

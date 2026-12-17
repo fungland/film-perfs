@@ -31,6 +31,7 @@ import {
   cleanupTempZipCacheCommand,
   deleteCustomGearItemCommand,
   deletePresetCommand,
+  detectDateImprintsCommand,
   exportRollsCommand,
   getAppMetadataCommand,
   getCustomGearCommand,
@@ -53,6 +54,7 @@ import {
   savePresetCommand,
   saveSampleCustomGearJsonCommand,
   subscribeBatchProgress,
+  subscribeDateImprintProgress,
   subscribeFilesOpened,
   subscribeNativeFileDrop,
   syncGearCatalogCommand,
@@ -86,9 +88,12 @@ import {
   createDefaultRollExifConfig,
   type CustomGearCategory,
   type CustomGearStore,
+  type DateImprintOrder,
+  type DateImprintProgressEvent,
   type ExifPreset,
   extractRollAlbumTokenValues,
   type FilmRoll,
+  applyDetectedDatePreservingTime,
   formatApplePhotosAlbumName,
   type FrameLensOverride,
   type GearCatalog,
@@ -106,6 +111,7 @@ import {
 } from "./types/exif";
 
 const RELAUNCH_SESSION_STORAGE_KEY = "perfs_pending_relaunch_session_v1";
+const DATE_IMPRINT_ORDER_STORAGE_KEY = "perfs_date_imprint_order";
 
 interface PersistedRelaunchSession {
   rolls: FilmRoll[];
@@ -168,6 +174,21 @@ export const App: React.FC = () => {
   // Async Execution, Completion Modal & Toast State
   const [isBusy, setIsBusy] = useState<boolean>(false);
   const [progress, setProgress] = useState<BatchProgressEvent | null>(null);
+  const [dateImprintOrder, setDateImprintOrder] = useState<DateImprintOrder>(
+    () => {
+      try {
+        return localStorage.getItem(DATE_IMPRINT_ORDER_STORAGE_KEY) === "dmy"
+          ? "dmy"
+          : "ymd";
+      } catch {
+        return "ymd";
+      }
+    }
+  );
+  const [isDetectingDateImprints, setIsDetectingDateImprints] =
+    useState<boolean>(false);
+  const [dateImprintProgress, setDateImprintProgress] =
+    useState<DateImprintProgressEvent | null>(null);
   const [applePhotosStatus, setApplePhotosStatus] = useState<string | null>(
     null
   );
@@ -1200,6 +1221,18 @@ export const App: React.FC = () => {
     );
   }, [activeRoll]);
 
+  const handleChangeDateImprintOrder = useCallback(
+    (nextOrder: DateImprintOrder) => {
+      setDateImprintOrder(nextOrder);
+      try {
+        localStorage.setItem(DATE_IMPRINT_ORDER_STORAGE_KEY, nextOrder);
+      } catch {
+        // Ignore storage errors
+      }
+    },
+    []
+  );
+
   const handleAutoStaggerActiveRollTimestamps = useCallback(() => {
     if (!activeRoll) return;
     const targetRollId = activeRoll.id;
@@ -1211,6 +1244,119 @@ export const App: React.FC = () => {
       )
     );
   }, [activeRoll, preferences.incrementStepSeconds]);
+
+  const handleDetectDateImprints = useCallback(async () => {
+    if (!activeRoll || activeRoll.frames.length === 0 || isDetectingDateImprints) {
+      return;
+    }
+
+    const targetRollId = activeRoll.id;
+    const selectedSet = new Set(activeRoll.selectedFrameIds);
+    const targetFrames =
+      selectedSet.size > 0
+        ? activeRoll.frames.filter((f) => selectedSet.has(f.path))
+        : activeRoll.frames;
+
+    if (targetFrames.length === 0) return;
+
+    const targetPaths = targetFrames.map((f) => f.path);
+    setIsDetectingDateImprints(true);
+    setDateImprintProgress({
+      completed: 0,
+      total: targetPaths.length,
+      matched: 0,
+      currentFile: targetFrames[0].fileName,
+    });
+
+    let unlisten: (() => void) | null = null;
+    try {
+      unlisten = await subscribeDateImprintProgress((evt) => {
+        setDateImprintProgress(evt);
+      });
+
+      const matches = await detectDateImprintsCommand(
+        targetPaths,
+        dateImprintOrder
+      );
+
+      const detectedByPath = new Map<string, string>();
+      for (const match of matches) {
+        if (match.detectedDate) {
+          detectedByPath.set(match.path, match.detectedDate);
+        }
+      }
+
+      if (detectedByPath.size > 0) {
+        setRolls((prev) =>
+          prev.map((r) => {
+            if (r.id !== targetRollId) return r;
+            const resolved = resolveRollTimestamps(
+              r,
+              preferences.incrementStepSeconds
+            );
+            return {
+              ...r,
+              frames: r.frames.map((frame, frameIndex) => {
+                const detectedYmd = detectedByPath.get(frame.path);
+                if (!detectedYmd) return frame;
+                const existingInput =
+                  frame.timestampOverride?.trim() ||
+                  resolved.byPath[frame.path]?.inputValue ||
+                  "";
+                const nextTimestamp = applyDetectedDatePreservingTime(
+                  detectedYmd,
+                  existingInput,
+                  r.config.dateTime.baseDateTime,
+                  frameIndex,
+                  r.config.dateTime.autoIncrementPerFrame,
+                  preferences.incrementStepSeconds
+                );
+                return nextTimestamp
+                  ? { ...frame, timestampOverride: nextTimestamp }
+                  : frame;
+              }),
+            };
+          })
+        );
+        showTimedToast(
+          t("notifications.dateImprintDetected", {
+            matched: detectedByPath.size,
+            total: targetPaths.length,
+          })
+        );
+      } else {
+        const firstError = matches.find((m) => m.error)?.error;
+        if (firstError) {
+          showTimedToast(
+            t("notifications.dateImprintFailed", { error: firstError })
+          );
+        } else {
+          showTimedToast(
+            t("notifications.dateImprintNone", {
+              total: targetPaths.length,
+            })
+          );
+        }
+      }
+    } catch (err) {
+      showTimedToast(
+        t("notifications.dateImprintFailed", { error: String(err) })
+      );
+    } finally {
+      if (unlisten) {
+        unlisten();
+      }
+      setIsDetectingDateImprints(false);
+      setDateImprintProgress(null);
+    }
+  }, [
+    activeRoll,
+    dateImprintOrder,
+    isDetectingDateImprints,
+    preferences.incrementStepSeconds,
+    showTimedToast,
+    t,
+  ]);
 
   // Contact sheet keyboard shortcuts: Cmd/Ctrl + A (select all frames) & Escape (clear selection)
   useEffect(() => {
@@ -1523,6 +1669,11 @@ export const App: React.FC = () => {
                 onAutoStaggerRollTimestamps={
                   handleAutoStaggerActiveRollTimestamps
                 }
+                dateImprintOrder={dateImprintOrder}
+                onChangeDateImprintOrder={handleChangeDateImprintOrder}
+                isDetectingDateImprints={isDetectingDateImprints}
+                dateImprintProgress={dateImprintProgress}
+                onDetectDateImprints={() => void handleDetectDateImprints()}
                 onClearFrameSelection={handleClearFrameSelection}
                 onResetRollConfig={handleResetActiveRollConfig}
                 onCopyCameraLensToAllRolls={handleCopyCameraLensToAllRolls}

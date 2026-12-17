@@ -2,6 +2,7 @@ pub mod apple_photos;
 pub mod catalog;
 pub mod cloud_import;
 pub mod commands;
+pub mod date_imprint;
 pub mod exif_ops;
 pub mod gdrive;
 pub mod models;
@@ -79,6 +80,7 @@ pub fn run() {
             commands::cleanup_temp_zip_cache,
             commands::check_apple_photos_permission,
             commands::import_roll_to_apple_photos,
+            commands::detect_date_imprints,
         ])
         .build(tauri::generate_context!())
         .expect("error while building Perfs application");

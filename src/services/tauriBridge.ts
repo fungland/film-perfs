@@ -1053,3 +1053,41 @@ export async function importRollToApplePhotosCommand(
     filePaths,
   });
 }
+
+export async function detectDateImprintsCommand(
+  paths: string[],
+  dateOrder: import("../types/exif").DateImprintOrder
+): Promise<import("../types/exif").DateImprintMatch[]> {
+  if (!isTauri()) {
+    await new Promise((r) => setTimeout(r, 220));
+    return paths.map((p, idx) => ({
+      path: p,
+      detectedDate: `1998-12-${String(Math.min(28, 10 + idx)).padStart(2, "0")}`,
+      rawText: "'98 12 16",
+      error: null,
+    }));
+  }
+  return invoke<import("../types/exif").DateImprintMatch[]>(
+    "detect_date_imprints",
+    {
+      paths,
+      dateOrder,
+    }
+  );
+}
+
+export async function subscribeDateImprintProgress(
+  onProgress: (
+    event: import("../types/exif").DateImprintProgressEvent
+  ) => void
+): Promise<UnlistenFn> {
+  if (!isTauri()) {
+    return () => {};
+  }
+  return listen<import("../types/exif").DateImprintProgressEvent>(
+    "date-imprint-progress",
+    (evt) => {
+      onProgress(evt.payload);
+    }
+  );
+}

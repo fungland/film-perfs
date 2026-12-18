@@ -103,7 +103,13 @@
     "detectingDateImprint": "検出中 {{completed}}/{{total}}…",
     "detectDateImprintTooltipRoll": "ロール全体の右下にあるフィルム日付写し込みを読み取り EXIF に反映",
     "detectDateImprintTooltipSelected": "選択コマの右下にあるフィルム日付写し込みを読み取り EXIF に反映",
-    "dateOrderTooltip": "写し込みの並び順：YY/MM/DD または DD/MM/YY"
+    "dateOrderTooltip": "写し込みの並び順：YY/MM/DD または DD/MM/YY",
+    "locationSectionTitle": "撮影場所 / GPS",
+    "clearGpsBtn": "クリア",
+    "guessLocationWithAi": "AI で撮影場所を推測",
+    "configureAiKeyPrompt": "AI 場所推測を設定（BYOK）…",
+    "guessLocationTooltip": "メタデータ除去＆顔ぼかし済みプレビューを確認した上で、自分の API キーで場所と方角を推測します",
+    "guessLocationNeedsKeyTooltip": "設定 → AI 場所推測で API キーを登録すると利用できます"
   },
   "combobox": {
     "saveToCatalog": "保存",
@@ -166,6 +172,7 @@
     "dateImprintDetected": "{{matched}} / {{total}} 枚から日付を検出しました",
     "dateImprintNone": "日付写し込みが見つかりませんでした（{{total}} 枚スキャン）",
     "dateImprintFailed": "日付写し込みの検出に失敗しました: {{error}}",
+    "aiLocationApplied": "{{count}} 枚に位置情報「{{location}}」を設定しました",
     "reportAction": "報告",
     "dismiss": "閉じる"
   },
@@ -176,6 +183,7 @@
       "general": "一般",
       "export": "書き出し",
       "catalog": "カタログ",
+      "ai": "AI 場所推測",
       "about": "情報"
     },
     "general": {
@@ -247,6 +255,30 @@
       "deleteItemAria": "{{name}} を削除",
       "savedPresetsTitle": "保存済みプリセット",
       "emptyPresets": "保存されたプリセットはありません。"
+    },
+    "ai": {
+      "sectionTitle": "AI 撮影場所推測（任意 / BYOK）",
+      "providerLabel": "AI プロバイダ",
+      "modelLabel": "モデル名（任意）",
+      "apiKeyLabel": "API キー（OS キーチェーン／資格情報マネージャーに安全保存）",
+      "keySavedBadge": "保存済み: {{preview}}",
+      "keyNotSaved": "未設定",
+      "apiKeyPlaceholder": "API キーを貼り付け…",
+      "apiKeyReplacePlaceholder": "新しいキーで上書き…",
+      "saveKeyBtn": "保存",
+      "testKeyBtn": "接続テスト",
+      "removeKeyBtn": "API キーを削除",
+      "keySavedSuccess": "API キーを OS の安全な資格情報ストアに保存しました。",
+      "keyRemovedSuccess": "OS の資格情報ストアから API キーを削除しました。",
+      "testKeySuccess": "接続を確認しました！API キーは有効です。",
+      "privacyTitle": "プライバシー保護",
+      "redactFacesLabel": "AI 送信前に人物の顔を自動ぼかし",
+      "redactFacesDesc": "既定でオン。プレビュー表示や送信の前にローカル（macOS Vision）で顔を検出し、モザイク／ぼかしを適用します。",
+      "disclosureTitle": "ご利用前のプライバシーについて",
+      "disclosureOffline": "Perfs は標準で 100% オフライン動作です。この機能を有効にした場合のみ、ご自身の API キーで選択したプロバイダへ直接通信します（Perfs の中継サーバーはありません）。",
+      "disclosurePreview": "長辺最大 1280px・EXIF/GPS/ファイル名完全削除済みの一時 JPEG のみが送信され、元のスキャン画像は一切変更されません。",
+      "disclosureBackground": "車のナンバープレートや店舗の内観など、背景の細部がプレビューに映り込む場合があります。送信前のプレビューで必ずご確認ください。",
+      "disclosureSpending": "ご利用のプロバイダ管理画面にて月間の利用上限・予算アラートを設定することをおすすめします。"
     },
     "about": {
       "tagline": "フィルムスキャンのためのミニマルな暗室コンタクトシート＆一括EXIFワークフロー。",
@@ -364,5 +396,43 @@
     "subtitle": "このリリースの主なハイライト",
     "continue": "続ける",
     "closeAria": "新機能を閉じる"
+  },
+  "aiLocationModal": {
+    "title": "AI で撮影場所を推測",
+    "preparingPreview": "メタデータ除去済みプレビューを作成中…",
+    "previewUnavailable": "プレビューを生成できませんでした。",
+    "metadataStrippedNotice": "最大 1280px に縮小 · EXIF / GPS / ファイル名を完全削除済み",
+    "facesBlurredCount_one": "送信前に {{count}} 人の顔をローカルで自動ぼかし処理しました",
+    "facesBlurredCount_other": "送信前に {{count}} 人の顔をローカルで自動ぼかし処理しました",
+    "noFacesDetected": "ローカル顔検出を実行済み — 画面内に顔は見つかりませんでした",
+    "faceRedactionDisabledWarning": "設定で顔ぼかしがオフになっています。送信前にプレビューをよく確認してください。",
+    "faceDetectionUnavailableWarning": "お使いの OS ではローカル自動顔検出が利用できません。送信前にプレビューをよく確認してください。",
+    "includeOcrHintsLabel": "ローカル OCR の看板・店舗名ヒントを含める（{{count}} 件）",
+    "uploadConfirmHint": "「AI に送信」を押すと、この一時プレビューのみがご自身の API キーで {{provider}} へ直接送信されます。元のフィルムスキャン画像は一切変更されません。",
+    "coordinatesLabel": "緯度・経度",
+    "headingLabel": "カメラの方角",
+    "headingNotInferred": "推定不可",
+    "reasonLabel": "推測の根拠：",
+    "applyNotice": "内容を確認してください。下のボタンで確定するまで EXIF に GPS 情報は書き込まれません。",
+    "confidence": {
+      "high": "確度：高",
+      "medium": "確度：中",
+      "low": "確度：低"
+    },
+    "cancel": "キャンセル",
+    "sendToAi": "AI に送信",
+    "lookingUp": "風景を解析中…",
+    "retry": "再試行",
+    "applyToThisFrame": "このコマに適用",
+    "applyToSelected": "選択中の {{count}} 枚に適用",
+    "applyToAdjacent": "前後のコマに適用（±2 · {{count}} 枚）",
+    "openSettingsBtn": "AI 設定を開く",
+    "errors": {
+      "keyMissing": "選択中の AI プロバイダに API キーが登録されていません。",
+      "keyInvalid": "API キーが拒否されました（HTTP 401/403）。設定を確認してください。",
+      "rateLimited": "レート制限または利用上限に達しました（HTTP 429）。",
+      "timeout": "30 秒でタイムアウトしました。再度お試しください。",
+      "parseFailed": "AI から無効または範囲外の座標が返されました。再試行してください。"
+    }
   }
 }

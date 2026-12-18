@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, CheckCircle2, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { AiLocationModal } from "./components/AiLocationModal";
 import { BatchInspector } from "./components/BatchInspector";
 import { BottomActionBar } from "./components/BottomActionBar";
 import { CompletionModal } from "./components/CompletionModal";
@@ -33,9 +34,11 @@ import {
   deletePresetCommand,
   detectDateImprintsCommand,
   exportRollsCommand,
+  getApiKeyPreviewCommand,
   getAppMetadataCommand,
   getCustomGearCommand,
   getDefaultGDriveImportDirCommand,
+  hasApiKeyCommand,
   importPathsIntoRollsCommand,
   importRollToApplePhotosCommand,
   isMacOSPlatform,
@@ -72,6 +75,7 @@ import {
 import {
   APPLE_PHOTOS_AUTOMATION_SETTINGS_URL,
   type AddCustomGearInput,
+  type AiLocationResult,
   type AppMetadata,
   type ApplePhotosPermissionStatus,
   type AppPreferences,
@@ -95,6 +99,7 @@ import {
   type FilmRoll,
   applyDetectedDatePreservingTime,
   formatApplePhotosAlbumName,
+  type FrameGpsOverride,
   type FrameLensOverride,
   type GearCatalog,
   getBundledDefaultCatalog,
@@ -156,6 +161,9 @@ export const App: React.FC = () => {
   const [presets, setPresets] = useState<ExifPreset[]>([]);
   const [isPresetModalOpen, setIsPresetModalOpen] = useState<boolean>(false);
   const [isGDriveModalOpen, setIsGDriveModalOpen] = useState<boolean>(false);
+  const [hasAiApiKey, setHasAiApiKey] = useState<boolean>(false);
+  const [aiApiKeyPreview, setAiApiKeyPreview] = useState<string | null>(null);
+  const [aiLookupFramePath, setAiLookupFramePath] = useState<string | null>(null);
   const [baseOutputDir, setBaseOutputDir] = useState<string>("");
   const [defaultGDriveImportDir, setDefaultGDriveImportDir] =
     useState<string>("~/Pictures/Perfs Imports");
@@ -285,6 +293,30 @@ export const App: React.FC = () => {
     setIsSettingsOpen(true);
     void recheckApplePhotosPermission();
   }, [recheckApplePhotosPermission]);
+
+  const refreshAiKeyStatus = useCallback(async () => {
+    try {
+      const [hasKey, preview] = await Promise.all([
+        hasApiKeyCommand(preferences.aiProvider),
+        getApiKeyPreviewCommand(preferences.aiProvider),
+      ]);
+      setHasAiApiKey(hasKey);
+      setAiApiKeyPreview(preview);
+    } catch {
+      setHasAiApiKey(false);
+      setAiApiKeyPreview(null);
+    }
+  }, [preferences.aiProvider]);
+
+  useEffect(() => {
+    void refreshAiKeyStatus();
+  }, [refreshAiKeyStatus]);
+
+  const openAiLocationSettings = useCallback(() => {
+    setSettingsInitialTab("ai");
+    setIsSettingsOpen(true);
+    void refreshAiKeyStatus();
+  }, [refreshAiKeyStatus]);
 
   // Adaptive dark / light class sync on <html>
   useEffect(() => {
@@ -528,6 +560,7 @@ export const App: React.FC = () => {
               lensOverride: prior?.lensOverride ?? frame.lensOverride ?? null,
               timestampOverride:
                 prior?.timestampOverride ?? frame.timestampOverride ?? null,
+              gpsOverride: prior?.gpsOverride ?? frame.gpsOverride ?? null,
             });
           }
           next[existingIdx] = {
@@ -1358,6 +1391,127 @@ export const App: React.FC = () => {
     t,
   ]);
 
+  const buildGpsOverrideFromAiResult = useCallback(
+    (result: AiLocationResult): FrameGpsOverride => ({
+      latitude: result.latitude,
+      longitude: result.longitude,
+      headingDeg: result.headingDeg,
+      locationName: result.locationName,
+      region: result.region,
+    }),
+    []
+  );
+
+  const handleApplyAiLocationToFrame = useCallback(
+    (framePath: string, result: AiLocationResult) => {
+      if (!activeRoll) return;
+      const targetRollId = activeRoll.id;
+      const gps = buildGpsOverrideFromAiResult(result);
+      setRolls((prev) =>
+        prev.map((r) => {
+          if (r.id !== targetRollId) return r;
+          return {
+            ...r,
+            frames: r.frames.map((frame) =>
+              frame.path === framePath ? { ...frame, gpsOverride: gps } : frame
+            ),
+          };
+        })
+      );
+      setAiLookupFramePath(null);
+      showTimedToast(
+        t("notifications.aiLocationApplied", {
+          count: 1,
+          location: result.locationName,
+        })
+      );
+    },
+    [activeRoll, buildGpsOverrideFromAiResult, showTimedToast, t]
+  );
+
+  const handleApplyAiLocationToSelectedFrames = useCallback(
+    (result: AiLocationResult) => {
+      if (!activeRoll || activeRoll.selectedFrameIds.length === 0) return;
+      const targetRollId = activeRoll.id;
+      const selectedSet = new Set(activeRoll.selectedFrameIds);
+      const gps = buildGpsOverrideFromAiResult(result);
+      setRolls((prev) =>
+        prev.map((r) => {
+          if (r.id !== targetRollId) return r;
+          return {
+            ...r,
+            frames: r.frames.map((frame) =>
+              selectedSet.has(frame.path) ? { ...frame, gpsOverride: gps } : frame
+            ),
+          };
+        })
+      );
+      setAiLookupFramePath(null);
+      showTimedToast(
+        t("notifications.aiLocationApplied", {
+          count: selectedSet.size,
+          location: result.locationName,
+        })
+      );
+    },
+    [activeRoll, buildGpsOverrideFromAiResult, showTimedToast, t]
+  );
+
+  const handleApplyAiLocationToAdjacentFrames = useCallback(
+    (anchorPath: string, result: AiLocationResult) => {
+      if (!activeRoll) return;
+      const targetRollId = activeRoll.id;
+      const anchorIdx = activeRoll.frames.findIndex((f) => f.path === anchorPath);
+      if (anchorIdx < 0) return;
+      const gps = buildGpsOverrideFromAiResult(result);
+      let appliedCount = 0;
+
+      setRolls((prev) =>
+        prev.map((r) => {
+          if (r.id !== targetRollId) return r;
+          return {
+            ...r,
+            frames: r.frames.map((frame, idx) => {
+              if (Math.abs(idx - anchorIdx) <= 2) {
+                appliedCount++;
+                return { ...frame, gpsOverride: gps };
+              }
+              return frame;
+            }),
+          };
+        })
+      );
+      setAiLookupFramePath(null);
+      showTimedToast(
+        t("notifications.aiLocationApplied", {
+          count: Math.max(1, appliedCount),
+          location: result.locationName,
+        })
+      );
+    },
+    [activeRoll, buildGpsOverrideFromAiResult, showTimedToast, t]
+  );
+
+  const handleClearFramesGps = useCallback(
+    (framePaths: string[]) => {
+      if (!activeRoll || framePaths.length === 0) return;
+      const targetRollId = activeRoll.id;
+      const pathSet = new Set(framePaths);
+      setRolls((prev) =>
+        prev.map((r) => {
+          if (r.id !== targetRollId) return r;
+          return {
+            ...r,
+            frames: r.frames.map((frame) =>
+              pathSet.has(frame.path) ? { ...frame, gpsOverride: null } : frame
+            ),
+          };
+        })
+      );
+    },
+    [activeRoll]
+  );
+
   // Contact sheet keyboard shortcuts: Cmd/Ctrl + A (select all frames) & Escape (clear selection)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -1367,6 +1521,7 @@ export const App: React.FC = () => {
         Boolean(whatsNewRelease) ||
         isPresetModalOpen ||
         isGDriveModalOpen ||
+        Boolean(aiLookupFramePath) ||
         isReportModalOpen ||
         Boolean(pendingDuplicateExportRolls) ||
         Boolean(exportSummary)
@@ -1464,10 +1619,14 @@ export const App: React.FC = () => {
         preferences.incrementStepSeconds
       );
       const frameTimestamps: Record<string, string> = {};
+      const frameGps: Record<string, FrameGpsOverride> = {};
       for (const f of r.frames) {
         const writeTs = tsResolution.byPath[f.path]?.writeTimestamp;
         if (writeTs) {
           frameTimestamps[f.path] = writeTs;
+        }
+        if (f.gpsOverride) {
+          frameGps[f.path] = f.gpsOverride;
         }
       }
       return {
@@ -1477,6 +1636,7 @@ export const App: React.FC = () => {
         config: normalizeCheckboxFreeConfig(r.config),
         frameOverrides,
         frameTimestamps,
+        frameGps,
       };
     });
 
@@ -1674,6 +1834,12 @@ export const App: React.FC = () => {
                 isDetectingDateImprints={isDetectingDateImprints}
                 dateImprintProgress={dateImprintProgress}
                 onDetectDateImprints={() => void handleDetectDateImprints()}
+                hasAiApiKey={hasAiApiKey}
+                onOpenAiLocationLookup={(framePath) =>
+                  setAiLookupFramePath(framePath)
+                }
+                onOpenAiSettings={openAiLocationSettings}
+                onClearFramesGps={handleClearFramesGps}
                 onClearFrameSelection={handleClearFrameSelection}
                 onResetRollConfig={handleResetActiveRollConfig}
                 onCopyCameraLensToAllRolls={handleCopyCameraLensToAllRolls}
@@ -1771,6 +1937,26 @@ export const App: React.FC = () => {
         }}
         onOpenOnboardingGuide={handleOpenOnboardingGuideFromSettings}
         onResetOnboardingAndTips={handleResetOnboardingAndTips}
+        hasAiApiKey={hasAiApiKey}
+        aiApiKeyPreview={aiApiKeyPreview}
+        onAiKeyStateChanged={() => void refreshAiKeyStatus()}
+      />
+
+      <AiLocationModal
+        isOpen={Boolean(aiLookupFramePath && activeRoll)}
+        targetFrame={
+          activeRoll?.frames.find((f) => f.path === aiLookupFramePath) ?? null
+        }
+        targetRollFrames={activeRoll?.frames ?? []}
+        selectedFrameIds={activeRoll?.selectedFrameIds ?? []}
+        provider={preferences.aiProvider}
+        model={preferences.aiModel}
+        redactFaces={preferences.aiRedactFaces}
+        onClose={() => setAiLookupFramePath(null)}
+        onOpenAiSettings={openAiLocationSettings}
+        onApplyToFrame={handleApplyAiLocationToFrame}
+        onApplyToSelectedFrames={handleApplyAiLocationToSelectedFrames}
+        onApplyToAdjacentFrames={handleApplyAiLocationToAdjacentFrames}
       />
 
       <OnboardingModal

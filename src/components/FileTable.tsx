@@ -438,6 +438,21 @@ export const FileTable: React.FC<FileTableProps> = ({
                       <Check className="w-2.5 h-2.5 stroke-[3]" />
                     </span>
                   )}
+
+                  {/* Queued GPS Tag Badge */}
+                  {item.gpsOverride && (
+                    <span
+                      data-testid={`frame-gps-badge-${frameIndex + 1}`}
+                      title={
+                        item.gpsOverride.locationName?.trim() ||
+                        `${item.gpsOverride.latitude.toFixed(4)}, ${item.gpsOverride.longitude.toFixed(4)}`
+                      }
+                      className="absolute top-1.5 right-1.5 z-10 px-1.5 py-0.5 rounded-full bg-black/75 text-amber-300 backdrop-blur-sm inline-flex items-center gap-0.5 text-[0.5625rem] font-mono font-semibold shadow-sm"
+                    >
+                      <MapPin className="w-2.5 h-2.5 shrink-0" />
+                      <span>GPS</span>
+                    </span>
+                  )}
                 </div>
               </div>
 

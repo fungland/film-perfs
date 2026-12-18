@@ -1,6 +1,6 @@
 use crate::models::{
-    ExifMetadata, ExportPreferences, FieldToggle, FrameLensOverride, ImageItem, RawExifTag,
-    RollDateConfig, RollExifConfig,
+    ExifMetadata, ExportPreferences, FieldToggle, FrameGpsOverride, FrameLensOverride, ImageItem,
+    RawExifTag, RollDateConfig, RollExifConfig,
 };
 use crate::thumbnail::generate_thumbnail_and_dimensions;
 use chrono::{Duration, NaiveDateTime};
@@ -575,6 +575,40 @@ pub fn export_roll_frame(
     )
 }
 
+/// Converts non-negative decimal degrees to EXIF DMS rational triples `[deg/1, min/1, sec*10000/10000]`.
+fn decimal_degrees_to_dms_rationals(abs_deg: f64) -> Vec<uR64> {
+    let clamped = abs_deg.abs();
+    let deg = clamped.floor();
+    let min_float = (clamped - deg) * 60.0;
+    let mut min = min_float.floor();
+    let mut sec_scaled = (((min_float - min) * 60.0) * 10_000.0).round();
+
+    if sec_scaled >= 600_000.0 {
+        sec_scaled = 0.0;
+        min += 1.0;
+    }
+    let mut deg_u32 = deg as u32;
+    if min >= 60.0 {
+        min = 0.0;
+        deg_u32 = deg_u32.saturating_add(1);
+    }
+
+    vec![
+        uR64 {
+            nominator: deg_u32,
+            denominator: 1,
+        },
+        uR64 {
+            nominator: min as u32,
+            denominator: 1,
+        },
+        uR64 {
+            nominator: sec_scaled as u32,
+            denominator: 10_000,
+        },
+    ]
+}
+
 /// Copies a single frame into `roll_output_dir` with full export preferences (custom step seconds & scanner EXIF mode).
 pub fn export_roll_frame_with_options(
     source_path: &Path,
@@ -583,6 +617,27 @@ pub fn export_roll_frame_with_options(
     frame_index: usize,
     config: &RollExifConfig,
     prefs: &ExportPreferences,
+) -> Result<PathBuf, String> {
+    export_roll_frame_with_gps(
+        source_path,
+        roll_output_dir,
+        dest_file_prefix,
+        frame_index,
+        config,
+        prefs,
+        None,
+    )
+}
+
+/// Copies a single frame into `roll_output_dir` with export preferences and optional user-confirmed GPS coordinates/heading.
+pub fn export_roll_frame_with_gps(
+    source_path: &Path,
+    roll_output_dir: &Path,
+    dest_file_prefix: Option<&str>,
+    frame_index: usize,
+    config: &RollExifConfig,
+    prefs: &ExportPreferences,
+    frame_gps: Option<&FrameGpsOverride>,
 ) -> Result<PathBuf, String> {
     if !source_path.exists() {
         return Err("Source scan file does not exist".to_string());
@@ -758,6 +813,42 @@ pub fn export_roll_frame_with_options(
             metadata.remove_tag(gps_tag);
         }
         metadata.remove_tag(ExifTag::GPSInfo(Vec::new()));
+    }
+
+    if let Some(gps) = frame_gps {
+        if gps.latitude.is_finite()
+            && (-90.0..=90.0).contains(&gps.latitude)
+            && gps.longitude.is_finite()
+            && (-180.0..=180.0).contains(&gps.longitude)
+        {
+            metadata.set_tag(ExifTag::GPSLatitudeRef(if gps.latitude >= 0.0 {
+                "N".to_string()
+            } else {
+                "S".to_string()
+            }));
+            metadata.set_tag(ExifTag::GPSLatitude(decimal_degrees_to_dms_rationals(
+                gps.latitude,
+            )));
+            metadata.set_tag(ExifTag::GPSLongitudeRef(if gps.longitude >= 0.0 {
+                "E".to_string()
+            } else {
+                "W".to_string()
+            }));
+            metadata.set_tag(ExifTag::GPSLongitude(decimal_degrees_to_dms_rationals(
+                gps.longitude,
+            )));
+
+            if let Some(heading) = gps.heading_deg {
+                if heading.is_finite() && (0.0..=360.0).contains(&heading) {
+                    let normalized = heading.rem_euclid(360.0);
+                    metadata.set_tag(ExifTag::GPSImgDirectionRef("T".to_string()));
+                    metadata.set_tag(ExifTag::GPSImgDirection(vec![uR64 {
+                        nominator: (normalized * 100.0).round() as u32,
+                        denominator: 100,
+                    }]));
+                }
+            }
+        }
     }
 
     if let Err(primary_err) = metadata.write_to_file(&dest_path) {
@@ -1108,5 +1199,53 @@ mod tests {
             .raw_tags
             .iter()
             .any(|t| t.name == "ModifyDate" && t.value == "2026:12:09 14:35:00"));
+    }
+
+    #[test]
+    fn test_export_writes_gps_and_direction_without_modifying_original() {
+        let in_dir = tempdir().unwrap();
+        let out_dir = tempdir().unwrap();
+
+        let src = in_dir.path().join("scan_001.jpg");
+        create_sample_jpeg(&src);
+        let original_bytes = fs::read(&src).unwrap();
+
+        let gps = FrameGpsOverride {
+            latitude: 22.2819,
+            longitude: 114.1585,
+            heading_deg: Some(315.0),
+            location_name: Some("Central, Hong Kong".to_string()),
+            region: Some("Hong Kong".to_string()),
+        };
+
+        let cfg = RollExifConfig::default();
+        let exported = export_roll_frame_with_gps(
+            &src,
+            out_dir.path(),
+            None,
+            0,
+            &cfg,
+            &ExportPreferences::default(),
+            Some(&gps),
+        )
+        .unwrap();
+
+        assert_eq!(fs::read(&src).unwrap(), original_bytes);
+        assert!(!read_exif_metadata(&src).has_gps);
+
+        let exported_exif = read_exif_metadata(&exported);
+        assert!(exported_exif.has_gps);
+        assert!(exported_exif
+            .raw_tags
+            .iter()
+            .any(|t| t.name == "GPSLatitudeRef" && t.value.contains('N')));
+        assert!(exported_exif
+            .raw_tags
+            .iter()
+            .any(|t| t.name == "GPSLongitudeRef" && t.value.contains('E')));
+        assert!(exported_exif
+            .raw_tags
+            .iter()
+            .any(|t| t.name == "GPSImgDirection"));
     }
 }

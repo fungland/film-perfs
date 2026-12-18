@@ -175,6 +175,19 @@ pub struct FrameLensOverride {
     pub shutter_speed: String,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct FrameGpsOverride {
+    pub latitude: f64,
+    pub longitude: f64,
+    #[serde(default)]
+    pub heading_deg: Option<f64>,
+    #[serde(default)]
+    pub location_name: Option<String>,
+    #[serde(default)]
+    pub region: Option<String>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RollExportInput {
@@ -186,6 +199,8 @@ pub struct RollExportInput {
     pub frame_overrides: std::collections::HashMap<String, FrameLensOverride>,
     #[serde(default)]
     pub frame_timestamps: std::collections::HashMap<String, String>,
+    #[serde(default)]
+    pub frame_gps: std::collections::HashMap<String, FrameGpsOverride>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

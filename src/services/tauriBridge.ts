@@ -1091,3 +1091,143 @@ export async function subscribeDateImprintProgress(
     }
   );
 }
+
+// Ephemeral in-memory keyring mock ONLY for pure browser preview mode (never persisted to localStorage)
+const browserEphemeralAiKeys = new Map<string, string>();
+
+function maskBrowserMockKey(key: string): string {
+  const trimmed = key.trim();
+  if (trimmed.length >= 10) {
+    return `${trimmed.slice(0, 4)}...${trimmed.slice(-3)}`;
+  }
+  return "••••";
+}
+
+export async function setApiKeyCommand(
+  provider: import("../types/exif").AiProviderId,
+  key: string
+): Promise<void> {
+  if (!isTauri()) {
+    browserEphemeralAiKeys.set(provider, key.trim());
+    return;
+  }
+  await invoke("set_api_key", { provider, key });
+}
+
+export async function hasApiKeyCommand(
+  provider: import("../types/exif").AiProviderId
+): Promise<boolean> {
+  if (!isTauri()) {
+    return (browserEphemeralAiKeys.get(provider)?.length ?? 0) > 0;
+  }
+  return invoke<boolean>("has_api_key", { provider });
+}
+
+export async function deleteApiKeyCommand(
+  provider: import("../types/exif").AiProviderId
+): Promise<void> {
+  if (!isTauri()) {
+    browserEphemeralAiKeys.delete(provider);
+    return;
+  }
+  await invoke("delete_api_key", { provider });
+}
+
+export async function getApiKeyPreviewCommand(
+  provider: import("../types/exif").AiProviderId
+): Promise<string | null> {
+  if (!isTauri()) {
+    const val = browserEphemeralAiKeys.get(provider);
+    return val ? maskBrowserMockKey(val) : null;
+  }
+  return invoke<string | null>("get_api_key_preview", { provider });
+}
+
+export async function testApiKeyCommand(
+  provider: import("../types/exif").AiProviderId,
+  model?: string
+): Promise<import("../types/exif").ApiKeyTestResult> {
+  if (!isTauri()) {
+    const val = browserEphemeralAiKeys.get(provider);
+    if (!val) {
+      return {
+        ok: false,
+        statusCode: 0,
+        message: "AI_KEY_MISSING: No API key configured.",
+      };
+    }
+    await new Promise((r) => setTimeout(r, 250));
+    return {
+      ok: true,
+      statusCode: 200,
+      message: "Connected (Browser Preview)",
+    };
+  }
+  return invoke<import("../types/exif").ApiKeyTestResult>("test_api_key", {
+    provider,
+    model: model?.trim() || null,
+  });
+}
+
+export async function prepareLocationLookupImageCommand(
+  path: string,
+  redactFaces: boolean
+): Promise<import("../types/exif").RedactedPreview> {
+  if (!isTauri()) {
+    await new Promise((r) => setTimeout(r, 200));
+    const blankB64 = "";
+    return {
+      dataUrl:
+        "data:image/svg+xml;utf8," +
+        encodeURIComponent(
+          `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="426"><rect width="640" height="426" fill="#231d18"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#d97706" font-family="sans-serif" font-size="18">Redacted Preview (Browser Mock)</text></svg>`
+        ),
+      imageBase64: blankB64,
+      width: 1280,
+      height: 853,
+      byteSize: 94_200,
+      facesRedactedCount: redactFaces ? 1 : 0,
+      faceDetectionAvailable: isMacOSPlatform(),
+      faceDetectionRan: redactFaces && isMacOSPlatform(),
+      faceDetectionNote: redactFaces ? null : "DISABLED_BY_USER",
+      ocrHints: ["Des Voeux Rd Central", "Tram 118"],
+    };
+  }
+  return invoke<import("../types/exif").RedactedPreview>(
+    "prepare_location_lookup_image",
+    {
+      path,
+      redactFaces,
+    }
+  );
+}
+
+export async function lookupLocationByAiCommand(
+  imageBase64: string,
+  provider: import("../types/exif").AiProviderId,
+  model?: string,
+  ocrHints?: string[]
+): Promise<import("../types/exif").AiLocationResult> {
+  if (!isTauri()) {
+    await new Promise((r) => setTimeout(r, 500));
+    return {
+      locationName: "Des Voeux Road Central, Central",
+      region: "Hong Kong",
+      latitude: 22.2819,
+      longitude: 114.1585,
+      headingDeg: 315,
+      confidence: "high",
+      reason:
+        "Visible double-decker tramway tracks and surrounding financial district skyline.",
+    };
+  }
+  return invoke<import("../types/exif").AiLocationResult>(
+    "lookup_location_by_ai",
+    {
+      imageBase64,
+      provider,
+      model: model?.trim() || null,
+      ocrHints: ocrHints && ocrHints.length > 0 ? ocrHints : null,
+    }
+  );
+}

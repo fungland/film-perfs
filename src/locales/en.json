@@ -103,7 +103,13 @@
     "detectingDateImprint": "Scanning {{completed}}/{{total}}…",
     "detectDateImprintTooltipRoll": "Scan bottom-right corners for imprinted film dates across this roll",
     "detectDateImprintTooltipSelected": "Scan bottom-right corners for imprinted film dates on selected frames",
-    "dateOrderTooltip": "Date imprint order: YY/MM/DD vs DD/MM/YY"
+    "dateOrderTooltip": "Date imprint order: YY/MM/DD vs DD/MM/YY",
+    "locationSectionTitle": "Location / GPS",
+    "clearGpsBtn": "Clear",
+    "guessLocationWithAi": "Guess Location with AI",
+    "configureAiKeyPrompt": "Set Up AI Location (BYOK)…",
+    "guessLocationTooltip": "Preview a metadata-stripped copy and estimate location & heading using your own AI key",
+    "guessLocationNeedsKeyTooltip": "Configure your own API key in Settings → AI Location to enable optional location lookup"
   },
   "combobox": {
     "saveToCatalog": "Save",
@@ -166,6 +172,7 @@
     "dateImprintDetected": "Detected dates on {{matched}} / {{total}} frames",
     "dateImprintNone": "No film date imprints found ({{total}} frames scanned)",
     "dateImprintFailed": "Date imprint detection failed: {{error}}",
+    "aiLocationApplied": "Queued location “{{location}}” for {{count}} frame(s)",
     "reportAction": "Report",
     "dismiss": "Dismiss"
   },
@@ -176,6 +183,7 @@
       "general": "General",
       "export": "Export",
       "catalog": "Catalog",
+      "ai": "AI Location",
       "about": "About"
     },
     "general": {
@@ -247,6 +255,30 @@
       "deleteItemAria": "Delete {{name}}",
       "savedPresetsTitle": "Saved Presets",
       "emptyPresets": "No presets saved yet."
+    },
+    "ai": {
+      "sectionTitle": "AI Location Lookup (Optional)",
+      "providerLabel": "AI Provider",
+      "modelLabel": "Model Name (Optional)",
+      "apiKeyLabel": "API Key (Stored in OS Keychain / Credential Manager)",
+      "keySavedBadge": "Saved: {{preview}}",
+      "keyNotSaved": "Not configured",
+      "apiKeyPlaceholder": "Paste your API key…",
+      "apiKeyReplacePlaceholder": "Enter a new key to replace…",
+      "saveKeyBtn": "Save",
+      "testKeyBtn": "Test Key",
+      "removeKeyBtn": "Remove API Key",
+      "keySavedSuccess": "API key saved securely to your OS credential store.",
+      "keyRemovedSuccess": "API key removed from your OS credential store.",
+      "testKeySuccess": "Connection verified! API key is valid.",
+      "privacyTitle": "Privacy & Safety",
+      "redactFacesLabel": "Redact faces before AI lookup",
+      "redactFacesDesc": "Automatically detect and blur faces locally (macOS Vision) before previewing or uploading.",
+      "disclosureTitle": "Before You Enable AI Location Lookup",
+      "disclosureOffline": "Perfs runs 100% offline by default. Requests go directly to your chosen provider using your own key—no Perfs proxy server.",
+      "disclosurePreview": "Only a resized (1280px max), metadata-stripped temporary JPEG preview is uploaded. Original scan files are never altered.",
+      "disclosureBackground": "Background details such as license plates, house numbers, or shop interiors may still appear in the uploaded preview.",
+      "disclosureSpending": "Configure monthly usage and spending caps in your AI provider dashboard."
     },
     "about": {
       "tagline": "Minimalist darkroom contact sheet & batch EXIF workflow for analog film scans.",
@@ -364,5 +396,43 @@
     "subtitle": "Curated highlights from this release",
     "continue": "Continue",
     "closeAria": "Close What's New"
+  },
+  "aiLocationModal": {
+    "title": "Guess Location with AI",
+    "preparingPreview": "Preparing metadata-stripped preview…",
+    "previewUnavailable": "Preview could not be generated.",
+    "metadataStrippedNotice": "Resized to max 1280px · EXIF, GPS & filenames stripped",
+    "facesBlurredCount_one": "{{count}} face automatically blurred locally before upload",
+    "facesBlurredCount_other": "{{count}} faces automatically blurred locally before upload",
+    "noFacesDetected": "Local face scan ran — no faces detected in frame",
+    "faceRedactionDisabledWarning": "Face blurring is turned off in Settings. Check the preview carefully before uploading.",
+    "faceDetectionUnavailableWarning": "Automatic local face detection is unavailable on this OS. Inspect the preview carefully before uploading.",
+    "includeOcrHintsLabel": "Include local OCR text hints ({{count}})",
+    "uploadConfirmHint": "Clicking Send to AI uploads ONLY this temporary preview directly to {{provider}} using your own API key. Your original film scan file stays untouched.",
+    "coordinatesLabel": "Coordinates",
+    "headingLabel": "Direction",
+    "headingNotInferred": "Not inferred",
+    "reasonLabel": "Visual clues:",
+    "applyNotice": "Review the coordinates above. Nothing is saved to EXIF until you confirm below.",
+    "confidence": {
+      "high": "High confidence",
+      "medium": "Medium confidence",
+      "low": "Low confidence"
+    },
+    "cancel": "Cancel",
+    "sendToAi": "Send to AI",
+    "lookingUp": "Analyzing scene…",
+    "retry": "Retry",
+    "applyToThisFrame": "Apply to This Frame",
+    "applyToSelected": "Apply to Selected ({{count}})",
+    "applyToAdjacent": "Apply to Adjacent (±2 · {{count}})",
+    "openSettingsBtn": "Open AI Settings",
+    "errors": {
+      "keyMissing": "No API key is saved for the selected AI provider.",
+      "keyInvalid": "The provider rejected your API key (401/403). Check or replace it in Settings.",
+      "rateLimited": "Rate limit or quota reached (429). Check your provider dashboard usage limits.",
+      "timeout": "Request timed out after 30 seconds. Please retry.",
+      "parseFailed": "AI returned an unreadable or out-of-range coordinate response. Try again."
+    }
   }
 }

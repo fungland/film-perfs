@@ -1,0 +1,838 @@
+use base64::{engine::general_purpose::STANDARD as BASE64_STANDARD, Engine as _};
+use image::codecs::jpeg::JpegEncoder;
+use image::imageops::FilterType;
+use image::{GenericImageView, ImageEncoder, RgbImage};
+use keyring::Entry;
+use reqwest::header::{AUTHORIZATION, CONTENT_TYPE};
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+use std::path::Path;
+use std::time::Duration;
+
+const KEYRING_SERVICE: &str = "com.fungland.film-perfs";
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ApiKeyTestResult {
+    pub ok: bool,
+    pub status_code: u16,
+    pub message: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RedactedPreview {
+    pub data_url: String,
+    pub image_base64: String,
+    pub width: u32,
+    pub height: u32,
+    pub byte_size: usize,
+    pub faces_redacted_count: usize,
+    pub face_detection_available: bool,
+    pub face_detection_ran: bool,
+    pub face_detection_note: Option<String>,
+    pub ocr_hints: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct AiLocationResult {
+    pub location_name: String,
+    pub region: String,
+    pub latitude: f64,
+    pub longitude: f64,
+    pub heading_deg: Option<f64>,
+    pub confidence: String,
+    pub reason: String,
+}
+
+pub(crate) fn normalize_provider(
+    provider: &str,
+) -> Result<(&'static str, &'static str, &'static str), String> {
+    match provider.trim().to_ascii_lowercase().as_str() {
+        "gemini" | "google" | "google-gemini" => Ok(("gemini", "gemini_api_key", "gemini-2.5-flash")),
+        "openai" | "gpt" => Ok(("openai", "openai_api_key", "gpt-4o-mini")),
+        other => Err(format!("Unsupported AI provider: {other}")),
+    }
+}
+
+pub fn mask_api_key(secret: &str) -> String {
+    let trimmed = secret.trim();
+    let chars: Vec<char> = trimmed.chars().collect();
+    if chars.len() >= 10 {
+        let head: String = chars[..4].iter().collect();
+        let tail: String = chars[chars.len() - 3..].iter().collect();
+        format!("{head}...{tail}")
+    } else if chars.len() >= 6 {
+        let head: String = chars[..2].iter().collect();
+        let tail: String = chars[chars.len() - 2..].iter().collect();
+        format!("{head}...{tail}")
+    } else {
+        "••••".to_string()
+    }
+}
+
+pub fn set_api_key_in_keyring(provider: &str, key: &str) -> Result<(), String> {
+    let (_, account, _) = normalize_provider(provider)?;
+    let trimmed = key.trim();
+    if trimmed.is_empty() {
+        return Err("API key cannot be empty.".to_string());
+    }
+    let entry =
+        Entry::new(KEYRING_SERVICE, account).map_err(|e| format!("Keyring init failed: {e}"))?;
+    entry
+        .set_password(trimmed)
+        .map_err(|e| format!("Failed to save API key to OS keychain: {e}"))?;
+    Ok(())
+}
+
+pub fn has_api_key_in_keyring(provider: &str) -> Result<bool, String> {
+    let (_, account, _) = normalize_provider(provider)?;
+    let entry =
+        Entry::new(KEYRING_SERVICE, account).map_err(|e| format!("Keyring init failed: {e}"))?;
+    match entry.get_password() {
+        Ok(val) => Ok(!val.trim().is_empty()),
+        Err(keyring::Error::NoEntry) => Ok(false),
+        Err(e) => Err(format!("Failed to check OS keychain: {e}")),
+    }
+}
+
+pub fn delete_api_key_in_keyring(provider: &str) -> Result<(), String> {
+    let (_, account, _) = normalize_provider(provider)?;
+    let entry =
+        Entry::new(KEYRING_SERVICE, account).map_err(|e| format!("Keyring init failed: {e}"))?;
+    match entry.delete_credential() {
+        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+        Err(e) => Err(format!("Failed to remove API key from OS keychain: {e}")),
+    }
+}
+
+pub fn get_api_key_preview_from_keyring(provider: &str) -> Result<Option<String>, String> {
+    let (_, account, _) = normalize_provider(provider)?;
+    let entry =
+        Entry::new(KEYRING_SERVICE, account).map_err(|e| format!("Keyring init failed: {e}"))?;
+    match entry.get_password() {
+        Ok(val) if !val.trim().is_empty() => Ok(Some(mask_api_key(&val))),
+        Ok(_) | Err(keyring::Error::NoEntry) => Ok(None),
+        Err(e) => Err(format!("Failed to read API key preview from OS keychain: {e}")),
+    }
+}
+
+fn read_api_key_secret(provider: &str) -> Result<String, String> {
+    let (canonical, account, _) = normalize_provider(provider)?;
+    let entry =
+        Entry::new(KEYRING_SERVICE, account).map_err(|e| format!("Keyring init failed: {e}"))?;
+    match entry.get_password() {
+        Ok(val) if !val.trim().is_empty() => Ok(val.trim().to_string()),
+        Ok(_) | Err(keyring::Error::NoEntry) => Err(format!(
+            "AI_KEY_MISSING: No API key configured for {canonical}."
+        )),
+        Err(e) => Err(format!("Failed to read API key from OS keychain: {e}")),
+    }
+}
+
+pub async fn test_api_key_connection(
+    provider: &str,
+    _model: Option<&str>,
+) -> Result<ApiKeyTestResult, String> {
+    let (canonical, _, _) = normalize_provider(provider)?;
+    let secret = read_api_key_secret(canonical)?;
+
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(15))
+        .build()
+        .map_err(|e| format!("AI_NETWORK_ERROR: Failed to create HTTP client: {e}"))?;
+
+    let resp = match canonical {
+        "gemini" => client
+            .get("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1")
+            .header("x-goog-api-key", secret.as_str())
+            .send()
+            .await,
+        "openai" => client
+            .get("https://api.openai.com/v1/models")
+            .header(AUTHORIZATION, format!("Bearer {secret}"))
+            .send()
+            .await,
+        _ => unreachable!(),
+    };
+
+    match resp {
+        Ok(r) => {
+            let status = r.status().as_u16();
+            if r.status().is_success() {
+                Ok(ApiKeyTestResult {
+                    ok: true,
+                    status_code: status,
+                    message: "Connected".to_string(),
+                })
+            } else if status == 401 || status == 403 {
+                Ok(ApiKeyTestResult {
+                    ok: false,
+                    status_code: status,
+                    message: "AI_KEY_INVALID: API key was rejected by provider.".to_string(),
+                })
+            } else if status == 429 {
+                Ok(ApiKeyTestResult {
+                    ok: false,
+                    status_code: status,
+                    message: "AI_RATE_LIMITED: Quota or rate limit exceeded.".to_string(),
+                })
+            } else {
+                Ok(ApiKeyTestResult {
+                    ok: false,
+                    status_code: status,
+                    message: format!("Provider returned HTTP {status}"),
+                })
+            }
+        }
+        Err(err) if err.is_timeout() => Ok(ApiKeyTestResult {
+            ok: false,
+            status_code: 0,
+            message: "AI_TIMEOUT: Request timed out.".to_string(),
+        }),
+        Err(err) => Ok(ApiKeyTestResult {
+            ok: false,
+            status_code: 0,
+            message: format!("AI_NETWORK_ERROR: Network error ({})", redact_secret_if_present(&err.to_string(), &secret)),
+        }),
+    }
+}
+
+fn redact_secret_if_present(msg: &str, secret: &str) -> String {
+    if secret.is_empty() {
+        msg.to_string()
+    } else {
+        msg.replace(secret, "[REDACTED]")
+    }
+}
+
+/// Loads `path` read-only, resizes in memory to max `1280px` long edge, extracts optional
+/// offline OCR hints, detects & blurs faces (when supported and enabled), and encodes a
+/// clean metadata-free JPEG preview buffer without ever touching disk files.
+pub fn prepare_location_lookup_image_blocking(
+    path_str: &str,
+    redact_faces: bool,
+) -> Result<RedactedPreview, String> {
+    let path = Path::new(path_str);
+    if !path.exists() {
+        return Err("Source scan file does not exist.".to_string());
+    }
+
+    let img = image::open(path).map_err(|e| format!("Failed to decode image: {e}"))?;
+    let (orig_w, orig_h) = img.dimensions();
+    if orig_w == 0 || orig_h == 0 {
+        return Err("Image has invalid dimensions.".to_string());
+    }
+
+    let long_edge = orig_w.max(orig_h);
+    let mut working_rgb: RgbImage = if long_edge > 1280 {
+        let scale = 1280.0 / (long_edge as f32);
+        let new_w = ((orig_w as f32) * scale).round().max(1.0) as u32;
+        let new_h = ((orig_h as f32) * scale).round().max(1.0) as u32;
+        img.resize_exact(new_w, new_h, FilterType::Triangle).to_rgb8()
+    } else {
+        img.to_rgb8()
+    };
+
+    let (w, h) = working_rgb.dimensions();
+
+    // Extract offline street-sign/shop OCR hints before redaction blurs any nearby faces.
+    let ocr_hints = crate::date_imprint::extract_local_text_hints(&working_rgb);
+
+    let (faces_redacted_count, face_detection_available, face_detection_ran, face_detection_note) =
+        if redact_faces {
+            redact_faces_in_memory(&mut working_rgb)
+        } else {
+            (
+                0,
+                is_local_face_detection_supported(),
+                false,
+                Some("DISABLED_BY_USER".to_string()),
+            )
+        };
+
+    // Re-encode strictly from raw RGB buffer with JpegEncoder — strips all EXIF, GPS, filenames, and maker notes.
+    let mut jpeg_bytes: Vec<u8> = Vec::new();
+    let encoder = JpegEncoder::new_with_quality(&mut jpeg_bytes, 82);
+    encoder
+        .write_image(
+            working_rgb.as_raw(),
+            w,
+            h,
+            image::ExtendedColorType::Rgb8,
+        )
+        .map_err(|e| format!("Failed to encode temporary JPEG preview: {e}"))?;
+
+    let image_base64 = BASE64_STANDARD.encode(&jpeg_bytes);
+    let data_url = format!("data:image/jpeg;base64,{image_base64}");
+
+    Ok(RedactedPreview {
+        data_url,
+        image_base64,
+        width: w,
+        height: h,
+        byte_size: jpeg_bytes.len(),
+        faces_redacted_count,
+        face_detection_available,
+        face_detection_ran,
+        face_detection_note,
+        ocr_hints,
+    })
+}
+
+fn is_local_face_detection_supported() -> bool {
+    cfg!(target_os = "macos")
+}
+
+#[cfg(target_os = "macos")]
+fn redact_faces_in_memory(rgb: &mut RgbImage) -> (usize, bool, bool, Option<String>) {
+    use objc2::rc::autoreleasepool;
+    use objc2::AnyThread;
+    use objc2_foundation::{NSArray, NSData, NSDictionary};
+    use objc2_vision::{VNDetectFaceRectanglesRequest, VNImageRequestHandler, VNRequest};
+    use std::io::Cursor;
+
+    let mut png_bytes: Vec<u8> = Vec::new();
+    if image::DynamicImage::ImageRgb8(rgb.clone())
+        .write_to(&mut Cursor::new(&mut png_bytes), image::ImageFormat::Png)
+        .is_err()
+    {
+        return (
+            0,
+            true,
+            false,
+            Some("FACE_DETECTION_ENCODE_ERROR".to_string()),
+        );
+    }
+
+    let (img_w, img_h) = rgb.dimensions();
+    let boxes_res: Result<Vec<(u32, u32, u32, u32)>, String> = autoreleasepool(|_| unsafe {
+        let ns_data = NSData::with_bytes(&png_bytes);
+        let options = NSDictionary::new();
+        let handler = VNImageRequestHandler::initWithData_options(
+            VNImageRequestHandler::alloc(),
+            &ns_data,
+            &options,
+        );
+
+        let face_request =
+            VNDetectFaceRectanglesRequest::init(VNDetectFaceRectanglesRequest::alloc());
+        let base_request: &VNRequest = face_request.as_ref();
+        let requests = NSArray::from_slice(&[base_request]);
+        if let Err(err) = handler.performRequests_error(&requests) {
+            return Err(format!("Vision face detection failed: {err:?}"));
+        }
+
+        let mut pixel_boxes = Vec::new();
+        if let Some(observations) = face_request.results() {
+            for obs in observations.iter() {
+                let bbox = obs.boundingBox();
+                let bw = (bbox.size.width as f64) * (img_w as f64);
+                let bh = (bbox.size.height as f64) * (img_h as f64);
+                let bx = (bbox.origin.x as f64) * (img_w as f64);
+                // Vision normalized origin is bottom-left; convert to top-left pixel space.
+                let by = (1.0 - (bbox.origin.y as f64) - (bbox.size.height as f64)) * (img_h as f64);
+
+                // Expand by 28% on each dimension for hair/jaw/side-profile coverage.
+                let pad_x = bw * 0.28;
+                let pad_y = bh * 0.28;
+
+                let x0 = (bx - pad_x).floor().max(0.0) as u32;
+                let y0 = (by - pad_y).floor().max(0.0) as u32;
+                let x1 = (bx + bw + pad_x).ceil().min(img_w as f64) as u32;
+                let y1 = (by + bh + pad_y).ceil().min(img_h as f64) as u32;
+
+                let rw = x1.saturating_sub(x0);
+                let rh = y1.saturating_sub(y0);
+                if rw >= 4 && rh >= 4 {
+                    pixel_boxes.push((x0, y0, rw, rh));
+                }
+            }
+        }
+        Ok(pixel_boxes)
+    });
+
+    match boxes_res {
+        Ok(boxes) => {
+            for (x, y, w, h) in &boxes {
+                apply_mosaic_blur_patch(rgb, *x, *y, *w, *h);
+            }
+            (boxes.len(), true, true, None)
+        }
+        Err(_) => (0, true, false, Some("FACE_DETECTION_ERROR".to_string())),
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+fn redact_faces_in_memory(_rgb: &mut RgbImage) -> (usize, bool, bool, Option<String>) {
+    (0, false, false, Some("UNAVAILABLE_ON_OS".to_string()))
+}
+
+fn apply_mosaic_blur_patch(rgb: &mut RgbImage, x0: u32, y0: u32, rw: u32, rh: u32) {
+    let sub = image::imageops::crop_imm(rgb, x0, y0, rw, rh).to_image();
+    let cell = (rw.min(rh) / 10).max(6);
+    let small_w = (rw / cell).max(4);
+    let small_h = (rh / cell).max(4);
+
+    let down = image::imageops::resize(&sub, small_w, small_h, FilterType::Triangle);
+    let mosaic = image::imageops::resize(&down, rw, rh, FilterType::Nearest);
+    let blurred = image::imageops::blur(&mosaic, 2.8);
+
+    for py in 0..rh {
+        for px in 0..rw {
+            let p = *blurred.get_pixel(px, py);
+            rgb.put_pixel(x0 + px, y0 + py, p);
+        }
+    }
+}
+
+fn build_geolocation_prompt(ocr_hints: &[String]) -> String {
+    let mut prompt = String::from(
+        "You are an expert visual geolocation analyst specializing in street-level film photography.\n\
+         Analyze this photograph carefully using architectural clues, street/shop signage, transit stops, \
+         road markings, utility/lamp post numbers, vegetation, and sunlight/shadow angles to estimate \
+         the most likely shooting location and camera compass heading.\n\n\
+         Return ONLY a single strict JSON object with these exact keys:\n\
+         {\n\
+           \"location_name\": \"Specific landmark, intersection, neighborhood, or street name\",\n\
+           \"region\": \"City, Region/Country\",\n\
+           \"latitude\": <number between -90 and 90>,\n\
+           \"longitude\": <number between -180 and 180>,\n\
+           \"heading_deg\": <number 0..360 (0=N, 90=E, 180=S, 270=W) or null if direction cannot be inferred>,\n\
+           \"confidence\": \"high\" | \"medium\" | \"low\",\n\
+           \"reason\": \"Brief factual explanation citing visible landmarks, signs, or lamp post IDs\"\n\
+         }\n\n\
+         Rules:\n\
+         - Never fabricate fake street names or lamp post IDs.\n\
+         - Use \"low\" confidence if clues only narrow down a broad city or district.\n\
+         - Set \"heading_deg\" to null unless camera orientation is reasonably clear.",
+    );
+
+    let clean_hints: Vec<String> = ocr_hints
+        .iter()
+        .map(|s| s.trim())
+        .filter(|s| !s.is_empty())
+        .take(12)
+        .map(|s| s.chars().take(80).collect())
+        .collect();
+
+    if !clean_hints.is_empty() {
+        prompt.push_str("\n\nLocally detected OCR text fragments from the scene (may contain minor OCR noise):\n- ");
+        prompt.push_str(&clean_hints.join("\n- "));
+    }
+
+    prompt
+}
+
+fn strip_markdown_json_fences(raw: &str) -> &str {
+    let trimmed = raw.trim();
+    if let Some(after_open) = trimmed.strip_prefix("```") {
+        let after_lang = after_open
+            .find('\n')
+            .map(|idx| &after_open[idx + 1..])
+            .unwrap_or(after_open);
+        if let Some(before_close) = after_lang.rfind("```") {
+            return after_lang[..before_close].trim();
+        }
+        return after_lang.trim();
+    }
+    trimmed
+}
+
+#[derive(Debug, Deserialize)]
+struct RawAiLocationPayload {
+    location_name: Option<String>,
+    region: Option<String>,
+    latitude: Option<f64>,
+    longitude: Option<f64>,
+    heading_deg: Option<f64>,
+    confidence: Option<String>,
+    reason: Option<String>,
+}
+
+pub fn parse_and_validate_ai_location_json(raw_text: &str) -> Result<AiLocationResult, String> {
+    let cleaned = strip_markdown_json_fences(raw_text);
+    let parsed: RawAiLocationPayload = serde_json::from_str(cleaned).or_else(|first_err| {
+        if let (Some(start), Some(end)) = (cleaned.find('{'), cleaned.rfind('}')) {
+            if start < end {
+                return serde_json::from_str::<RawAiLocationPayload>(&cleaned[start..=end]);
+            }
+        }
+        Err(first_err)
+    }).map_err(|e| format!("AI_PARSE_ERROR: Provider returned invalid JSON ({e})"))?;
+
+    let latitude = parsed
+        .latitude
+        .ok_or_else(|| "AI_PARSE_ERROR: Missing latitude in AI response.".to_string())?;
+    let longitude = parsed
+        .longitude
+        .ok_or_else(|| "AI_PARSE_ERROR: Missing longitude in AI response.".to_string())?;
+
+    if !latitude.is_finite() || !(-90.0..=90.0).contains(&latitude) {
+        return Err(format!(
+            "AI_PARSE_ERROR: Latitude out of valid range [-90, 90]: {latitude}"
+        ));
+    }
+    if !longitude.is_finite() || !(-180.0..=180.0).contains(&longitude) {
+        return Err(format!(
+            "AI_PARSE_ERROR: Longitude out of valid range [-180, 180]: {longitude}"
+        ));
+    }
+
+    let heading_deg = match parsed.heading_deg {
+        Some(h) => {
+            if !h.is_finite() || !(0.0..=360.0).contains(&h) {
+                return Err(format!(
+                    "AI_PARSE_ERROR: Heading out of valid range [0, 360]: {h}"
+                ));
+            }
+            let normalized = if (h - 360.0).abs() < 1e-6 { 0.0 } else { h };
+            Some((normalized * 10.0).round() / 10.0)
+        }
+        None => None,
+    };
+
+    let confidence = match parsed
+        .confidence
+        .as_deref()
+        .unwrap_or("low")
+        .trim()
+        .to_ascii_lowercase()
+        .as_str()
+    {
+        "high" => "high".to_string(),
+        "medium" => "medium".to_string(),
+        _ => "low".to_string(),
+    };
+
+    let location_name = parsed
+        .location_name
+        .unwrap_or_default()
+        .trim()
+        .to_string();
+    let region = parsed.region.unwrap_or_default().trim().to_string();
+    let reason = parsed.reason.unwrap_or_default().trim().to_string();
+
+    if location_name.is_empty() && region.is_empty() {
+        return Err("AI_PARSE_ERROR: Missing location description in AI response.".to_string());
+    }
+
+    Ok(AiLocationResult {
+        location_name: if location_name.is_empty() {
+            region.clone()
+        } else {
+            location_name
+        },
+        region,
+        latitude,
+        longitude,
+        heading_deg,
+        confidence,
+        reason,
+    })
+}
+
+pub async fn lookup_location_by_ai_async(
+    image_base64: &str,
+    provider: &str,
+    model: Option<&str>,
+    ocr_hints: Option<Vec<String>>,
+) -> Result<AiLocationResult, String> {
+    let trimmed_b64 = image_base64.trim();
+    if trimmed_b64.is_empty() {
+        return Err("Preview image payload is empty.".to_string());
+    }
+
+    let (canonical, _, default_model) = normalize_provider(provider)?;
+    let chosen_model = model
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or(default_model);
+
+    let secret = read_api_key_secret(canonical)?;
+    let prompt = build_geolocation_prompt(&ocr_hints.unwrap_or_default());
+
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(30))
+        .build()
+        .map_err(|e| format!("AI_NETWORK_ERROR: Failed to initialize HTTP client: {e}"))?;
+
+    let raw_model_text = match canonical {
+        "gemini" => {
+            let endpoint = format!(
+                "https://generativelanguage.googleapis.com/v1beta/models/{chosen_model}:generateContent"
+            );
+            let body = json!({
+                "contents": [{
+                    "parts": [
+                        { "text": prompt },
+                        {
+                            "inline_data": {
+                                "mime_type": "image/jpeg",
+                                "data": trimmed_b64
+                            }
+                        }
+                    ]
+                }],
+                "generationConfig": {
+                    "temperature": 0.2,
+                    "responseMimeType": "application/json",
+                    "responseSchema": {
+                        "type": "OBJECT",
+                        "properties": {
+                            "location_name": { "type": "STRING" },
+                            "region": { "type": "STRING" },
+                            "latitude": { "type": "NUMBER" },
+                            "longitude": { "type": "NUMBER" },
+                            "heading_deg": { "type": "NUMBER", "nullable": true },
+                            "confidence": { "type": "STRING", "enum": ["high", "medium", "low"] },
+                            "reason": { "type": "STRING" }
+                        },
+                        "required": ["location_name", "region", "latitude", "longitude", "confidence", "reason"]
+                    }
+                }
+            });
+
+            let resp = client
+                .post(&endpoint)
+                .header("x-goog-api-key", secret.as_str())
+                .header(CONTENT_TYPE, "application/json")
+                .json(&body)
+                .send()
+                .await
+                .map_err(|e| map_reqwest_error(e, &secret))?;
+
+            let status = resp.status();
+            let resp_text = resp
+                .text()
+                .await
+                .map_err(|e| format!("AI_NETWORK_ERROR: Failed to read response body: {e}"))?;
+
+            if !status.is_success() {
+                return Err(map_http_status_error(status.as_u16(), &resp_text, &secret));
+            }
+
+            let val: Value = serde_json::from_str(&resp_text)
+                .map_err(|e| format!("AI_PARSE_ERROR: Invalid Gemini envelope: {e}"))?;
+
+            val.pointer("/candidates/0/content/parts/0/text")
+                .and_then(|v| v.as_str())
+                .map(ToString::to_string)
+                .ok_or_else(|| {
+                    "AI_PARSE_ERROR: Gemini returned no candidate text for this image.".to_string()
+                })?
+        }
+        "openai" => {
+            let body = json!({
+                "model": chosen_model,
+                "temperature": 0.2,
+                "response_format": { "type": "json_object" },
+                "messages": [
+                    {
+                        "role": "user",
+                        "content": [
+                            { "type": "text", "text": prompt },
+                            {
+                                "type": "image_url",
+                                "image_url": {
+                                    "url": format!("data:image/jpeg;base64,{trimmed_b64}")
+                                }
+                            }
+                        ]
+                    }
+                ]
+            });
+
+            let resp = client
+                .post("https://api.openai.com/v1/chat/completions")
+                .header(AUTHORIZATION, format!("Bearer {secret}"))
+                .header(CONTENT_TYPE, "application/json")
+                .json(&body)
+                .send()
+                .await
+                .map_err(|e| map_reqwest_error(e, &secret))?;
+
+            let status = resp.status();
+            let resp_text = resp
+                .text()
+                .await
+                .map_err(|e| format!("AI_NETWORK_ERROR: Failed to read response body: {e}"))?;
+
+            if !status.is_success() {
+                return Err(map_http_status_error(status.as_u16(), &resp_text, &secret));
+            }
+
+            let val: Value = serde_json::from_str(&resp_text)
+                .map_err(|e| format!("AI_PARSE_ERROR: Invalid OpenAI envelope: {e}"))?;
+
+            val.pointer("/choices/0/message/content")
+                .and_then(|v| v.as_str())
+                .map(ToString::to_string)
+                .ok_or_else(|| {
+                    "AI_PARSE_ERROR: OpenAI returned no message content for this image."
+                        .to_string()
+                })?
+        }
+        _ => unreachable!(),
+    };
+
+    parse_and_validate_ai_location_json(&raw_model_text)
+}
+
+fn map_reqwest_error(err: reqwest::Error, secret: &str) -> String {
+    if err.is_timeout() {
+        "AI_TIMEOUT: Request timed out after 30s.".to_string()
+    } else {
+        format!(
+            "AI_NETWORK_ERROR: {}",
+            redact_secret_if_present(&err.to_string(), secret)
+        )
+    }
+}
+
+fn map_http_status_error(status: u16, body: &str, secret: &str) -> String {
+    if status == 401 || status == 403 {
+        return "AI_KEY_INVALID: API key was rejected by provider (HTTP 401/403).".to_string();
+    }
+    if status == 429 {
+        return "AI_RATE_LIMITED: API rate limit or quota exceeded (HTTP 429).".to_string();
+    }
+    let extracted_msg = serde_json::from_str::<Value>(body)
+        .ok()
+        .and_then(|v| {
+            v.pointer("/error/message")
+                .and_then(|m| m.as_str())
+                .map(ToString::to_string)
+        })
+        .unwrap_or_else(|| format!("HTTP {status}"));
+    format!(
+        "AI_NETWORK_ERROR: {}",
+        redact_secret_if_present(&extracted_msg, secret)
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::exif_ops::read_exif_metadata;
+    use image::Rgb;
+    use little_exif::exif_tag::ExifTag;
+    use little_exif::metadata::Metadata;
+    use little_exif::rational::uR64;
+    use std::fs;
+    use tempfile::tempdir;
+
+    #[test]
+    fn test_mask_api_key_never_exposes_full_secret() {
+        assert_eq!(mask_api_key("AIzaSyDemoSecret123456789xQ"), "AIza...9xQ");
+        assert_eq!(mask_api_key("sk-short"), "••••".to_string().replace("••••", "sk...rt"));
+        assert_eq!(mask_api_key("1234"), "••••");
+    }
+
+    #[test]
+    fn test_parse_and_validate_ai_location_json_valid_and_nullable_heading() {
+        let json_str = r#"```json
+        {
+          "location_name": "Des Voeux Road Central, Central",
+          "region": "Hong Kong",
+          "latitude": 22.2819,
+          "longitude": 114.1585,
+          "heading_deg": 315,
+          "confidence": "HIGH",
+          "reason": "Visible tramway tracks and Bank of China Tower silhouette."
+        }
+        ```"#;
+        let parsed = parse_and_validate_ai_location_json(json_str).unwrap();
+        assert_eq!(parsed.location_name, "Des Voeux Road Central, Central");
+        assert_eq!(parsed.region, "Hong Kong");
+        assert!((parsed.latitude - 22.2819).abs() < 1e-6);
+        assert!((parsed.longitude - 114.1585).abs() < 1e-6);
+        assert_eq!(parsed.heading_deg, Some(315.0));
+        assert_eq!(parsed.confidence, "high");
+
+        let nullable = r#"{
+          "location_name": "Shinjuku Crossing",
+          "region": "Tokyo, Japan",
+          "latitude": 35.6915,
+          "longitude": 139.7003,
+          "heading_deg": null,
+          "confidence": "medium",
+          "reason": "Signage matches west exit."
+        }"#;
+        let parsed_null = parse_and_validate_ai_location_json(nullable).unwrap();
+        assert_eq!(parsed_null.heading_deg, None);
+        assert_eq!(parsed_null.confidence, "medium");
+    }
+
+    #[test]
+    fn test_parse_and_validate_ai_location_json_rejects_out_of_range() {
+        let bad_lat = r#"{
+          "location_name": "Nowhere",
+          "region": "Earth",
+          "latitude": 91.5,
+          "longitude": 114.0,
+          "heading_deg": 90,
+          "confidence": "low",
+          "reason": "Test"
+        }"#;
+        assert!(parse_and_validate_ai_location_json(bad_lat)
+            .unwrap_err()
+            .contains("AI_PARSE_ERROR"));
+
+        let bad_heading = r#"{
+          "location_name": "Nowhere",
+          "region": "Earth",
+          "latitude": 22.0,
+          "longitude": 114.0,
+          "heading_deg": 405,
+          "confidence": "low",
+          "reason": "Test"
+        }"#;
+        assert!(parse_and_validate_ai_location_json(bad_heading)
+            .unwrap_err()
+            .contains("AI_PARSE_ERROR"));
+    }
+
+    #[test]
+    fn test_prepare_location_lookup_image_resizes_strips_metadata_and_keeps_original_intact() {
+        let dir = tempdir().unwrap();
+        let src_path = dir.path().join("original_scan_2400x1600.jpg");
+        let img = RgbImage::from_pixel(2400, 1600, Rgb([110, 130, 160]));
+        img.save(&src_path).unwrap();
+
+        // Seed sensitive EXIF + GPS metadata onto the original file
+        let mut meta = Metadata::new();
+        meta.set_tag(ExifTag::Make("Noritsu Lab".to_string()));
+        meta.set_tag(ExifTag::Model("HS-1800".to_string()));
+        meta.set_tag(ExifTag::GPSLatitudeRef("N".to_string()));
+        meta.set_tag(ExifTag::GPSLatitude(vec![
+            uR64 { nominator: 22, denominator: 1 },
+            uR64 { nominator: 16, denominator: 1 },
+            uR64 { nominator: 0, denominator: 1 },
+        ]));
+        meta.write_to_file(&src_path).unwrap();
+
+        let original_bytes = fs::read(&src_path).unwrap();
+        assert!(read_exif_metadata(&src_path).has_gps);
+
+        let preview =
+            prepare_location_lookup_image_blocking(&src_path.to_string_lossy(), false).unwrap();
+        assert_eq!(preview.width, 1280);
+        assert_eq!(preview.height, 853);
+        assert!(preview.data_url.starts_with("data:image/jpeg;base64,"));
+
+        // Verify original file bytes and EXIF are 100% unchanged
+        assert_eq!(fs::read(&src_path).unwrap(), original_bytes);
+        assert!(read_exif_metadata(&src_path).has_gps);
+
+        // Verify encoded temporary preview JPEG has ZERO EXIF/GPS metadata
+        let preview_bytes = BASE64_STANDARD.decode(&preview.image_base64).unwrap();
+        let preview_file = dir.path().join("decoded_preview.jpg");
+        fs::write(&preview_file, &preview_bytes).unwrap();
+        let preview_exif = read_exif_metadata(&preview_file);
+        assert!(!preview_exif.has_gps);
+        assert_eq!(preview_exif.make, None);
+        assert_eq!(preview_exif.model, None);
+    }
+}

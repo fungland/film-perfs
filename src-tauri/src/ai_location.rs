@@ -89,9 +89,35 @@ pub(crate) fn normalize_custom_base_url(raw: Option<&str>) -> Result<String, Str
     Ok(clean)
 }
 
+struct ProviderRuntimeConfig {
+    canonical: &'static str,
+    base_url: String,
+    default_model: &'static str,
+    secret: Option<String>,
+}
+
+/// Normalizes an API key by trimming whitespace/quotes, removing accidental newlines,
+/// and stripping a redundant leading `"Bearer "` prefix.
+pub(crate) fn sanitize_api_key(raw: &str) -> String {
+    let mut s: String = raw
+        .trim()
+        .trim_matches('"')
+        .trim_matches('\'')
+        .chars()
+        .filter(|c| !c.is_control())
+        .collect();
+    let trimmed = s.trim().to_string();
+    s = if trimmed.len() >= 7 && trimmed[..7].eq_ignore_ascii_case("bearer ") {
+        trimmed[7..].trim().to_string()
+    } else {
+        trimmed
+    };
+    s
+}
+
 pub fn mask_api_key(secret: &str) -> String {
-    let trimmed = secret.trim();
-    let chars: Vec<char> = trimmed.chars().collect();
+    let sanitized = sanitize_api_key(secret);
+    let chars: Vec<char> = sanitized.chars().collect();
     if chars.len() >= 10 {
         let head: String = chars[..4].iter().collect();
         let tail: String = chars[chars.len() - 3..].iter().collect();
@@ -107,14 +133,14 @@ pub fn mask_api_key(secret: &str) -> String {
 
 pub fn set_api_key_in_keyring(provider: &str, key: &str) -> Result<(), String> {
     let (_, account, _) = normalize_provider(provider)?;
-    let trimmed = key.trim();
-    if trimmed.is_empty() {
+    let cleaned = sanitize_api_key(key);
+    if cleaned.is_empty() {
         return Err("API key cannot be empty.".to_string());
     }
     let entry =
         Entry::new(KEYRING_SERVICE, account).map_err(|e| format!("Keyring init failed: {e}"))?;
     entry
-        .set_password(trimmed)
+        .set_password(&cleaned)
         .map_err(|e| format!("Failed to save API key to OS keychain: {e}"))?;
     Ok(())
 }
@@ -124,7 +150,7 @@ pub fn has_api_key_in_keyring(provider: &str) -> Result<bool, String> {
     let entry =
         Entry::new(KEYRING_SERVICE, account).map_err(|e| format!("Keyring init failed: {e}"))?;
     match entry.get_password() {
-        Ok(val) => Ok(!val.trim().is_empty()),
+        Ok(val) => Ok(!sanitize_api_key(&val).is_empty()),
         Err(keyring::Error::NoEntry) => Ok(false),
         Err(e) => Err(format!("Failed to check OS keychain: {e}")),
     }
@@ -145,8 +171,15 @@ pub fn get_api_key_preview_from_keyring(provider: &str) -> Result<Option<String>
     let entry =
         Entry::new(KEYRING_SERVICE, account).map_err(|e| format!("Keyring init failed: {e}"))?;
     match entry.get_password() {
-        Ok(val) if !val.trim().is_empty() => Ok(Some(mask_api_key(&val))),
-        Ok(_) | Err(keyring::Error::NoEntry) => Ok(None),
+        Ok(val) => {
+            let cleaned = sanitize_api_key(&val);
+            if cleaned.is_empty() {
+                Ok(None)
+            } else {
+                Ok(Some(mask_api_key(&cleaned)))
+            }
+        }
+        Err(keyring::Error::NoEntry) => Ok(None),
         Err(e) => Err(format!("Failed to read API key preview from OS keychain: {e}")),
     }
 }
@@ -156,8 +189,19 @@ fn read_optional_api_key_secret(provider: &str) -> Result<Option<String>, String
     let entry =
         Entry::new(KEYRING_SERVICE, account).map_err(|e| format!("Keyring init failed: {e}"))?;
     match entry.get_password() {
-        Ok(val) if !val.trim().is_empty() => Ok(Some(val.trim().to_string())),
-        Ok(_) | Err(keyring::Error::NoEntry) => {
+        Ok(val) => {
+            let cleaned = sanitize_api_key(&val);
+            if !cleaned.is_empty() {
+                Ok(Some(cleaned))
+            } else if canonical == "custom" {
+                Ok(None)
+            } else {
+                Err(format!(
+                    "AI_KEY_MISSING: No API key configured for {canonical}."
+                ))
+            }
+        }
+        Err(keyring::Error::NoEntry) => {
             if canonical == "custom" {
                 Ok(None)
             } else {
@@ -170,50 +214,69 @@ fn read_optional_api_key_secret(provider: &str) -> Result<Option<String>, String
     }
 }
 
+fn resolve_provider_runtime(
+    provider: &str,
+    base_url: Option<&str>,
+) -> Result<ProviderRuntimeConfig, String> {
+    let (canonical, _, default_model) = normalize_provider(provider)?;
+    let secret = read_optional_api_key_secret(canonical)?;
+    let resolved_base_url = match canonical {
+        "gemini" => "https://generativelanguage.googleapis.com/v1beta".to_string(),
+        "openai" => "https://api.openai.com/v1".to_string(),
+        "openrouter" => "https://openrouter.ai/api/v1".to_string(),
+        "custom" => normalize_custom_base_url(base_url)?,
+        _ => unreachable!(),
+    };
+
+    Ok(ProviderRuntimeConfig {
+        canonical,
+        base_url: resolved_base_url,
+        default_model,
+        secret,
+    })
+}
+
 pub async fn test_api_key_connection(
     provider: &str,
     _model: Option<&str>,
     base_url: Option<&str>,
 ) -> Result<ApiKeyTestResult, String> {
-    let (canonical, _, _) = normalize_provider(provider)?;
-    let secret = read_optional_api_key_secret(canonical)?;
+    let runtime = resolve_provider_runtime(provider, base_url)?;
+    let secret_str = runtime.secret.as_deref().unwrap_or("");
 
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(15))
         .build()
         .map_err(|e| format!("AI_NETWORK_ERROR: Failed to create HTTP client: {e}"))?;
 
-    let resp = match canonical {
+    let resp = match runtime.canonical {
         "gemini" => {
-            let key = secret.as_deref().unwrap_or_default();
             client
-                .get("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1")
-                .header("x-goog-api-key", key)
+                .get(format!("{}/models?pageSize=1", runtime.base_url))
+                .header("x-goog-api-key", secret_str)
                 .send()
                 .await
         }
         "openai" => {
-            let key = secret.as_deref().unwrap_or_default();
             client
-                .get("https://api.openai.com/v1/models")
-                .header(AUTHORIZATION, format!("Bearer {key}"))
+                .get(format!("{}/models", runtime.base_url))
+                .header(AUTHORIZATION, format!("Bearer {secret_str}"))
                 .send()
                 .await
         }
         "openrouter" => {
-            let key = secret.as_deref().unwrap_or_default();
+            // Validate OpenRouter keys against `/api/v1/key` (unlike public `/models`, `/key` requires valid Bearer auth).
             client
-                .get("https://openrouter.ai/api/v1/models")
-                .header(AUTHORIZATION, format!("Bearer {key}"))
+                .get(format!("{}/key", runtime.base_url))
+                .header(AUTHORIZATION, format!("Bearer {secret_str}"))
                 .header("HTTP-Referer", "https://github.com/fungland/film-perfs")
                 .header("X-Title", "Perfs")
                 .send()
                 .await
         }
         "custom" => {
-            let clean_base = normalize_custom_base_url(base_url)?;
-            let mut req = client.get(format!("{clean_base}/models"));
-            if let Some(ref key) = secret {
+            let mut req = client.get(format!("{}/models", runtime.base_url));
+            if let Some(ref key) = runtime.secret {
                 req = req.header(AUTHORIZATION, format!("Bearer {key}"));
             }
             req.send().await
@@ -221,36 +284,23 @@ pub async fn test_api_key_connection(
         _ => unreachable!(),
     };
 
-    let secret_str = secret.as_deref().unwrap_or("");
-
     match resp {
         Ok(r) => {
             let status = r.status().as_u16();
             if r.status().is_success() {
-                Ok(ApiKeyTestResult {
+                return Ok(ApiKeyTestResult {
                     ok: true,
                     status_code: status,
                     message: "Connected".to_string(),
-                })
-            } else if status == 401 || status == 403 {
-                Ok(ApiKeyTestResult {
-                    ok: false,
-                    status_code: status,
-                    message: "AI_KEY_INVALID: API key was rejected by provider.".to_string(),
-                })
-            } else if status == 429 {
-                Ok(ApiKeyTestResult {
-                    ok: false,
-                    status_code: status,
-                    message: "AI_RATE_LIMITED: Quota or rate limit exceeded.".to_string(),
-                })
-            } else {
-                Ok(ApiKeyTestResult {
-                    ok: false,
-                    status_code: status,
-                    message: format!("Provider returned HTTP {status}"),
-                })
+                });
             }
+            let body = r.text().await.unwrap_or_default();
+            let err_msg = map_http_status_error(status, &body, secret_str);
+            Ok(ApiKeyTestResult {
+                ok: false,
+                status_code: status,
+                message: err_msg,
+            })
         }
         Err(err) if err.is_timeout() => Ok(ApiKeyTestResult {
             ok: false,
@@ -614,18 +664,17 @@ pub async fn lookup_location_by_ai_async(
         return Err("Preview image payload is empty.".to_string());
     }
 
-    let (canonical, _, default_model) = normalize_provider(provider)?;
+    let runtime = resolve_provider_runtime(provider, base_url)?;
     let chosen_model = model
         .map(str::trim)
         .filter(|s| !s.is_empty())
-        .unwrap_or(default_model);
+        .unwrap_or(runtime.default_model);
 
-    if canonical == "custom" && chosen_model.is_empty() {
+    if runtime.canonical == "custom" && chosen_model.is_empty() {
         return Err("AI_INVALID_CONFIG: Model name is required for custom endpoints.".to_string());
     }
 
-    let secret = read_optional_api_key_secret(canonical)?;
-    let secret_str = secret.as_deref().unwrap_or("");
+    let secret_str = runtime.secret.as_deref().unwrap_or("");
     let prompt = build_geolocation_prompt(&ocr_hints.unwrap_or_default());
 
     let client = reqwest::Client::builder()
@@ -633,10 +682,11 @@ pub async fn lookup_location_by_ai_async(
         .build()
         .map_err(|e| format!("AI_NETWORK_ERROR: Failed to initialize HTTP client: {e}"))?;
 
-    let raw_model_text = match canonical {
+    let raw_model_text = match runtime.canonical {
         "gemini" => {
             let endpoint = format!(
-                "https://generativelanguage.googleapis.com/v1beta/models/{chosen_model}:generateContent"
+                "{}/models/{chosen_model}:generateContent",
+                runtime.base_url
             );
             let body = json!({
                 "contents": [{
@@ -699,20 +749,14 @@ pub async fn lookup_location_by_ai_async(
                 })?
         }
         "openai" | "openrouter" | "custom" => {
-            let api_base = match canonical {
-                "openai" => "https://api.openai.com/v1".to_string(),
-                "openrouter" => "https://openrouter.ai/api/v1".to_string(),
-                "custom" => normalize_custom_base_url(base_url)?,
-                _ => unreachable!(),
-            };
-            let endpoint = format!("{api_base}/chat/completions");
+            let endpoint = format!("{}/chat/completions", runtime.base_url);
 
             call_openai_compatible_vision(
                 &client,
-                canonical,
+                runtime.canonical,
                 &endpoint,
                 chosen_model,
-                secret.as_deref(),
+                runtime.secret.as_deref(),
                 &prompt,
                 trimmed_b64,
             )
@@ -827,25 +871,65 @@ fn map_reqwest_error(err: reqwest::Error, secret: &str) -> String {
     }
 }
 
+fn extract_provider_error_detail(body: &str, secret: &str) -> Option<String> {
+    let trimmed = body.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+
+    let raw_detail = if let Ok(v) = serde_json::from_str::<Value>(trimmed) {
+        let msg = v
+            .pointer("/error/message")
+            .or_else(|| v.pointer("/message"))
+            .and_then(|m| m.as_str())
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(ToString::to_string);
+
+        let code = v
+            .pointer("/error/code")
+            .or_else(|| v.pointer("/code"))
+            .and_then(|c| {
+                c.as_str()
+                    .map(ToString::to_string)
+                    .or_else(|| c.as_i64().map(|n| n.to_string()))
+            });
+
+        match (msg, code) {
+            (Some(m), Some(c)) if !m.contains(&c) => Some(format!("{m} [{c}]")),
+            (Some(m), _) => Some(m),
+            (None, Some(c)) => Some(c),
+            (None, None) => None,
+        }
+    } else {
+        Some(trimmed.chars().take(160).collect::<String>())
+    };
+
+    raw_detail.map(|d| {
+        let safe = redact_secret_if_present(&d, secret);
+        safe.chars().take(180).collect()
+    })
+}
+
 fn map_http_status_error(status: u16, body: &str, secret: &str) -> String {
+    let detail = extract_provider_error_detail(body, secret);
+
     if status == 401 || status == 403 {
-        return "AI_KEY_INVALID: API key was rejected by provider (HTTP 401/403).".to_string();
+        return match detail {
+            Some(d) => format!("AI_KEY_INVALID: API key was rejected (HTTP {status}: {d})"),
+            None => format!("AI_KEY_INVALID: API key was rejected by provider (HTTP {status})."),
+        };
     }
     if status == 429 {
-        return "AI_RATE_LIMITED: API rate limit or quota exceeded (HTTP 429).".to_string();
+        return match detail {
+            Some(d) => format!("AI_RATE_LIMITED: Rate limit or quota exceeded (HTTP 429: {d})"),
+            None => "AI_RATE_LIMITED: API rate limit or quota exceeded (HTTP 429).".to_string(),
+        };
     }
-    let extracted_msg = serde_json::from_str::<Value>(body)
-        .ok()
-        .and_then(|v| {
-            v.pointer("/error/message")
-                .and_then(|m| m.as_str())
-                .map(ToString::to_string)
-        })
-        .unwrap_or_else(|| format!("HTTP {status}"));
-    format!(
-        "AI_NETWORK_ERROR: {}",
-        redact_secret_if_present(&extracted_msg, secret)
-    )
+    match detail {
+        Some(d) => format!("AI_NETWORK_ERROR: HTTP {status}: {d}"),
+        None => format!("AI_NETWORK_ERROR: HTTP {status}"),
+    }
 }
 
 #[cfg(test)]
@@ -996,5 +1080,22 @@ mod tests {
         assert!(normalize_custom_base_url(Some("ftp://example.com/v1"))
             .unwrap_err()
             .contains("AI_INVALID_CONFIG"));
+    }
+
+    #[test]
+    fn test_sanitize_api_key_and_openrouter_401_error_detail() {
+        assert_eq!(
+            sanitize_api_key("  \"Bearer sk-or-v1-abc123\n\"  "),
+            "sk-or-v1-abc123"
+        );
+        assert_eq!(sanitize_api_key("bearer sk-proj-xyz"), "sk-proj-xyz");
+
+        let secret = "sk-or-v1-secret-value";
+        let body = r#"{"error":{"message":"User not found. Bad sk-or-v1-secret-value","code":401}}"#;
+        let msg = map_http_status_error(401, body, secret);
+        assert!(msg.starts_with("AI_KEY_INVALID:"));
+        assert!(msg.contains("User not found."));
+        assert!(msg.contains("[REDACTED]"));
+        assert!(!msg.contains(secret));
     }
 }

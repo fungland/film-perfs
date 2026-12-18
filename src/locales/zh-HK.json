@@ -259,14 +259,20 @@
     "ai": {
       "sectionTitle": "AI 地點推測（自選功能）",
       "providerLabel": "AI 供應商",
+      "providerCustom": "自訂",
+      "baseUrlLabel": "Base URL（OpenAI 相容介面）",
+      "baseUrlPlaceholder": "http://localhost:11434/v1",
       "modelLabel": "模型名稱（可選）",
+      "modelLabelRequired": "視覺模型名稱（必填）",
       "apiKeyLabel": "API Key（加密儲存於系統鑰匙圈／認證管理員）",
+      "apiKeyOptionalHint": "如連接本機 Ollama 或 LM Studio 伺服器，API Key 可留空。",
       "keySavedBadge": "已儲存：{{preview}}",
       "keyNotSaved": "尚未設定",
       "apiKeyPlaceholder": "貼上你嘅 API Key…",
       "apiKeyReplacePlaceholder": "輸入新金鑰以覆蓋舊有設定…",
       "saveKeyBtn": "儲存",
       "testKeyBtn": "測試連線",
+      "testConnectionBtn": "測試連線",
       "removeKeyBtn": "移除 API Key",
       "keySavedSuccess": "API Key 已安全儲存至作業系統加密憑證庫。",
       "keyRemovedSuccess": "已從作業系統加密憑證庫移除 API Key。",
@@ -430,6 +436,7 @@
     "errors": {
       "keyMissing": "目前 AI 供應商尚未儲存 API Key。",
       "keyInvalid": "供應商拒絕咗你嘅 API Key（HTTP 401/403），請檢查設定。",
+      "invalidConfig": "請喺「AI 地點」設定填妥自訂 Base URL 同視覺模型名稱。",
       "rateLimited": "已達到 API 用量或請求頻率上限（HTTP 429）。",
       "timeout": "請求超過 30 秒逾時，請稍後再試。",
       "parseFailed": "AI 傳回無法解析或超出範圍嘅座標格式，請重試。"

@@ -33,6 +33,7 @@ interface AiLocationModalProps {
   selectedFrameIds: string[];
   provider: AiProviderId;
   model: string;
+  baseUrl: string;
   redactFaces: boolean;
   onClose: () => void;
   onOpenAiSettings: () => void;
@@ -45,6 +46,7 @@ function formatAiErrorCode(rawError: string, t: (k: string, opts?: Record<string
   const msg = String(rawError || "");
   if (msg.includes("AI_KEY_MISSING")) return t("aiLocationModal.errors.keyMissing");
   if (msg.includes("AI_KEY_INVALID")) return t("aiLocationModal.errors.keyInvalid");
+  if (msg.includes("AI_INVALID_CONFIG")) return t("aiLocationModal.errors.invalidConfig");
   if (msg.includes("AI_RATE_LIMITED")) return t("aiLocationModal.errors.rateLimited");
   if (msg.includes("AI_TIMEOUT")) return t("aiLocationModal.errors.timeout");
   if (msg.includes("AI_PARSE_ERROR")) return t("aiLocationModal.errors.parseFailed");
@@ -58,6 +60,7 @@ export const AiLocationModal: React.FC<AiLocationModalProps> = ({
   selectedFrameIds,
   provider,
   model,
+  baseUrl,
   redactFaces,
   onClose,
   onOpenAiSettings,
@@ -128,7 +131,14 @@ export const AiLocationModal: React.FC<AiLocationModalProps> = ({
       : 1;
   const hasMultiSelection = selectedFrameIds.length > 1;
 
-  const providerDisplayName = provider === "openai" ? "OpenAI" : "Google Gemini";
+  const providerDisplayName =
+    provider === "openai"
+      ? "OpenAI"
+      : provider === "openrouter"
+        ? "OpenRouter"
+        : provider === "custom"
+          ? t("settings.ai.providerCustom")
+          : "Google Gemini";
 
   const handleSendToAi = async () => {
     if (!preview || isLookingUp) return;
@@ -141,13 +151,18 @@ export const AiLocationModal: React.FC<AiLocationModalProps> = ({
         preview.imageBase64,
         provider,
         model,
-        includeOcrHints && preview.ocrHints.length > 0 ? preview.ocrHints : undefined
+        includeOcrHints && preview.ocrHints.length > 0 ? preview.ocrHints : undefined,
+        baseUrl
       );
       setResult(res);
       setStep("result");
     } catch (err) {
       const raw = String(err);
-      setIsKeyMissingError(raw.includes("AI_KEY_MISSING") || raw.includes("AI_KEY_INVALID"));
+      setIsKeyMissingError(
+        raw.includes("AI_KEY_MISSING") ||
+          raw.includes("AI_KEY_INVALID") ||
+          raw.includes("AI_INVALID_CONFIG")
+      );
       setErrorText(formatAiErrorCode(raw, t));
     } finally {
       setIsLookingUp(false);

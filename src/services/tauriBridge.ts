@@ -1145,15 +1145,23 @@ export async function getApiKeyPreviewCommand(
 
 export async function testApiKeyCommand(
   provider: import("../types/exif").AiProviderId,
-  model?: string
+  model?: string,
+  baseUrl?: string
 ): Promise<import("../types/exif").ApiKeyTestResult> {
   if (!isTauri()) {
     const val = browserEphemeralAiKeys.get(provider);
-    if (!val) {
+    if (!val && provider !== "custom") {
       return {
         ok: false,
         statusCode: 0,
         message: "AI_KEY_MISSING: No API key configured.",
+      };
+    }
+    if (provider === "custom" && !baseUrl?.trim()) {
+      return {
+        ok: false,
+        statusCode: 0,
+        message: "AI_INVALID_CONFIG: Base URL is required for custom endpoints.",
       };
     }
     await new Promise((r) => setTimeout(r, 250));
@@ -1166,6 +1174,7 @@ export async function testApiKeyCommand(
   return invoke<import("../types/exif").ApiKeyTestResult>("test_api_key", {
     provider,
     model: model?.trim() || null,
+    baseUrl: baseUrl?.trim() || null,
   });
 }
 
@@ -1206,7 +1215,8 @@ export async function lookupLocationByAiCommand(
   imageBase64: string,
   provider: import("../types/exif").AiProviderId,
   model?: string,
-  ocrHints?: string[]
+  ocrHints?: string[],
+  baseUrl?: string
 ): Promise<import("../types/exif").AiLocationResult> {
   if (!isTauri()) {
     await new Promise((r) => setTimeout(r, 500));
@@ -1227,6 +1237,7 @@ export async function lookupLocationByAiCommand(
       imageBase64,
       provider,
       model: model?.trim() || null,
+      baseUrl: baseUrl?.trim() || null,
       ocrHints: ocrHints && ocrHints.length > 0 ? ocrHints : null,
     }
   );

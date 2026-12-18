@@ -279,7 +279,7 @@ export interface CustomGearMutationResult {
 export type ThemeMode = "system" | "light" | "dark";
 export type TimeIncrementStepSeconds = 10 | 30 | 60 | 120 | 300;
 export type ScannerExifMode = "replace" | "keep";
-export type AiProviderId = "gemini" | "openai";
+export type AiProviderId = "gemini" | "openai" | "openrouter" | "custom";
 
 export interface FrameGpsOverride {
   latitude: number;
@@ -338,6 +338,7 @@ export interface AppPreferences {
   gdriveImportDir: string;
   aiProvider: AiProviderId;
   aiModel: string;
+  aiCustomBaseUrl: string;
   aiRedactFaces: boolean;
 }
 
@@ -554,6 +555,7 @@ export const DEFAULT_APP_PREFERENCES: AppPreferences = {
   gdriveImportDir: "",
   aiProvider: "gemini",
   aiModel: "",
+  aiCustomBaseUrl: "",
   aiRedactFaces: true,
 };
 
@@ -608,8 +610,17 @@ export function loadAppPreferences(): AppPreferences {
         typeof parsed.gdriveImportDir === "string"
           ? parsed.gdriveImportDir
           : "",
-      aiProvider: parsed.aiProvider === "openai" ? "openai" : "gemini",
+      aiProvider:
+        parsed.aiProvider === "openai" ||
+        parsed.aiProvider === "openrouter" ||
+        parsed.aiProvider === "custom"
+          ? parsed.aiProvider
+          : "gemini",
       aiModel: typeof parsed.aiModel === "string" ? parsed.aiModel : "",
+      aiCustomBaseUrl:
+        typeof parsed.aiCustomBaseUrl === "string"
+          ? parsed.aiCustomBaseUrl
+          : "",
       aiRedactFaces:
         typeof parsed.aiRedactFaces === "boolean" ? parsed.aiRedactFaces : true,
     };
@@ -1352,4 +1363,16 @@ export function formatHeadingCardinal(deg: number): string {
   const dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
   const idx = Math.round(normalized / 45) % 8;
   return `${Math.round(normalized)}° ${dirs[idx]}`;
+}
+
+export function isAiLocationConfigured(
+  prefs: AppPreferences,
+  hasSavedKey: boolean
+): boolean {
+  if (prefs.aiProvider === "custom") {
+    return (
+      prefs.aiCustomBaseUrl.trim().length > 0 && prefs.aiModel.trim().length > 0
+    );
+  }
+  return hasSavedKey;
 }

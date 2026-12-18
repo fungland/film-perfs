@@ -1335,9 +1335,24 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <label className="block font-medium text-[#2C2218] dark:text-[#F4EFE6]">
                         {t("settings.ai.providerLabel")}
                       </label>
-                      <div className="inline-flex rounded-lg p-0.5 bg-[#EFE8DC]/80 dark:bg-[#14110E] border border-[#8B7355]/15 dark:border-[#2C2621]">
-                        {(["gemini", "openai"] as AiProviderId[]).map((prov) => {
+                      <div className="inline-flex flex-wrap rounded-lg p-0.5 bg-[#EFE8DC]/80 dark:bg-[#14110E] border border-[#8B7355]/15 dark:border-[#2C2621]">
+                        {(
+                          [
+                            "gemini",
+                            "openai",
+                            "openrouter",
+                            "custom",
+                          ] as AiProviderId[]
+                        ).map((prov) => {
                           const active = preferences.aiProvider === prov;
+                          const label =
+                            prov === "gemini"
+                              ? "Google Gemini"
+                              : prov === "openai"
+                                ? "OpenAI"
+                                : prov === "openrouter"
+                                  ? "OpenRouter"
+                                  : t("settings.ai.providerCustom");
                           return (
                             <button
                               key={prov}
@@ -1354,20 +1369,45 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                   : "text-[#6E563D] dark:text-[#A89C8E] hover:text-[#2C2218] dark:hover:text-[#F4EFE6]"
                               }`}
                             >
-                              {prov === "gemini" ? "Google Gemini" : "OpenAI"}
+                              {label}
                             </button>
                           );
                         })}
                       </div>
                     </div>
 
-                    {/* Optional Model override */}
+                    {/* Custom Base URL (OpenAI-compatible / Ollama / LM Studio) */}
+                    {preferences.aiProvider === "custom" && (
+                      <div className="space-y-1.5">
+                        <label className="block font-medium text-[#2C2218] dark:text-[#F4EFE6]">
+                          {t("settings.ai.baseUrlLabel")}
+                        </label>
+                        <input
+                          type="url"
+                          spellCheck={false}
+                          data-testid="ai-base-url-input"
+                          value={preferences.aiCustomBaseUrl}
+                          onChange={(e) =>
+                            onUpdatePreferences({
+                              aiCustomBaseUrl: e.target.value,
+                            })
+                          }
+                          placeholder={t("settings.ai.baseUrlPlaceholder")}
+                          className="w-full px-2.5 py-1.5 rounded-lg text-xs font-mono bg-white dark:bg-[#161310] border border-[#8B7355]/20 dark:border-[#2C2621] text-[#2C2218] dark:text-[#F4EFE6] outline-none focus:border-amber-500/60"
+                        />
+                      </div>
+                    )}
+
+                    {/* Model name */}
                     <div className="space-y-1.5">
                       <label className="block font-medium text-[#2C2218] dark:text-[#F4EFE6]">
-                        {t("settings.ai.modelLabel")}
+                        {preferences.aiProvider === "custom"
+                          ? t("settings.ai.modelLabelRequired")
+                          : t("settings.ai.modelLabel")}
                       </label>
                       <input
                         type="text"
+                        spellCheck={false}
                         data-testid="ai-model-input"
                         value={preferences.aiModel}
                         onChange={(e) =>
@@ -1376,7 +1416,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         placeholder={
                           preferences.aiProvider === "openai"
                             ? "gpt-4o-mini"
-                            : "gemini-2.5-flash"
+                            : preferences.aiProvider === "openrouter"
+                              ? "google/gemini-2.5-flash"
+                              : preferences.aiProvider === "custom"
+                                ? "llava / qwen2.5vl"
+                                : "gemini-2.5-flash"
                         }
                         className="w-full px-2.5 py-1.5 rounded-lg text-xs font-mono bg-white dark:bg-[#161310] border border-[#8B7355]/20 dark:border-[#2C2621] text-[#2C2218] dark:text-[#F4EFE6] outline-none focus:border-amber-500/60"
                       />
@@ -1456,7 +1500,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         <button
                           type="button"
                           data-testid="ai-test-key-btn"
-                          disabled={isTestingApiKey || !hasAiApiKey}
+                          disabled={
+                            isTestingApiKey ||
+                            (preferences.aiProvider === "custom"
+                              ? !preferences.aiCustomBaseUrl.trim()
+                              : !hasAiApiKey)
+                          }
                           onClick={async () => {
                             setIsTestingApiKey(true);
                             setApiKeyFeedback(null);
@@ -1464,7 +1513,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                               const res: ApiKeyTestResult =
                                 await testApiKeyCommand(
                                   preferences.aiProvider,
-                                  preferences.aiModel
+                                  preferences.aiModel,
+                                  preferences.aiCustomBaseUrl
                                 );
                               setApiKeyFeedback({
                                 ok: res.ok,
@@ -1486,7 +1536,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           {isTestingApiKey && (
                             <Loader2 className="w-3 h-3 animate-spin" />
                           )}
-                          <span>{t("settings.ai.testKeyBtn")}</span>
+                          <span>
+                            {preferences.aiProvider === "custom"
+                              ? t("settings.ai.testConnectionBtn")
+                              : t("settings.ai.testKeyBtn")}
+                          </span>
                         </button>
 
                         {hasAiApiKey && (
@@ -1520,6 +1574,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           </button>
                         )}
                       </div>
+
+                      {preferences.aiProvider === "custom" && (
+                        <p className="text-[0.6875rem] text-[#6E563D] dark:text-[#A89C8E]">
+                          {t("settings.ai.apiKeyOptionalHint")}
+                        </p>
+                      )}
 
                       {apiKeyFeedback && (
                         <p

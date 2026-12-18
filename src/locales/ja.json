@@ -259,14 +259,20 @@
     "ai": {
       "sectionTitle": "AI 撮影場所推測（任意 / BYOK）",
       "providerLabel": "AI プロバイダ",
+      "providerCustom": "カスタム",
+      "baseUrlLabel": "Base URL（OpenAI 互換エンドポイント）",
+      "baseUrlPlaceholder": "http://localhost:11434/v1",
       "modelLabel": "モデル名（任意）",
+      "modelLabelRequired": "ビジョンモデル名（必須）",
       "apiKeyLabel": "API キー（OS キーチェーン／資格情報マネージャーに安全保存）",
+      "apiKeyOptionalHint": "Ollama や LM Studio などローカルサーバーでは API キーなしでも利用できます。",
       "keySavedBadge": "保存済み: {{preview}}",
       "keyNotSaved": "未設定",
       "apiKeyPlaceholder": "API キーを貼り付け…",
       "apiKeyReplacePlaceholder": "新しいキーで上書き…",
       "saveKeyBtn": "保存",
       "testKeyBtn": "接続テスト",
+      "testConnectionBtn": "接続確認",
       "removeKeyBtn": "API キーを削除",
       "keySavedSuccess": "API キーを OS の安全な資格情報ストアに保存しました。",
       "keyRemovedSuccess": "OS の資格情報ストアから API キーを削除しました。",
@@ -430,6 +436,7 @@
     "errors": {
       "keyMissing": "選択中の AI プロバイダに API キーが登録されていません。",
       "keyInvalid": "API キーが拒否されました（HTTP 401/403）。設定を確認してください。",
+      "invalidConfig": "AI 場所推測設定でカスタム Base URL とビジョンモデル名を確認してください。",
       "rateLimited": "レート制限または利用上限に達しました（HTTP 429）。",
       "timeout": "30 秒でタイムアウトしました。再度お試しください。",
       "parseFailed": "AI から無効または範囲外の座標が返されました。再試行してください。"

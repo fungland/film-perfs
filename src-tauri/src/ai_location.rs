@@ -50,10 +50,43 @@ pub(crate) fn normalize_provider(
     provider: &str,
 ) -> Result<(&'static str, &'static str, &'static str), String> {
     match provider.trim().to_ascii_lowercase().as_str() {
-        "gemini" | "google" | "google-gemini" => Ok(("gemini", "gemini_api_key", "gemini-2.5-flash")),
+        "gemini" | "google" | "google-gemini" => {
+            Ok(("gemini", "gemini_api_key", "gemini-2.5-flash"))
+        }
         "openai" | "gpt" => Ok(("openai", "openai_api_key", "gpt-4o-mini")),
+        "openrouter" | "open-router" => {
+            Ok(("openrouter", "openrouter_api_key", "google/gemini-2.5-flash"))
+        }
+        "custom" | "ollama" | "lmstudio" | "openai-compatible" => {
+            Ok(("custom", "custom_api_key", ""))
+        }
         other => Err(format!("Unsupported AI provider: {other}")),
     }
+}
+
+pub(crate) fn normalize_custom_base_url(raw: Option<&str>) -> Result<String, String> {
+    let trimmed = raw.map(str::trim).unwrap_or("");
+    if trimmed.is_empty() {
+        return Err("AI_INVALID_CONFIG: Base URL is required for custom endpoints.".to_string());
+    }
+    if !(trimmed.starts_with("http://") || trimmed.starts_with("https://")) {
+        return Err(
+            "AI_INVALID_CONFIG: Base URL must start with http:// or https://.".to_string(),
+        );
+    }
+
+    let mut clean = trimmed.trim_end_matches('/').to_string();
+    if let Some(prefix) = clean.strip_suffix("/chat/completions") {
+        clean = prefix.trim_end_matches('/').to_string();
+    } else if let Some(prefix) = clean.strip_suffix("/models") {
+        clean = prefix.trim_end_matches('/').to_string();
+    }
+
+    if clean == "http:" || clean == "https:" || clean.len() <= 8 {
+        return Err("AI_INVALID_CONFIG: Invalid custom endpoint Base URL.".to_string());
+    }
+
+    Ok(clean)
 }
 
 pub fn mask_api_key(secret: &str) -> String {
@@ -118,15 +151,21 @@ pub fn get_api_key_preview_from_keyring(provider: &str) -> Result<Option<String>
     }
 }
 
-fn read_api_key_secret(provider: &str) -> Result<String, String> {
+fn read_optional_api_key_secret(provider: &str) -> Result<Option<String>, String> {
     let (canonical, account, _) = normalize_provider(provider)?;
     let entry =
         Entry::new(KEYRING_SERVICE, account).map_err(|e| format!("Keyring init failed: {e}"))?;
     match entry.get_password() {
-        Ok(val) if !val.trim().is_empty() => Ok(val.trim().to_string()),
-        Ok(_) | Err(keyring::Error::NoEntry) => Err(format!(
-            "AI_KEY_MISSING: No API key configured for {canonical}."
-        )),
+        Ok(val) if !val.trim().is_empty() => Ok(Some(val.trim().to_string())),
+        Ok(_) | Err(keyring::Error::NoEntry) => {
+            if canonical == "custom" {
+                Ok(None)
+            } else {
+                Err(format!(
+                    "AI_KEY_MISSING: No API key configured for {canonical}."
+                ))
+            }
+        }
         Err(e) => Err(format!("Failed to read API key from OS keychain: {e}")),
     }
 }
@@ -134,9 +173,10 @@ fn read_api_key_secret(provider: &str) -> Result<String, String> {
 pub async fn test_api_key_connection(
     provider: &str,
     _model: Option<&str>,
+    base_url: Option<&str>,
 ) -> Result<ApiKeyTestResult, String> {
     let (canonical, _, _) = normalize_provider(provider)?;
-    let secret = read_api_key_secret(canonical)?;
+    let secret = read_optional_api_key_secret(canonical)?;
 
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(15))
@@ -144,18 +184,44 @@ pub async fn test_api_key_connection(
         .map_err(|e| format!("AI_NETWORK_ERROR: Failed to create HTTP client: {e}"))?;
 
     let resp = match canonical {
-        "gemini" => client
-            .get("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1")
-            .header("x-goog-api-key", secret.as_str())
-            .send()
-            .await,
-        "openai" => client
-            .get("https://api.openai.com/v1/models")
-            .header(AUTHORIZATION, format!("Bearer {secret}"))
-            .send()
-            .await,
+        "gemini" => {
+            let key = secret.as_deref().unwrap_or_default();
+            client
+                .get("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1")
+                .header("x-goog-api-key", key)
+                .send()
+                .await
+        }
+        "openai" => {
+            let key = secret.as_deref().unwrap_or_default();
+            client
+                .get("https://api.openai.com/v1/models")
+                .header(AUTHORIZATION, format!("Bearer {key}"))
+                .send()
+                .await
+        }
+        "openrouter" => {
+            let key = secret.as_deref().unwrap_or_default();
+            client
+                .get("https://openrouter.ai/api/v1/models")
+                .header(AUTHORIZATION, format!("Bearer {key}"))
+                .header("HTTP-Referer", "https://github.com/fungland/film-perfs")
+                .header("X-Title", "Perfs")
+                .send()
+                .await
+        }
+        "custom" => {
+            let clean_base = normalize_custom_base_url(base_url)?;
+            let mut req = client.get(format!("{clean_base}/models"));
+            if let Some(ref key) = secret {
+                req = req.header(AUTHORIZATION, format!("Bearer {key}"));
+            }
+            req.send().await
+        }
         _ => unreachable!(),
     };
+
+    let secret_str = secret.as_deref().unwrap_or("");
 
     match resp {
         Ok(r) => {
@@ -194,7 +260,10 @@ pub async fn test_api_key_connection(
         Err(err) => Ok(ApiKeyTestResult {
             ok: false,
             status_code: 0,
-            message: format!("AI_NETWORK_ERROR: Network error ({})", redact_secret_if_present(&err.to_string(), &secret)),
+            message: format!(
+                "AI_NETWORK_ERROR: Network error ({})",
+                redact_secret_if_present(&err.to_string(), secret_str)
+            ),
         }),
     }
 }
@@ -537,6 +606,7 @@ pub async fn lookup_location_by_ai_async(
     image_base64: &str,
     provider: &str,
     model: Option<&str>,
+    base_url: Option<&str>,
     ocr_hints: Option<Vec<String>>,
 ) -> Result<AiLocationResult, String> {
     let trimmed_b64 = image_base64.trim();
@@ -550,7 +620,12 @@ pub async fn lookup_location_by_ai_async(
         .filter(|s| !s.is_empty())
         .unwrap_or(default_model);
 
-    let secret = read_api_key_secret(canonical)?;
+    if canonical == "custom" && chosen_model.is_empty() {
+        return Err("AI_INVALID_CONFIG: Model name is required for custom endpoints.".to_string());
+    }
+
+    let secret = read_optional_api_key_secret(canonical)?;
+    let secret_str = secret.as_deref().unwrap_or("");
     let prompt = build_geolocation_prompt(&ocr_hints.unwrap_or_default());
 
     let client = reqwest::Client::builder()
@@ -596,12 +671,12 @@ pub async fn lookup_location_by_ai_async(
 
             let resp = client
                 .post(&endpoint)
-                .header("x-goog-api-key", secret.as_str())
+                .header("x-goog-api-key", secret_str)
                 .header(CONTENT_TYPE, "application/json")
                 .json(&body)
                 .send()
                 .await
-                .map_err(|e| map_reqwest_error(e, &secret))?;
+                .map_err(|e| map_reqwest_error(e, secret_str))?;
 
             let status = resp.status();
             let resp_text = resp
@@ -610,7 +685,7 @@ pub async fn lookup_location_by_ai_async(
                 .map_err(|e| format!("AI_NETWORK_ERROR: Failed to read response body: {e}"))?;
 
             if !status.is_success() {
-                return Err(map_http_status_error(status.as_u16(), &resp_text, &secret));
+                return Err(map_http_status_error(status.as_u16(), &resp_text, secret_str));
             }
 
             let val: Value = serde_json::from_str(&resp_text)
@@ -623,61 +698,122 @@ pub async fn lookup_location_by_ai_async(
                     "AI_PARSE_ERROR: Gemini returned no candidate text for this image.".to_string()
                 })?
         }
-        "openai" => {
-            let body = json!({
-                "model": chosen_model,
-                "temperature": 0.2,
-                "response_format": { "type": "json_object" },
-                "messages": [
-                    {
-                        "role": "user",
-                        "content": [
-                            { "type": "text", "text": prompt },
-                            {
-                                "type": "image_url",
-                                "image_url": {
-                                    "url": format!("data:image/jpeg;base64,{trimmed_b64}")
-                                }
-                            }
-                        ]
-                    }
-                ]
-            });
+        "openai" | "openrouter" | "custom" => {
+            let api_base = match canonical {
+                "openai" => "https://api.openai.com/v1".to_string(),
+                "openrouter" => "https://openrouter.ai/api/v1".to_string(),
+                "custom" => normalize_custom_base_url(base_url)?,
+                _ => unreachable!(),
+            };
+            let endpoint = format!("{api_base}/chat/completions");
 
-            let resp = client
-                .post("https://api.openai.com/v1/chat/completions")
-                .header(AUTHORIZATION, format!("Bearer {secret}"))
-                .header(CONTENT_TYPE, "application/json")
-                .json(&body)
-                .send()
-                .await
-                .map_err(|e| map_reqwest_error(e, &secret))?;
-
-            let status = resp.status();
-            let resp_text = resp
-                .text()
-                .await
-                .map_err(|e| format!("AI_NETWORK_ERROR: Failed to read response body: {e}"))?;
-
-            if !status.is_success() {
-                return Err(map_http_status_error(status.as_u16(), &resp_text, &secret));
-            }
-
-            let val: Value = serde_json::from_str(&resp_text)
-                .map_err(|e| format!("AI_PARSE_ERROR: Invalid OpenAI envelope: {e}"))?;
-
-            val.pointer("/choices/0/message/content")
-                .and_then(|v| v.as_str())
-                .map(ToString::to_string)
-                .ok_or_else(|| {
-                    "AI_PARSE_ERROR: OpenAI returned no message content for this image."
-                        .to_string()
-                })?
+            call_openai_compatible_vision(
+                &client,
+                canonical,
+                &endpoint,
+                chosen_model,
+                secret.as_deref(),
+                &prompt,
+                trimmed_b64,
+            )
+            .await?
         }
         _ => unreachable!(),
     };
 
     parse_and_validate_ai_location_json(&raw_model_text)
+}
+
+async fn call_openai_compatible_vision(
+    client: &reqwest::Client,
+    canonical_provider: &str,
+    endpoint: &str,
+    model: &str,
+    secret: Option<&str>,
+    prompt: &str,
+    image_base64: &str,
+) -> Result<String, String> {
+    let secret_str = secret.unwrap_or("");
+    let send_once = |with_response_format: bool| {
+        let mut body = json!({
+            "model": model,
+            "temperature": 0.2,
+            "messages": [
+                {
+                    "role": "user",
+                    "content": [
+                        { "type": "text", "text": prompt },
+                        {
+                            "type": "image_url",
+                            "image_url": {
+                                "url": format!("data:image/jpeg;base64,{image_base64}")
+                            }
+                        }
+                    ]
+                }
+            ]
+        });
+        if with_response_format {
+            body["response_format"] = json!({ "type": "json_object" });
+        }
+
+        let mut req = client
+            .post(endpoint)
+            .header(CONTENT_TYPE, "application/json")
+            .json(&body);
+        if let Some(key) = secret {
+            req = req.header(AUTHORIZATION, format!("Bearer {key}"));
+        }
+        if canonical_provider == "openrouter" {
+            req = req
+                .header("HTTP-Referer", "https://github.com/fungland/film-perfs")
+                .header("X-Title", "Perfs");
+        }
+        req.send()
+    };
+
+    let resp = send_once(true)
+        .await
+        .map_err(|e| map_reqwest_error(e, secret_str))?;
+
+    let mut status = resp.status();
+    let mut resp_text = resp
+        .text()
+        .await
+        .map_err(|e| format!("AI_NETWORK_ERROR: Failed to read response body: {e}"))?;
+
+    // Some local OpenAI-compatible servers reject `response_format`; retry once without it.
+    if canonical_provider == "custom"
+        && status.as_u16() == 400
+        && resp_text.to_ascii_lowercase().contains("response_format")
+    {
+        let retry_resp = send_once(false)
+            .await
+            .map_err(|e| map_reqwest_error(e, secret_str))?;
+        status = retry_resp.status();
+        resp_text = retry_resp
+            .text()
+            .await
+            .map_err(|e| format!("AI_NETWORK_ERROR: Failed to read response body: {e}"))?;
+    }
+
+    if !status.is_success() {
+        return Err(map_http_status_error(
+            status.as_u16(),
+            &resp_text,
+            secret_str,
+        ));
+    }
+
+    let val: Value = serde_json::from_str(&resp_text)
+        .map_err(|e| format!("AI_PARSE_ERROR: Invalid OpenAI-compatible envelope: {e}"))?;
+
+    val.pointer("/choices/0/message/content")
+        .and_then(|v| v.as_str())
+        .map(ToString::to_string)
+        .ok_or_else(|| {
+            "AI_PARSE_ERROR: Provider returned no message content for this image.".to_string()
+        })
 }
 
 fn map_reqwest_error(err: reqwest::Error, secret: &str) -> String {
@@ -834,5 +970,31 @@ mod tests {
         assert!(!preview_exif.has_gps);
         assert_eq!(preview_exif.make, None);
         assert_eq!(preview_exif.model, None);
+    }
+
+    #[test]
+    fn test_normalize_provider_and_base_url() {
+        assert_eq!(
+            normalize_provider("openrouter").unwrap(),
+            ("openrouter", "openrouter_api_key", "google/gemini-2.5-flash")
+        );
+        assert_eq!(
+            normalize_provider("custom").unwrap(),
+            ("custom", "custom_api_key", "")
+        );
+        assert_eq!(
+            normalize_custom_base_url(Some("http://localhost:11434/v1/")).unwrap(),
+            "http://localhost:11434/v1"
+        );
+        assert_eq!(
+            normalize_custom_base_url(Some("https://example.com/v1/chat/completions")).unwrap(),
+            "https://example.com/v1"
+        );
+        assert!(normalize_custom_base_url(Some(""))
+            .unwrap_err()
+            .contains("AI_INVALID_CONFIG"));
+        assert!(normalize_custom_base_url(Some("ftp://example.com/v1"))
+            .unwrap_err()
+            .contains("AI_INVALID_CONFIG"));
     }
 }

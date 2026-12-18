@@ -1,5 +1,5 @@
 ---
-description: Bump Perfs app version across config files and generate localized What's New highlights
+description: Bump Perfs app version across config files, generate localized What's New highlights, and update CHANGELOG.md
 ---
 
 1. **Determine Target Version:**
@@ -17,12 +17,18 @@ description: Bump Perfs app version across config files and generate localized W
      - `ja`: フィルム, スキャン画像, アルバム
    - Prepend the new release entry to `src/data/whatsNew.ts` matching the exact new version string.
 
-4. **Synchronize Version Numbers Across All Project Files:**
+4. **Update Technical `CHANGELOG.md` (Keep a Changelog Style):**
+   - If `CHANGELOG.md` does not exist at the repo root, create it with a standard `# Changelog` header (following Keep a Changelog format).
+   - Summarize the commits from `git log <last-tag>..HEAD --oneline` into a concise new section `## [v<NEW_VERSION>] - <YYYY-MM-DD>` prepended right below the header (most recent version on top).
+   - Group entries under `### Added`, `### Changed`, `### Fixed`, and `### Maintenance` (omit empty subsections and skip trivial formatting/merge commits).
+   - Keep `CHANGELOG.md` strictly in concise **English** technical bullets (for contributors/maintainers), leaving `src/data/whatsNew.ts` as the localized, user-friendly highlights modal.
+
+5. **Synchronize Version Numbers Across All Project Files:**
    - Update `"version"` in `package.json`.
    - Update `"version"` in `src-tauri/tauri.conf.json`.
    - Update `version = "..."` under `[package]` in `src-tauri/Cargo.toml` (and run `cargo check` in `src-tauri` so `Cargo.lock` updates cleanly).
 
-5. **Update Version References Across All Localized READMEs & Landing Site:**
+6. **Update Version References Across All Localized READMEs & Landing Site:**
    - Discover `README.md` and all localized variants (`README.zh-HK.md`, `README.zh-TW.md`, `README.ja.md`, and any localized docs).
    - Replace all hardcoded version strings matching the previous version (e.g., `1.0.0-beta.8` / `v1.0.0-beta.8`) with the new target version (`<NEW_VERSION>` / `v<NEW_VERSION>`), including:
      - Direct macOS `.dmg` and Windows `.exe` / `.msi` installer download URLs or filenames (e.g., `Perfs_<OLD_VERSION>_universal.dmg` -> `Perfs_<NEW_VERSION>_universal.dmg` and `Perfs_<OLD_VERSION>_x64-setup.exe` -> `Perfs_<NEW_VERSION>_x64-setup.exe`).
@@ -30,6 +36,6 @@ description: Bump Perfs app version across config files and generate localized W
    - Run `npm run build:landing` so `docs/` HTML pages (`index.html`, `zh-hk/`, `zh-tw/`, `ja/`), `docs/llms.md`, and `docs/llms.txt` sync with the new version in `src-tauri/tauri.conf.json`.
    - Ensure all cross-language navigation links and Markdown formatting remain intact.
 
-6. **Build Verification & Git Summary:**
+7. **Build Verification & Git Summary:**
    - Run `npm run build` and `cargo check` to ensure everything compiles cleanly.
-   - Output the exact `git add` (including updated config files, `src/data/whatsNew.ts`, and `README*.md`), `git commit`, `git tag v<NEW_VERSION>`, and `git push origin main --tags` commands ready for the user to run when ready to trigger the GitHub Actions release build.
+   - Output the exact `git add` (including updated config files, `src/data/whatsNew.ts`, `CHANGELOG.md`, `README*.md`, and `docs/`), `git commit`, `git tag v<NEW_VERSION>`, and `git push origin main --tags` commands ready for the user to run when ready to trigger the GitHub Actions release build.

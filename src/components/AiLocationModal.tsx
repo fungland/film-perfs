@@ -19,7 +19,7 @@ import {
 } from "../services/tauriBridge";
 import {
   type AiLocationResult,
-  type AiProviderId,
+  type EffectiveAiProviderId,
   formatGpsCoordinates,
   formatHeadingCardinal,
   type ImageItem,
@@ -31,9 +31,11 @@ interface AiLocationModalProps {
   targetFrame: ImageItem | null;
   targetRollFrames: ImageItem[];
   selectedFrameIds: string[];
-  provider: AiProviderId;
+  provider: EffectiveAiProviderId;
   model: string;
   baseUrl: string;
+  vertexProjectId: string;
+  vertexLocation: string;
   redactFaces: boolean;
   onClose: () => void;
   onOpenAiSettings: () => void;
@@ -52,6 +54,7 @@ function formatAiErrorCode(rawError: string, t: (k: string, opts?: Record<string
   const suffix = extractProviderDetailSuffix(msg);
   if (msg.includes("AI_KEY_MISSING")) return t("aiLocationModal.errors.keyMissing");
   if (msg.includes("AI_KEY_INVALID")) return `${t("aiLocationModal.errors.keyInvalid")}${suffix}`;
+  if (msg.includes("AI_MODEL_UNAVAILABLE")) return `${t("aiLocationModal.errors.modelUnavailable")}${suffix}`;
   if (msg.includes("AI_INVALID_CONFIG")) return t("aiLocationModal.errors.invalidConfig");
   if (msg.includes("AI_RATE_LIMITED")) return `${t("aiLocationModal.errors.rateLimited")}${suffix}`;
   if (msg.includes("AI_TIMEOUT")) return t("aiLocationModal.errors.timeout");
@@ -67,6 +70,8 @@ export const AiLocationModal: React.FC<AiLocationModalProps> = ({
   provider,
   model,
   baseUrl,
+  vertexProjectId,
+  vertexLocation,
   redactFaces,
   onClose,
   onOpenAiSettings,
@@ -142,16 +147,22 @@ export const AiLocationModal: React.FC<AiLocationModalProps> = ({
       ? "OpenAI"
       : provider === "openrouter"
         ? "OpenRouter"
-        : provider === "custom"
-          ? t("settings.ai.providerCustom")
-          : "Google Gemini";
+        : provider === "vertex_api_key"
+          ? t("settings.ai.modeVertexApiKey")
+          : provider === "vertex_project"
+            ? `${t("settings.ai.modeVertexProject")} (${vertexLocation.trim() || "global"})`
+            : provider === "custom"
+              ? t("settings.ai.providerCustom")
+              : "Google Gemini";
   const resolvedModel =
     model.trim() ||
     (provider === "openai"
       ? "gpt-4o-mini"
       : provider === "openrouter"
         ? "google/gemini-2.5-flash"
-        : provider === "gemini"
+        : provider === "gemini" ||
+            provider === "vertex_api_key" ||
+            provider === "vertex_project"
           ? "gemini-2.5-flash"
           : "");
   const providerDisplayName = resolvedModel
@@ -170,7 +181,9 @@ export const AiLocationModal: React.FC<AiLocationModalProps> = ({
         provider,
         model,
         includeOcrHints && preview.ocrHints.length > 0 ? preview.ocrHints : undefined,
-        baseUrl
+        baseUrl,
+        vertexProjectId,
+        vertexLocation
       );
       setResult(res);
       setStep("result");
@@ -179,6 +192,7 @@ export const AiLocationModal: React.FC<AiLocationModalProps> = ({
       setIsKeyMissingError(
         raw.includes("AI_KEY_MISSING") ||
           raw.includes("AI_KEY_INVALID") ||
+          raw.includes("AI_MODEL_UNAVAILABLE") ||
           raw.includes("AI_INVALID_CONFIG")
       );
       setErrorText(formatAiErrorCode(raw, t));

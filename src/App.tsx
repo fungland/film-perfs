@@ -104,6 +104,7 @@ import {
   type GearCatalog,
   getBundledDefaultCatalog,
   isAiLocationConfigured,
+  resolveEffectiveAiProvider,
   type ImageItem,
   type ImportedRollGroup,
   loadAppPreferences,
@@ -295,11 +296,16 @@ export const App: React.FC = () => {
     void recheckApplePhotosPermission();
   }, [recheckApplePhotosPermission]);
 
+  const effectiveAiProvider = useMemo(
+    () => resolveEffectiveAiProvider(preferences),
+    [preferences.aiProvider, preferences.aiGeminiMode]
+  );
+
   const refreshAiKeyStatus = useCallback(async () => {
     try {
       const [hasKey, preview] = await Promise.all([
-        hasApiKeyCommand(preferences.aiProvider),
-        getApiKeyPreviewCommand(preferences.aiProvider),
+        hasApiKeyCommand(effectiveAiProvider),
+        getApiKeyPreviewCommand(effectiveAiProvider),
       ]);
       setHasAiApiKey(hasKey);
       setAiApiKeyPreview(preview);
@@ -307,7 +313,7 @@ export const App: React.FC = () => {
       setHasAiApiKey(false);
       setAiApiKeyPreview(null);
     }
-  }, [preferences.aiProvider]);
+  }, [effectiveAiProvider]);
 
   useEffect(() => {
     void refreshAiKeyStatus();
@@ -1950,9 +1956,11 @@ export const App: React.FC = () => {
         }
         targetRollFrames={activeRoll?.frames ?? []}
         selectedFrameIds={activeRoll?.selectedFrameIds ?? []}
-        provider={preferences.aiProvider}
+        provider={effectiveAiProvider}
         model={preferences.aiModel}
         baseUrl={preferences.aiCustomBaseUrl}
+        vertexProjectId={preferences.aiVertexProjectId}
+        vertexLocation={preferences.aiVertexLocation}
         redactFaces={preferences.aiRedactFaces}
         onClose={() => setAiLookupFramePath(null)}
         onOpenAiSettings={openAiLocationSettings}

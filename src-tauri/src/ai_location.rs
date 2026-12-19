@@ -53,6 +53,12 @@ pub(crate) fn normalize_provider(
         "gemini" | "google" | "google-gemini" => {
             Ok(("gemini", "gemini_api_key", "gemini-2.5-flash"))
         }
+        "vertex_api_key" | "vertex-api-key" | "vertex" => {
+            Ok(("vertex_api_key", "vertex_api_key", "gemini-2.5-flash"))
+        }
+        "vertex_project" | "vertex-project" => {
+            Ok(("vertex_project", "vertex_access_token", "gemini-2.5-flash"))
+        }
         "openai" | "gpt" => Ok(("openai", "openai_api_key", "gpt-4o-mini")),
         "openrouter" | "open-router" => {
             Ok(("openrouter", "openrouter_api_key", "google/gemini-2.5-flash"))
@@ -62,6 +68,32 @@ pub(crate) fn normalize_provider(
         }
         other => Err(format!("Unsupported AI provider: {other}")),
     }
+}
+
+pub(crate) fn normalize_vertex_project_id(raw: Option<&str>) -> Result<String, String> {
+    let trimmed = raw.map(str::trim).unwrap_or("");
+    if trimmed.is_empty()
+        || trimmed.contains('/')
+        || trimmed.chars().any(char::is_whitespace)
+    {
+        return Err("AI_INVALID_CONFIG: Vertex AI Project ID is required.".to_string());
+    }
+    Ok(trimmed.to_string())
+}
+
+pub(crate) fn normalize_vertex_location(raw: Option<&str>) -> Result<String, String> {
+    let cleaned = raw.map(str::trim).unwrap_or("").to_ascii_lowercase();
+    if cleaned.is_empty()
+        || !cleaned
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-')
+    {
+        return Err(
+            "AI_INVALID_CONFIG: Vertex AI Location is required (e.g. global, us-central1)."
+                .to_string(),
+        );
+    }
+    Ok(cleaned)
 }
 
 pub(crate) fn normalize_custom_base_url(raw: Option<&str>) -> Result<String, String> {
@@ -94,6 +126,8 @@ struct ProviderRuntimeConfig {
     base_url: String,
     default_model: &'static str,
     secret: Option<String>,
+    vertex_project_id: Option<String>,
+    vertex_location: Option<String>,
 }
 
 /// Normalizes an API key by trimming whitespace/quotes, removing accidental newlines,
@@ -217,14 +251,32 @@ fn read_optional_api_key_secret(provider: &str) -> Result<Option<String>, String
 fn resolve_provider_runtime(
     provider: &str,
     base_url: Option<&str>,
+    vertex_project_id: Option<&str>,
+    vertex_location: Option<&str>,
 ) -> Result<ProviderRuntimeConfig, String> {
     let (canonical, _, default_model) = normalize_provider(provider)?;
     let secret = read_optional_api_key_secret(canonical)?;
-    let resolved_base_url = match canonical {
-        "gemini" => "https://generativelanguage.googleapis.com/v1beta".to_string(),
-        "openai" => "https://api.openai.com/v1".to_string(),
-        "openrouter" => "https://openrouter.ai/api/v1".to_string(),
-        "custom" => normalize_custom_base_url(base_url)?,
+
+    let (resolved_base_url, resolved_project, resolved_location) = match canonical {
+        "gemini" => (
+            "https://generativelanguage.googleapis.com/v1beta".to_string(),
+            None,
+            None,
+        ),
+        "vertex_api_key" => ("https://aiplatform.googleapis.com/v1".to_string(), None, None),
+        "vertex_project" => {
+            let proj = normalize_vertex_project_id(vertex_project_id)?;
+            let loc = normalize_vertex_location(vertex_location)?;
+            let host = if loc == "global" {
+                "https://aiplatform.googleapis.com".to_string()
+            } else {
+                format!("https://{loc}-aiplatform.googleapis.com")
+            };
+            (format!("{host}/v1"), Some(proj), Some(loc))
+        }
+        "openai" => ("https://api.openai.com/v1".to_string(), None, None),
+        "openrouter" => ("https://openrouter.ai/api/v1".to_string(), None, None),
+        "custom" => (normalize_custom_base_url(base_url)?, None, None),
         _ => unreachable!(),
     };
 
@@ -233,16 +285,68 @@ fn resolve_provider_runtime(
         base_url: resolved_base_url,
         default_model,
         secret,
+        vertex_project_id: resolved_project,
+        vertex_location: resolved_location,
     })
+}
+
+/// Shared URL + auth header builder for Vertex AI (`vertex_api_key` and `vertex_project`)
+/// so connection tests (`:countTokens`) and image lookups (`:generateContent`) never diverge.
+fn build_vertex_model_endpoint(
+    runtime: &ProviderRuntimeConfig,
+    model: &str,
+    action: &str,
+) -> Result<(String, &'static str, String), String> {
+    let clean_model = model.trim();
+    if clean_model.is_empty() {
+        return Err("AI_INVALID_CONFIG: Model name is required for Vertex AI.".to_string());
+    }
+    let secret = runtime.secret.as_deref().unwrap_or("");
+    match runtime.canonical {
+        "vertex_api_key" => Ok((
+            format!(
+                "{}/publishers/google/models/{clean_model}:{action}",
+                runtime.base_url
+            ),
+            "x-goog-api-key",
+            secret.to_string(),
+        )),
+        "vertex_project" => {
+            let proj = runtime
+                .vertex_project_id
+                .as_deref()
+                .ok_or_else(|| "AI_INVALID_CONFIG: Vertex AI Project ID is required.".to_string())?;
+            let loc = runtime
+                .vertex_location
+                .as_deref()
+                .ok_or_else(|| "AI_INVALID_CONFIG: Vertex AI Location is required.".to_string())?;
+            Ok((
+                format!(
+                    "{}/projects/{proj}/locations/{loc}/publishers/google/models/{clean_model}:{action}",
+                    runtime.base_url
+                ),
+                "authorization",
+                format!("Bearer {secret}"),
+            ))
+        }
+        other => Err(format!("Internal error: not a Vertex AI provider ({other})")),
+    }
 }
 
 pub async fn test_api_key_connection(
     provider: &str,
-    _model: Option<&str>,
+    model: Option<&str>,
     base_url: Option<&str>,
+    vertex_project_id: Option<&str>,
+    vertex_location: Option<&str>,
 ) -> Result<ApiKeyTestResult, String> {
-    let runtime = resolve_provider_runtime(provider, base_url)?;
+    let runtime =
+        resolve_provider_runtime(provider, base_url, vertex_project_id, vertex_location)?;
     let secret_str = runtime.secret.as_deref().unwrap_or("");
+    let chosen_model = model
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or(runtime.default_model);
 
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(15))
@@ -254,6 +358,25 @@ pub async fn test_api_key_connection(
             client
                 .get(format!("{}/models?pageSize=1", runtime.base_url))
                 .header("x-goog-api-key", secret_str)
+                .send()
+                .await
+        }
+        "vertex_api_key" | "vertex_project" => {
+            let (endpoint, auth_name, auth_value) =
+                build_vertex_model_endpoint(&runtime, chosen_model, "countTokens")?;
+            let body = json!({
+                "contents": [
+                    {
+                        "role": "user",
+                        "parts": [{ "text": "ping" }]
+                    }
+                ]
+            });
+            client
+                .post(&endpoint)
+                .header(auth_name, auth_value)
+                .header(CONTENT_TYPE, "application/json")
+                .json(&body)
                 .send()
                 .await
         }
@@ -657,6 +780,8 @@ pub async fn lookup_location_by_ai_async(
     provider: &str,
     model: Option<&str>,
     base_url: Option<&str>,
+    vertex_project_id: Option<&str>,
+    vertex_location: Option<&str>,
     ocr_hints: Option<Vec<String>>,
 ) -> Result<AiLocationResult, String> {
     let trimmed_b64 = image_base64.trim();
@@ -664,7 +789,8 @@ pub async fn lookup_location_by_ai_async(
         return Err("Preview image payload is empty.".to_string());
     }
 
-    let runtime = resolve_provider_runtime(provider, base_url)?;
+    let runtime =
+        resolve_provider_runtime(provider, base_url, vertex_project_id, vertex_location)?;
     let chosen_model = model
         .map(str::trim)
         .filter(|s| !s.is_empty())
@@ -683,18 +809,28 @@ pub async fn lookup_location_by_ai_async(
         .map_err(|e| format!("AI_NETWORK_ERROR: Failed to initialize HTTP client: {e}"))?;
 
     let raw_model_text = match runtime.canonical {
-        "gemini" => {
-            let endpoint = format!(
-                "{}/models/{chosen_model}:generateContent",
-                runtime.base_url
-            );
+        "gemini" | "vertex_api_key" | "vertex_project" => {
+            let (endpoint, auth_header, auth_value) = if runtime.canonical == "gemini" {
+                (
+                    format!(
+                        "{}/models/{chosen_model}:generateContent",
+                        runtime.base_url
+                    ),
+                    "x-goog-api-key",
+                    secret_str.to_string(),
+                )
+            } else {
+                build_vertex_model_endpoint(&runtime, chosen_model, "generateContent")?
+            };
+
             let body = json!({
                 "contents": [{
+                    "role": "user",
                     "parts": [
                         { "text": prompt },
                         {
-                            "inline_data": {
-                                "mime_type": "image/jpeg",
+                            "inlineData": {
+                                "mimeType": "image/jpeg",
                                 "data": trimmed_b64
                             }
                         }
@@ -721,7 +857,7 @@ pub async fn lookup_location_by_ai_async(
 
             let resp = client
                 .post(&endpoint)
-                .header("x-goog-api-key", secret_str)
+                .header(auth_header, auth_value)
                 .header(CONTENT_TYPE, "application/json")
                 .json(&body)
                 .send()
@@ -920,6 +1056,15 @@ fn map_http_status_error(status: u16, body: &str, secret: &str) -> String {
             None => format!("AI_KEY_INVALID: API key was rejected by provider (HTTP {status})."),
         };
     }
+    if status == 404 {
+        return match detail {
+            Some(d) => format!(
+                "AI_MODEL_UNAVAILABLE: Model or regional endpoint not found (HTTP 404: {d})"
+            ),
+            None => "AI_MODEL_UNAVAILABLE: Model or regional endpoint not found (HTTP 404)."
+                .to_string(),
+        };
+    }
     if status == 429 {
         return match detail {
             Some(d) => format!("AI_RATE_LIMITED: Rate limit or quota exceeded (HTTP 429: {d})"),
@@ -1097,5 +1242,67 @@ mod tests {
         assert!(msg.contains("User not found."));
         assert!(msg.contains("[REDACTED]"));
         assert!(!msg.contains(secret));
+    }
+
+    #[test]
+    fn test_vertex_endpoint_builder_and_404_error_detail() {
+        assert_eq!(
+            normalize_provider("vertex_api_key").unwrap(),
+            ("vertex_api_key", "vertex_api_key", "gemini-2.5-flash")
+        );
+        assert_eq!(
+            normalize_provider("vertex_project").unwrap(),
+            ("vertex_project", "vertex_access_token", "gemini-2.5-flash")
+        );
+
+        let rt_key = ProviderRuntimeConfig {
+            canonical: "vertex_api_key",
+            base_url: "https://aiplatform.googleapis.com/v1".to_string(),
+            default_model: "gemini-2.5-flash",
+            secret: Some("vkey-demo".to_string()),
+            vertex_project_id: None,
+            vertex_location: None,
+        };
+        let (url_k, hdr_k, val_k) =
+            build_vertex_model_endpoint(&rt_key, "gemini-2.5-flash", "generateContent").unwrap();
+        assert_eq!(
+            url_k,
+            "https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-2.5-flash:generateContent"
+        );
+        assert_eq!(hdr_k, "x-goog-api-key");
+        assert_eq!(val_k, "vkey-demo");
+
+        let rt_proj = ProviderRuntimeConfig {
+            canonical: "vertex_project",
+            base_url: "https://us-central1-aiplatform.googleapis.com/v1".to_string(),
+            default_model: "gemini-2.5-flash",
+            secret: Some("ya29.tok".to_string()),
+            vertex_project_id: Some("my-proj".to_string()),
+            vertex_location: Some("us-central1".to_string()),
+        };
+        let (url_p, hdr_p, val_p) =
+            build_vertex_model_endpoint(&rt_proj, "gemini-2.5-flash", "countTokens").unwrap();
+        assert_eq!(
+            url_p,
+            "https://us-central1-aiplatform.googleapis.com/v1/projects/my-proj/locations/us-central1/publishers/google/models/gemini-2.5-flash:countTokens"
+        );
+        assert_eq!(hdr_p, "authorization");
+        assert_eq!(val_p, "Bearer ya29.tok");
+
+        assert!(normalize_vertex_project_id(Some(""))
+            .unwrap_err()
+            .contains("AI_INVALID_CONFIG"));
+        assert!(normalize_vertex_location(Some("us central!"))
+            .unwrap_err()
+            .contains("AI_INVALID_CONFIG"));
+        assert_eq!(normalize_vertex_location(Some("Global")).unwrap(), "global");
+
+        let err404 = map_http_status_error(
+            404,
+            r#"{"error":{"message":"Publisher model not found in region","code":404}}"#,
+            "secret",
+        );
+        assert!(err404.starts_with("AI_MODEL_UNAVAILABLE:"));
+        assert!(err404.contains("Publisher model not found in region"));
     }
 }

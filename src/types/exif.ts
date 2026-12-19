@@ -280,6 +280,14 @@ export type ThemeMode = "system" | "light" | "dark";
 export type TimeIncrementStepSeconds = 10 | 30 | 60 | 120 | 300;
 export type ScannerExifMode = "replace" | "keep";
 export type AiProviderId = "gemini" | "openai" | "openrouter" | "custom";
+export type GeminiBackendMode = "ai_studio" | "vertex_api_key" | "vertex_project";
+export type EffectiveAiProviderId =
+  | "gemini"
+  | "vertex_api_key"
+  | "vertex_project"
+  | "openai"
+  | "openrouter"
+  | "custom";
 
 export interface FrameGpsOverride {
   latitude: number;
@@ -337,6 +345,9 @@ export interface AppPreferences {
   autoCheckUpdates: boolean;
   gdriveImportDir: string;
   aiProvider: AiProviderId;
+  aiGeminiMode: GeminiBackendMode;
+  aiVertexProjectId: string;
+  aiVertexLocation: string;
   aiModel: string;
   aiCustomBaseUrl: string;
   aiRedactFaces: boolean;
@@ -554,6 +565,9 @@ export const DEFAULT_APP_PREFERENCES: AppPreferences = {
   autoCheckUpdates: true,
   gdriveImportDir: "",
   aiProvider: "gemini",
+  aiGeminiMode: "ai_studio",
+  aiVertexProjectId: "",
+  aiVertexLocation: "global",
   aiModel: "",
   aiCustomBaseUrl: "",
   aiRedactFaces: true,
@@ -616,6 +630,20 @@ export function loadAppPreferences(): AppPreferences {
         parsed.aiProvider === "custom"
           ? parsed.aiProvider
           : "gemini",
+      aiGeminiMode:
+        parsed.aiGeminiMode === "vertex_api_key" ||
+        parsed.aiGeminiMode === "vertex_project"
+          ? parsed.aiGeminiMode
+          : "ai_studio",
+      aiVertexProjectId:
+        typeof parsed.aiVertexProjectId === "string"
+          ? parsed.aiVertexProjectId
+          : "",
+      aiVertexLocation:
+        typeof parsed.aiVertexLocation === "string" &&
+        parsed.aiVertexLocation.trim().length > 0
+          ? parsed.aiVertexLocation
+          : "global",
       aiModel: typeof parsed.aiModel === "string" ? parsed.aiModel : "",
       aiCustomBaseUrl:
         typeof parsed.aiCustomBaseUrl === "string"
@@ -1365,11 +1393,30 @@ export function formatHeadingCardinal(deg: number): string {
   return `${Math.round(normalized)}° ${dirs[idx]}`;
 }
 
+export function resolveEffectiveAiProvider(
+  prefs: Pick<AppPreferences, "aiProvider" | "aiGeminiMode">
+): EffectiveAiProviderId {
+  if (prefs.aiProvider === "gemini") {
+    if (prefs.aiGeminiMode === "vertex_api_key") return "vertex_api_key";
+    if (prefs.aiGeminiMode === "vertex_project") return "vertex_project";
+    return "gemini";
+  }
+  return prefs.aiProvider;
+}
+
 export function isAiLocationConfigured(
   prefs: AppPreferences,
   hasSavedKey: boolean
 ): boolean {
-  if (prefs.aiProvider === "custom") {
+  const effective = resolveEffectiveAiProvider(prefs);
+  if (effective === "vertex_project") {
+    return (
+      hasSavedKey &&
+      prefs.aiVertexProjectId.trim().length > 0 &&
+      prefs.aiVertexLocation.trim().length > 0
+    );
+  }
+  if (effective === "custom") {
     return (
       prefs.aiCustomBaseUrl.trim().length > 0 && prefs.aiModel.trim().length > 0
     );

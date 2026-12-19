@@ -42,6 +42,7 @@ export interface ImageItem {
   error: string | null;
   lensOverride?: FrameLensOverride | null;
   timestampOverride?: string | null;
+  gpsOverride?: FrameGpsOverride | null;
 }
 
 export interface FieldToggle<T> {
@@ -97,6 +98,7 @@ export interface RollExportInput {
   config: RollExifConfig;
   frameOverrides?: Record<string, FrameLensOverride>;
   frameTimestamps?: Record<string, string>;
+  frameGps?: Record<string, FrameGpsOverride>;
 }
 
 export interface ResolvedFrameTimestamp {
@@ -277,6 +279,44 @@ export interface CustomGearMutationResult {
 export type ThemeMode = "system" | "light" | "dark";
 export type TimeIncrementStepSeconds = 10 | 30 | 60 | 120 | 300;
 export type ScannerExifMode = "replace" | "keep";
+export type AiProviderId = "gemini" | "openai";
+
+export interface FrameGpsOverride {
+  latitude: number;
+  longitude: number;
+  headingDeg?: number | null;
+  locationName?: string | null;
+  region?: string | null;
+}
+
+export interface RedactedPreview {
+  dataUrl: string;
+  imageBase64: string;
+  width: number;
+  height: number;
+  byteSize: number;
+  facesRedactedCount: number;
+  faceDetectionAvailable: boolean;
+  faceDetectionRan: boolean;
+  faceDetectionNote: string | null;
+  ocrHints: string[];
+}
+
+export interface AiLocationResult {
+  locationName: string;
+  region: string;
+  latitude: number;
+  longitude: number;
+  headingDeg: number | null;
+  confidence: "high" | "medium" | "low";
+  reason: string;
+}
+
+export interface ApiKeyTestResult {
+  ok: boolean;
+  statusCode: number;
+  message: string;
+}
 
 export interface ExportPreferences {
   createRollSubfolders: boolean;
@@ -296,6 +336,9 @@ export interface AppPreferences {
   autoSyncCatalogOnLaunch: boolean;
   autoCheckUpdates: boolean;
   gdriveImportDir: string;
+  aiProvider: AiProviderId;
+  aiModel: string;
+  aiRedactFaces: boolean;
 }
 
 export const APPLE_PHOTOS_AUTOMATION_SETTINGS_URL =
@@ -509,6 +552,9 @@ export const DEFAULT_APP_PREFERENCES: AppPreferences = {
   autoSyncCatalogOnLaunch: true,
   autoCheckUpdates: true,
   gdriveImportDir: "",
+  aiProvider: "gemini",
+  aiModel: "",
+  aiRedactFaces: true,
 };
 
 export function loadAppPreferences(): AppPreferences {
@@ -562,6 +608,10 @@ export function loadAppPreferences(): AppPreferences {
         typeof parsed.gdriveImportDir === "string"
           ? parsed.gdriveImportDir
           : "",
+      aiProvider: parsed.aiProvider === "openai" ? "openai" : "gemini",
+      aiModel: typeof parsed.aiModel === "string" ? parsed.aiModel : "",
+      aiRedactFaces:
+        typeof parsed.aiRedactFaces === "boolean" ? parsed.aiRedactFaces : true,
     };
   } catch {
     return { ...DEFAULT_APP_PREFERENCES };
@@ -1287,4 +1337,19 @@ export function applyDetectedDatePreservingTime(
     new Date(year, month - 1, day, hours, minutes, seconds),
     includeSeconds
   );
+}
+
+export function formatGpsCoordinates(lat: number, lng: number): string {
+  const latRef = lat >= 0 ? "N" : "S";
+  const lngRef = lng >= 0 ? "E" : "W";
+  return `${Math.abs(lat).toFixed(4)}° ${latRef}, ${Math.abs(lng).toFixed(
+    4
+  )}° ${lngRef}`;
+}
+
+export function formatHeadingCardinal(deg: number): string {
+  const normalized = ((deg % 360) + 360) % 360;
+  const dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+  const idx = Math.round(normalized / 45) % 8;
+  return `${Math.round(normalized)}° ${dirs[idx]}`;
 }

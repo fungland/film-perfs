@@ -5,14 +5,16 @@ use crate::catalog::{
     CustomGearMutationResult, CustomGearStore, GearCatalog,
 };
 use crate::exif_ops::{
-    apply_frame_timestamp_override, export_roll_frame_with_options, is_supported_image,
+    apply_frame_timestamp_override, export_roll_frame_with_gps, is_supported_image,
     load_single_image_item, natural_cmp, resolve_effective_frame_config,
     sanitize_roll_subfolder_name,
 };
+#[cfg(test)]
+use crate::exif_ops::export_roll_frame_with_options;
 use crate::models::{
     AppMetadata, AppSettings, BatchFileFailure, BatchProgressEvent, DiagnosticCatalogStats,
-    DiagnosticInfo, ExifPreset, ExportPreferences, ExportedRollFiles, ImageItem, ImportedRollGroup,
-    RollExifConfig, RollExportInput, RollExportSummary,
+    DiagnosticInfo, ExifPreset, ExportPreferences, ExportedRollFiles, FrameGpsOverride, ImageItem,
+    ImportedRollGroup, RollExifConfig, RollExportInput, RollExportSummary,
 };
 use crate::presets::{
     delete_preset_from_dir, load_presets_from_dir, load_settings_from_dir, save_preset_to_dir,
@@ -243,6 +245,7 @@ struct FrameExportJob {
     frame_index: usize,
     source_path: PathBuf,
     config: RollExifConfig,
+    gps_override: Option<FrameGpsOverride>,
 }
 
 #[tauri::command]
@@ -340,8 +343,9 @@ pub async fn export_rolls(
                     roll_output_dir: roll_out_dir.clone(),
                     dest_file_prefix: file_prefix.clone(),
                     frame_index: idx,
-                    source_path: PathBuf::from(raw_path),
+                    source_path: PathBuf::from(&raw_path),
                     config: effective_cfg,
+                    gps_override: roll.frame_gps.get(&raw_path).cloned(),
                 });
             }
         }
@@ -359,13 +363,14 @@ pub async fn export_rolls(
                     .unwrap_or("frame")
                     .to_string();
 
-                let res = export_roll_frame_with_options(
+                let res = export_roll_frame_with_gps(
                     &job.source_path,
                     &job.roll_output_dir,
                     job.dest_file_prefix.as_deref(),
                     job.frame_index,
                     &job.config,
                     &prefs,
+                    job.gps_override.as_ref(),
                 )
                 .map(|dest_path| (job.roll_index, dest_path.to_string_lossy().to_string()))
                 .map_err(|reason| BatchFileFailure {
@@ -987,6 +992,62 @@ pub async fn detect_date_imprints(
     })
     .await
     .map_err(|e| format!("Task join error during date imprint detection: {e}"))
+}
+
+#[tauri::command]
+pub fn set_api_key(provider: String, key: String) -> Result<(), String> {
+    crate::ai_location::set_api_key_in_keyring(&provider, &key)
+}
+
+#[tauri::command]
+pub fn has_api_key(provider: String) -> Result<bool, String> {
+    crate::ai_location::has_api_key_in_keyring(&provider)
+}
+
+#[tauri::command]
+pub fn delete_api_key(provider: String) -> Result<(), String> {
+    crate::ai_location::delete_api_key_in_keyring(&provider)
+}
+
+#[tauri::command]
+pub fn get_api_key_preview(provider: String) -> Result<Option<String>, String> {
+    crate::ai_location::get_api_key_preview_from_keyring(&provider)
+}
+
+#[tauri::command]
+pub async fn test_api_key(
+    provider: String,
+    model: Option<String>,
+) -> Result<crate::ai_location::ApiKeyTestResult, String> {
+    crate::ai_location::test_api_key_connection(&provider, model.as_deref()).await
+}
+
+#[tauri::command]
+pub async fn prepare_location_lookup_image(
+    path: String,
+    redact_faces: bool,
+) -> Result<crate::ai_location::RedactedPreview, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        crate::ai_location::prepare_location_lookup_image_blocking(&path, redact_faces)
+    })
+    .await
+    .map_err(|e| format!("Task join error while preparing preview image: {e}"))?
+}
+
+#[tauri::command]
+pub async fn lookup_location_by_ai(
+    image_base64: String,
+    provider: String,
+    model: Option<String>,
+    ocr_hints: Option<Vec<String>>,
+) -> Result<crate::ai_location::AiLocationResult, String> {
+    crate::ai_location::lookup_location_by_ai_async(
+        &image_base64,
+        &provider,
+        model.as_deref(),
+        ocr_hints,
+    )
+    .await
 }
 
 #[cfg(test)]

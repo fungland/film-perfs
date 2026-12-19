@@ -424,6 +424,7 @@ export const FileTable: React.FC<FileTableProps> = ({
                       alt={item.fileName}
                       className="w-full h-full object-cover"
                       loading="lazy"
+                      decoding="async"
                     />
                   ) : (
                     <ImageIcon className="w-5 h-5 text-[#8B7355] dark:text-[#786D61]" />

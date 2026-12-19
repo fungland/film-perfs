@@ -1808,12 +1808,24 @@ export const App: React.FC = () => {
                 incrementStepSeconds={preferences.incrementStepSeconds}
                 timestampResolution={activeRollTimestampResolution}
                 isDragHovering={isDragHovering}
+                hasAiApiKey={isAiLocationConfigured(preferences, hasAiApiKey)}
                 onHtmlDragState={setIsDragHovering}
                 onBrowserFilesDropped={handleBrowserFilesDropped}
                 onAddLoosePhotos={handleImportLoosePhotos}
                 onResetSession={handleDoneAndResetToEmpty}
                 onFrameClick={handleFrameClick}
                 onClearSelection={handleClearFrameSelection}
+                onOpenAiLocationLookup={(framePath) => {
+                  if (!isAiLocationConfigured(preferences, hasAiApiKey)) {
+                    openAiLocationSettings();
+                  } else {
+                    setAiLookupFramePath(framePath);
+                  }
+                }}
+                onOpenManualLocation={(framePath) =>
+                  setManualLocationFramePath(framePath)
+                }
+                onShowToast={showTimedToast}
               />
 
               <BatchInspector

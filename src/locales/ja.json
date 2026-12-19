@@ -487,5 +487,25 @@
     "locationNameLabel": "場所ラベル（任意）",
     "locationNamePlaceholder": "例：渋谷スクランブル交差点",
     "pickLocationHint": "上で地名を検索するか、地図をクリックしてピンを配置してください。"
+  },
+  "thumbnailContextMenu": {
+    "copyCamera": "カメラをコピー",
+    "copyLens": "レンズをコピー",
+    "copyFilm": "フィルムをコピー",
+    "copyDateTime": "日時をコピー",
+    "copyLocation": "撮影場所をコピー",
+    "copyAllSummary": "すべてのメタデータをコピー",
+    "copyAsJson": "JSON としてコピー",
+    "guessLocationAi": "AI で撮影場所を推測",
+    "setLocationManual": "撮影場所を手動設定",
+    "fieldCamera": "カメラ",
+    "fieldLens": "レンズ",
+    "fieldFilm": "フィルム",
+    "fieldDateTime": "日時",
+    "fieldLocation": "撮影場所",
+    "copiedField": "{{field}}をコピーしました",
+    "copiedAll": "メタデータ概要をコピーしました",
+    "copiedJson": "メタデータ JSON をコピーしました",
+    "copyFailed": "クリップボードへのコピーに失敗しました"
   }
 }

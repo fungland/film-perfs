@@ -487,5 +487,25 @@
     "locationNameLabel": "地點名稱（選填）",
     "locationNamePlaceholder": "例如：大安森林公園",
     "pickLocationHint": "在上方搜尋地名、點擊地圖放置標記，或直接輸入經緯度。"
+  },
+  "thumbnailContextMenu": {
+    "copyCamera": "複製相機",
+    "copyLens": "複製鏡頭",
+    "copyFilm": "複製底片",
+    "copyDateTime": "複製日期 / 時間",
+    "copyLocation": "複製拍攝地點",
+    "copyAllSummary": "複製全部資料（摘要）",
+    "copyAsJson": "複製為 JSON",
+    "guessLocationAi": "以 AI 推測拍攝地點",
+    "setLocationManual": "手動設定拍攝地點",
+    "fieldCamera": "相機",
+    "fieldLens": "鏡頭",
+    "fieldFilm": "底片",
+    "fieldDateTime": "日期 / 時間",
+    "fieldLocation": "拍攝地點",
+    "copiedField": "已複製{{field}}",
+    "copiedAll": "已複製全部中繼資料摘要",
+    "copiedJson": "已複製中繼資料 JSON",
+    "copyFailed": "複製至剪貼簿失敗"
   }
 }

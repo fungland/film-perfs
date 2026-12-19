@@ -33,12 +33,14 @@ import {
   isMacPlatform,
   isPrimaryModifierPressed,
 } from "../utils/platform";
+import { ThumbnailContextMenu } from "./ThumbnailContextMenu";
 
 interface FileTableProps {
   roll: FilmRoll;
   incrementStepSeconds: TimeIncrementStepSeconds;
   timestampResolution: RollTimestampResolution;
   isDragHovering: boolean;
+  hasAiApiKey: boolean;
   onHtmlDragState: (hovering: boolean) => void;
   onBrowserFilesDropped: (files: FileList) => void;
   onAddLoosePhotos: () => void;
@@ -48,6 +50,9 @@ interface FileTableProps {
     modifiers: { metaOrCtrl: boolean; shiftKey: boolean }
   ) => void;
   onClearSelection: () => void;
+  onOpenAiLocationLookup: (framePath: string) => void;
+  onOpenManualLocation: (framePath: string) => void;
+  onShowToast: (message: string) => void;
 }
 
 function renderTipWithKeycaps(text: string, isMac: boolean): React.ReactNode {
@@ -115,16 +120,25 @@ export const FileTable: React.FC<FileTableProps> = ({
   incrementStepSeconds,
   timestampResolution,
   isDragHovering,
+  hasAiApiKey,
   onHtmlDragState,
   onBrowserFilesDropped,
   onAddLoosePhotos,
   onResetSession,
   onFrameClick,
   onClearSelection,
+  onOpenAiLocationLookup,
+  onOpenManualLocation,
+  onShowToast,
 }) => {
   const { t } = useTranslation();
   const { frames, config, selectedFrameIds } = roll;
   const [openInfoPath, setOpenInfoPath] = useState<string | null>(null);
+  const [contextMenu, setContextMenu] = useState<{
+    framePath: string;
+    x: number;
+    y: number;
+  } | null>(null);
   const [hasDismissedMultiSelectTip, setHasDismissedMultiSelectTip] =
     useState<boolean>(() => {
       try {
@@ -133,6 +147,10 @@ export const FileTable: React.FC<FileTableProps> = ({
         return false;
       }
     });
+
+  useEffect(() => {
+    setContextMenu(null);
+  }, [roll.id, selectedFrameIds]);
 
   useEffect(() => {
     const onTipsReset = () => setHasDismissedMultiSelectTip(false);
@@ -207,7 +225,14 @@ export const FileTable: React.FC<FileTableProps> = ({
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      onClick={() => setOpenInfoPath(null)}
+      onClick={() => {
+        setOpenInfoPath(null);
+        setContextMenu(null);
+      }}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        setContextMenu(null);
+      }}
       className="relative flex-1 min-h-0 flex flex-col bg-[#F7F2E9] dark:bg-[#0F0D0B] overflow-hidden"
     >
       {isDragHovering && (
@@ -367,9 +392,20 @@ export const FileTable: React.FC<FileTableProps> = ({
               onClick={(e) => {
                 e.stopPropagation();
                 setOpenInfoPath(null);
+                setContextMenu(null);
                 onFrameClick(item.path, {
                   metaOrCtrl: isPrimaryModifierPressed(e),
                   shiftKey: e.shiftKey,
+                });
+              }}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setOpenInfoPath(null);
+                setContextMenu({
+                  framePath: item.path,
+                  x: e.clientX,
+                  y: e.clientY,
                 });
               }}
               className="group relative select-none cursor-pointer flex flex-col"
@@ -656,6 +692,27 @@ export const FileTable: React.FC<FileTableProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Custom Right-Click Context Menu */}
+      {contextMenu &&
+        (() => {
+          const target = frames.find((f) => f.path === contextMenu.framePath);
+          if (!target) return null;
+          return (
+            <ThumbnailContextMenu
+              frame={target}
+              rollConfig={config}
+              resolvedTimestamp={timestampResolution.byPath[target.path]}
+              x={contextMenu.x}
+              y={contextMenu.y}
+              hasAiApiKey={hasAiApiKey}
+              onClose={() => setContextMenu(null)}
+              onShowToast={onShowToast}
+              onOpenAiLocation={onOpenAiLocationLookup}
+              onOpenManualLocation={onOpenManualLocation}
+            />
+          );
+        })()}
     </div>
   );
 };

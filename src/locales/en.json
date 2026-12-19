@@ -487,5 +487,25 @@
     "locationNameLabel": "Location Label (Optional)",
     "locationNamePlaceholder": "e.g., Star Ferry Pier, Tsim Sha Tsui",
     "pickLocationHint": "Search above, click anywhere on the map, or enter coordinates below."
+  },
+  "thumbnailContextMenu": {
+    "copyCamera": "Copy Camera",
+    "copyLens": "Copy Lens",
+    "copyFilm": "Copy Film",
+    "copyDateTime": "Copy Date / Time",
+    "copyLocation": "Copy Location",
+    "copyAllSummary": "Copy All Metadata",
+    "copyAsJson": "Copy as JSON",
+    "guessLocationAi": "Guess Location with AI",
+    "setLocationManual": "Set Location Manually",
+    "fieldCamera": "Camera",
+    "fieldLens": "Lens",
+    "fieldFilm": "Film",
+    "fieldDateTime": "Date / Time",
+    "fieldLocation": "Location",
+    "copiedField": "Copied {{field}}",
+    "copiedAll": "Copied metadata summary",
+    "copiedJson": "Copied metadata JSON",
+    "copyFailed": "Failed to copy to clipboard"
   }
 }

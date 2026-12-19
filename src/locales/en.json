@@ -259,14 +259,20 @@
     "ai": {
       "sectionTitle": "AI Location Lookup (Optional)",
       "providerLabel": "AI Provider",
+      "providerCustom": "Custom",
+      "baseUrlLabel": "Base URL (OpenAI-Compatible)",
+      "baseUrlPlaceholder": "http://localhost:11434/v1",
       "modelLabel": "Model Name (Optional)",
+      "modelLabelRequired": "Vision Model Name (Required)",
       "apiKeyLabel": "API Key (Stored in OS Keychain / Credential Manager)",
+      "apiKeyOptionalHint": "API key is optional for local servers such as Ollama or LM Studio.",
       "keySavedBadge": "Saved: {{preview}}",
       "keyNotSaved": "Not configured",
       "apiKeyPlaceholder": "Paste your API key…",
       "apiKeyReplacePlaceholder": "Enter a new key to replace…",
       "saveKeyBtn": "Save",
       "testKeyBtn": "Test Key",
+      "testConnectionBtn": "Test",
       "removeKeyBtn": "Remove API Key",
       "keySavedSuccess": "API key saved securely to your OS credential store.",
       "keyRemovedSuccess": "API key removed from your OS credential store.",
@@ -430,6 +436,7 @@
     "errors": {
       "keyMissing": "No API key is saved for the selected AI provider.",
       "keyInvalid": "The provider rejected your API key (401/403). Check or replace it in Settings.",
+      "invalidConfig": "Please check your Custom Base URL and Vision Model name in AI Location settings.",
       "rateLimited": "Rate limit or quota reached (429). Check your provider dashboard usage limits.",
       "timeout": "Request timed out after 30 seconds. Please retry.",
       "parseFailed": "AI returned an unreadable or out-of-range coordinate response. Try again."

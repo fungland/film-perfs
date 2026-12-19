@@ -1018,8 +1018,10 @@ pub fn get_api_key_preview(provider: String) -> Result<Option<String>, String> {
 pub async fn test_api_key(
     provider: String,
     model: Option<String>,
+    base_url: Option<String>,
 ) -> Result<crate::ai_location::ApiKeyTestResult, String> {
-    crate::ai_location::test_api_key_connection(&provider, model.as_deref()).await
+    crate::ai_location::test_api_key_connection(&provider, model.as_deref(), base_url.as_deref())
+        .await
 }
 
 #[tauri::command]
@@ -1039,12 +1041,14 @@ pub async fn lookup_location_by_ai(
     image_base64: String,
     provider: String,
     model: Option<String>,
+    base_url: Option<String>,
     ocr_hints: Option<Vec<String>>,
 ) -> Result<crate::ai_location::AiLocationResult, String> {
     crate::ai_location::lookup_location_by_ai_async(
         &image_base64,
         &provider,
         model.as_deref(),
+        base_url.as_deref(),
         ocr_hints,
     )
     .await

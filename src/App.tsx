@@ -103,6 +103,7 @@ import {
   type FrameLensOverride,
   type GearCatalog,
   getBundledDefaultCatalog,
+  isAiLocationConfigured,
   type ImageItem,
   type ImportedRollGroup,
   loadAppPreferences,
@@ -1834,7 +1835,7 @@ export const App: React.FC = () => {
                 isDetectingDateImprints={isDetectingDateImprints}
                 dateImprintProgress={dateImprintProgress}
                 onDetectDateImprints={() => void handleDetectDateImprints()}
-                hasAiApiKey={hasAiApiKey}
+                hasAiApiKey={isAiLocationConfigured(preferences, hasAiApiKey)}
                 onOpenAiLocationLookup={(framePath) =>
                   setAiLookupFramePath(framePath)
                 }
@@ -1951,6 +1952,7 @@ export const App: React.FC = () => {
         selectedFrameIds={activeRoll?.selectedFrameIds ?? []}
         provider={preferences.aiProvider}
         model={preferences.aiModel}
+        baseUrl={preferences.aiCustomBaseUrl}
         redactFaces={preferences.aiRedactFaces}
         onClose={() => setAiLookupFramePath(null)}
         onOpenAiSettings={openAiLocationSettings}

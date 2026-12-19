@@ -42,12 +42,18 @@ interface AiLocationModalProps {
   onApplyToAdjacentFrames: (anchorPath: string, result: AiLocationResult) => void;
 }
 
+function extractProviderDetailSuffix(msg: string): string {
+  const m = /\((HTTP\s+\d+[^)]*)\)\s*$/i.exec(msg.trim());
+  return m ? ` (${m[1]})` : "";
+}
+
 function formatAiErrorCode(rawError: string, t: (k: string, opts?: Record<string, unknown>) => string): string {
   const msg = String(rawError || "");
+  const suffix = extractProviderDetailSuffix(msg);
   if (msg.includes("AI_KEY_MISSING")) return t("aiLocationModal.errors.keyMissing");
-  if (msg.includes("AI_KEY_INVALID")) return t("aiLocationModal.errors.keyInvalid");
+  if (msg.includes("AI_KEY_INVALID")) return `${t("aiLocationModal.errors.keyInvalid")}${suffix}`;
   if (msg.includes("AI_INVALID_CONFIG")) return t("aiLocationModal.errors.invalidConfig");
-  if (msg.includes("AI_RATE_LIMITED")) return t("aiLocationModal.errors.rateLimited");
+  if (msg.includes("AI_RATE_LIMITED")) return `${t("aiLocationModal.errors.rateLimited")}${suffix}`;
   if (msg.includes("AI_TIMEOUT")) return t("aiLocationModal.errors.timeout");
   if (msg.includes("AI_PARSE_ERROR")) return t("aiLocationModal.errors.parseFailed");
   return msg.replace(/^AI_[A-Z_]+:\s*/, "");
@@ -131,7 +137,7 @@ export const AiLocationModal: React.FC<AiLocationModalProps> = ({
       : 1;
   const hasMultiSelection = selectedFrameIds.length > 1;
 
-  const providerDisplayName =
+  const providerName =
     provider === "openai"
       ? "OpenAI"
       : provider === "openrouter"
@@ -139,6 +145,18 @@ export const AiLocationModal: React.FC<AiLocationModalProps> = ({
         : provider === "custom"
           ? t("settings.ai.providerCustom")
           : "Google Gemini";
+  const resolvedModel =
+    model.trim() ||
+    (provider === "openai"
+      ? "gpt-4o-mini"
+      : provider === "openrouter"
+        ? "google/gemini-2.5-flash"
+        : provider === "gemini"
+          ? "gemini-2.5-flash"
+          : "");
+  const providerDisplayName = resolvedModel
+    ? `${providerName} · ${resolvedModel}`
+    : providerName;
 
   const handleSendToAi = async () => {
     if (!preview || isLookingUp) return;

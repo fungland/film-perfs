@@ -28,10 +28,13 @@ export const PresetModal: React.FC<PresetModalProps> = ({
 
   if (!isOpen) return null;
 
+  const placeholderText = t("presetModal.namePlaceholder");
+  const effectiveName = name.trim() || placeholderText.trim();
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
-    onSave(name.trim());
+    if (!effectiveName) return;
+    onSave(effectiveName);
   };
 
   return (
@@ -60,7 +63,7 @@ export const PresetModal: React.FC<PresetModalProps> = ({
             <input
               type="text"
               autoFocus
-              placeholder={t("presetModal.namePlaceholder")}
+              placeholder={placeholderText}
               value={name}
               onChange={(e) => setName(e.target.value)}
               className="w-full px-3 py-2 rounded-lg text-xs bg-[#FAF7F2] dark:bg-[#1D1915] border border-[#8B7355]/20 dark:border-[#2C2621] text-[#2C2218] dark:text-[#F4EFE6] outline-none focus:border-amber-500/65 transition-colors"
@@ -85,7 +88,7 @@ export const PresetModal: React.FC<PresetModalProps> = ({
             </button>
             <button
               type="submit"
-              disabled={!name.trim()}
+              disabled={effectiveName.length === 0}
               className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-zinc-950 transition-colors disabled:opacity-40"
             >
               {t("presetModal.save")}

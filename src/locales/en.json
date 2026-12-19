@@ -450,7 +450,7 @@
       "modelUnavailable": "Model or regional endpoint was not found (404). Check the model name and Vertex AI location in Settings.",
       "invalidConfig": "Please check your Custom Base URL and Vision Model name in AI Location settings.",
       "rateLimited": "Rate limit or quota reached (429). Check your provider dashboard usage limits.",
-      "timeout": "Request timed out after 30 seconds. Please retry.",
+      "timeout": "Request timed out after 90 seconds. Please retry.",
       "parseFailed": "AI returned an unreadable or out-of-range coordinate response. Try again."
     }
   }

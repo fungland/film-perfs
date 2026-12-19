@@ -450,7 +450,7 @@
       "modelUnavailable": "搵唔到指定模型或地區端點（HTTP 404），請檢查模型名稱同 Vertex AI 地區設定。",
       "invalidConfig": "請喺「AI 地點」設定填妥自訂 Base URL 同視覺模型名稱。",
       "rateLimited": "已達到 API 用量或請求頻率上限（HTTP 429）。",
-      "timeout": "請求超過 30 秒逾時，請稍後再試。",
+      "timeout": "請求超過 90 秒逾時，請稍後再試。",
       "parseFailed": "AI 傳回無法解析或超出範圍嘅座標格式，請重試。"
     }
   }

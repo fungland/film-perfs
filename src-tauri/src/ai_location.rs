@@ -10,6 +10,8 @@ use std::path::Path;
 use std::time::Duration;
 
 const KEYRING_SERVICE: &str = "com.fungland.film-perfs";
+const AI_CONNECTION_TEST_TIMEOUT_SECS: u64 = 20;
+const AI_LOOKUP_TIMEOUT_SECS: u64 = 90;
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -349,7 +351,7 @@ pub async fn test_api_key_connection(
         .unwrap_or(runtime.default_model);
 
     let client = reqwest::Client::builder()
-        .timeout(Duration::from_secs(15))
+        .timeout(Duration::from_secs(AI_CONNECTION_TEST_TIMEOUT_SECS))
         .build()
         .map_err(|e| format!("AI_NETWORK_ERROR: Failed to create HTTP client: {e}"))?;
 
@@ -804,7 +806,7 @@ pub async fn lookup_location_by_ai_async(
     let prompt = build_geolocation_prompt(&ocr_hints.unwrap_or_default());
 
     let client = reqwest::Client::builder()
-        .timeout(Duration::from_secs(30))
+        .timeout(Duration::from_secs(AI_LOOKUP_TIMEOUT_SECS))
         .build()
         .map_err(|e| format!("AI_NETWORK_ERROR: Failed to initialize HTTP client: {e}"))?;
 
@@ -998,7 +1000,7 @@ async fn call_openai_compatible_vision(
 
 fn map_reqwest_error(err: reqwest::Error, secret: &str) -> String {
     if err.is_timeout() {
-        "AI_TIMEOUT: Request timed out after 30s.".to_string()
+        format!("AI_TIMEOUT: Request timed out after {AI_LOOKUP_TIMEOUT_SECS}s.")
     } else {
         format!(
             "AI_NETWORK_ERROR: {}",

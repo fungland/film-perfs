@@ -1104,7 +1104,7 @@ function maskBrowserMockKey(key: string): string {
 }
 
 export async function setApiKeyCommand(
-  provider: import("../types/exif").AiProviderId,
+  provider: import("../types/exif").EffectiveAiProviderId,
   key: string
 ): Promise<void> {
   if (!isTauri()) {
@@ -1115,7 +1115,7 @@ export async function setApiKeyCommand(
 }
 
 export async function hasApiKeyCommand(
-  provider: import("../types/exif").AiProviderId
+  provider: import("../types/exif").EffectiveAiProviderId
 ): Promise<boolean> {
   if (!isTauri()) {
     return (browserEphemeralAiKeys.get(provider)?.length ?? 0) > 0;
@@ -1124,7 +1124,7 @@ export async function hasApiKeyCommand(
 }
 
 export async function deleteApiKeyCommand(
-  provider: import("../types/exif").AiProviderId
+  provider: import("../types/exif").EffectiveAiProviderId
 ): Promise<void> {
   if (!isTauri()) {
     browserEphemeralAiKeys.delete(provider);
@@ -1134,7 +1134,7 @@ export async function deleteApiKeyCommand(
 }
 
 export async function getApiKeyPreviewCommand(
-  provider: import("../types/exif").AiProviderId
+  provider: import("../types/exif").EffectiveAiProviderId
 ): Promise<string | null> {
   if (!isTauri()) {
     const val = browserEphemeralAiKeys.get(provider);
@@ -1144,9 +1144,11 @@ export async function getApiKeyPreviewCommand(
 }
 
 export async function testApiKeyCommand(
-  provider: import("../types/exif").AiProviderId,
+  provider: import("../types/exif").EffectiveAiProviderId,
   model?: string,
-  baseUrl?: string
+  baseUrl?: string,
+  vertexProjectId?: string,
+  vertexLocation?: string
 ): Promise<import("../types/exif").ApiKeyTestResult> {
   if (!isTauri()) {
     const val = browserEphemeralAiKeys.get(provider);
@@ -1164,6 +1166,17 @@ export async function testApiKeyCommand(
         message: "AI_INVALID_CONFIG: Base URL is required for custom endpoints.",
       };
     }
+    if (
+      provider === "vertex_project" &&
+      (!vertexProjectId?.trim() || !vertexLocation?.trim())
+    ) {
+      return {
+        ok: false,
+        statusCode: 0,
+        message:
+          "AI_INVALID_CONFIG: Vertex AI Project ID and Location are required.",
+      };
+    }
     await new Promise((r) => setTimeout(r, 250));
     return {
       ok: true,
@@ -1175,6 +1188,8 @@ export async function testApiKeyCommand(
     provider,
     model: model?.trim() || null,
     baseUrl: baseUrl?.trim() || null,
+    vertexProjectId: vertexProjectId?.trim() || null,
+    vertexLocation: vertexLocation?.trim() || null,
   });
 }
 
@@ -1213,10 +1228,12 @@ export async function prepareLocationLookupImageCommand(
 
 export async function lookupLocationByAiCommand(
   imageBase64: string,
-  provider: import("../types/exif").AiProviderId,
+  provider: import("../types/exif").EffectiveAiProviderId,
   model?: string,
   ocrHints?: string[],
-  baseUrl?: string
+  baseUrl?: string,
+  vertexProjectId?: string,
+  vertexLocation?: string
 ): Promise<import("../types/exif").AiLocationResult> {
   if (!isTauri()) {
     await new Promise((r) => setTimeout(r, 500));
@@ -1238,6 +1255,8 @@ export async function lookupLocationByAiCommand(
       provider,
       model: model?.trim() || null,
       baseUrl: baseUrl?.trim() || null,
+      vertexProjectId: vertexProjectId?.trim() || null,
+      vertexLocation: vertexLocation?.trim() || null,
       ocrHints: ocrHints && ocrHints.length > 0 ? ocrHints : null,
     }
   );

@@ -1019,9 +1019,17 @@ pub async fn test_api_key(
     provider: String,
     model: Option<String>,
     base_url: Option<String>,
+    vertex_project_id: Option<String>,
+    vertex_location: Option<String>,
 ) -> Result<crate::ai_location::ApiKeyTestResult, String> {
-    crate::ai_location::test_api_key_connection(&provider, model.as_deref(), base_url.as_deref())
-        .await
+    crate::ai_location::test_api_key_connection(
+        &provider,
+        model.as_deref(),
+        base_url.as_deref(),
+        vertex_project_id.as_deref(),
+        vertex_location.as_deref(),
+    )
+    .await
 }
 
 #[tauri::command]
@@ -1042,6 +1050,8 @@ pub async fn lookup_location_by_ai(
     provider: String,
     model: Option<String>,
     base_url: Option<String>,
+    vertex_project_id: Option<String>,
+    vertex_location: Option<String>,
     ocr_hints: Option<Vec<String>>,
 ) -> Result<crate::ai_location::AiLocationResult, String> {
     crate::ai_location::lookup_location_by_ai_async(
@@ -1049,6 +1059,8 @@ pub async fn lookup_location_by_ai(
         &provider,
         model.as_deref(),
         base_url.as_deref(),
+        vertex_project_id.as_deref(),
+        vertex_location.as_deref(),
         ocr_hints,
     )
     .await

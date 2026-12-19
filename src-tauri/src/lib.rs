@@ -89,6 +89,7 @@ pub fn run() {
             commands::test_api_key,
             commands::prepare_location_lookup_image,
             commands::lookup_location_by_ai,
+            commands::search_location_places,
         ])
         .build(tauri::generate_context!())
         .expect("error while building Perfs application");

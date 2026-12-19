@@ -48,6 +48,16 @@ pub struct AiLocationResult {
     pub reason: String,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct GeocodingSearchResult {
+    pub display_name: String,
+    pub short_name: String,
+    pub region: String,
+    pub latitude: f64,
+    pub longitude: f64,
+}
+
 pub(crate) fn normalize_provider(
     provider: &str,
 ) -> Result<(&'static str, &'static str, &'static str), String> {
@@ -1009,6 +1019,170 @@ fn map_reqwest_error(err: reqwest::Error, secret: &str) -> String {
     }
 }
 
+fn parse_nominatim_search_response(body: &str) -> Result<Vec<GeocodingSearchResult>, String> {
+    let val: Value = serde_json::from_str(body)
+        .map_err(|e| format!("GEOCODE_ERROR: Failed to parse geocoding response: {e}"))?;
+    let Some(items) = val.as_array() else {
+        return Err("GEOCODE_ERROR: Unexpected geocoding response format.".to_string());
+    };
+
+    let mut out = Vec::with_capacity(items.len());
+    for item in items {
+        let lat = item
+            .get("lat")
+            .and_then(|v| {
+                v.as_str()
+                    .and_then(|s| s.trim().parse::<f64>().ok())
+                    .or_else(|| v.as_f64())
+            });
+        let lon = item
+            .get("lon")
+            .and_then(|v| {
+                v.as_str()
+                    .and_then(|s| s.trim().parse::<f64>().ok())
+                    .or_else(|| v.as_f64())
+            });
+
+        let (Some(latitude), Some(longitude)) = (lat, lon) else {
+            continue;
+        };
+        if !latitude.is_finite()
+            || !longitude.is_finite()
+            || !(-90.0..=90.0).contains(&latitude)
+            || !(-180.0..=180.0).contains(&longitude)
+        {
+            continue;
+        }
+
+        let display_name = item
+            .get("display_name")
+            .and_then(|v| v.as_str())
+            .map(str::trim)
+            .unwrap_or("")
+            .to_string();
+        if display_name.is_empty() {
+            continue;
+        }
+
+        let explicit_name = item
+            .get("name")
+            .and_then(|v| v.as_str())
+            .map(str::trim)
+            .unwrap_or("");
+        let parts: Vec<&str> = display_name
+            .split(',')
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .collect();
+        let short_name = if !explicit_name.is_empty() {
+            explicit_name.to_string()
+        } else {
+            parts.first().copied().unwrap_or(&display_name).to_string()
+        };
+
+        let mut region_parts: Vec<String> = Vec::new();
+        if let Some(addr) = item.get("address").and_then(|v| v.as_object()) {
+            let locality = ["city", "town", "village", "municipality", "county"]
+                .iter()
+                .find_map(|k| {
+                    addr.get(*k)
+                        .and_then(|v| v.as_str())
+                        .map(str::trim)
+                        .filter(|s| !s.is_empty())
+                });
+            let state = addr
+                .get("state")
+                .and_then(|v| v.as_str())
+                .map(str::trim)
+                .filter(|s| !s.is_empty());
+            let country = addr
+                .get("country")
+                .and_then(|v| v.as_str())
+                .map(str::trim)
+                .filter(|s| !s.is_empty());
+
+            for candidate in [locality, state, country].into_iter().flatten() {
+                if candidate != short_name && !region_parts.iter().any(|p| p == candidate) {
+                    region_parts.push(candidate.to_string());
+                }
+            }
+        }
+        if region_parts.is_empty() && parts.len() > 1 {
+            region_parts = parts
+                .iter()
+                .skip(1)
+                .take(3)
+                .map(|s| (*s).to_string())
+                .collect();
+        }
+
+        out.push(GeocodingSearchResult {
+            display_name,
+            short_name,
+            region: region_parts.join(", "),
+            latitude: (latitude * 1_000_000.0).round() / 1_000_000.0,
+            longitude: (longitude * 1_000_000.0).round() / 1_000_000.0,
+        });
+    }
+
+    Ok(out)
+}
+
+pub async fn search_location_places_async(
+    query: &str,
+    accept_language: Option<&str>,
+) -> Result<Vec<GeocodingSearchResult>, String> {
+    let trimmed = query.trim();
+    if trimmed.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(10))
+        .build()
+        .map_err(|e| format!("GEOCODE_ERROR: Failed to initialize HTTP client: {e}"))?;
+
+    let mut req = client
+        .get("https://nominatim.openstreetmap.org/search")
+        .query(&[
+            ("q", trimmed),
+            ("format", "jsonv2"),
+            ("limit", "6"),
+            ("addressdetails", "1"),
+        ])
+        .header(
+            reqwest::header::USER_AGENT,
+            format!(
+                "Perfs/{} (+https://github.com/fungland/film-perfs)",
+                env!("PERFS_VERSION")
+            ),
+        );
+
+    if let Some(lang) = accept_language.map(str::trim).filter(|s| !s.is_empty()) {
+        req = req.header(reqwest::header::ACCEPT_LANGUAGE, lang);
+    }
+
+    let resp = req.send().await.map_err(|err| {
+        if err.is_timeout() || err.is_connect() {
+            format!("GEOCODE_OFFLINE: {err}")
+        } else {
+            format!("GEOCODE_ERROR: {err}")
+        }
+    })?;
+
+    let status = resp.status();
+    let body = resp
+        .text()
+        .await
+        .map_err(|e| format!("GEOCODE_ERROR: Failed to read geocoding response: {e}"))?;
+
+    if !status.is_success() {
+        return Err(format!("GEOCODE_ERROR: HTTP {}", status.as_u16()));
+    }
+
+    parse_nominatim_search_response(&body)
+}
+
 fn extract_provider_error_detail(body: &str, secret: &str) -> Option<String> {
     let trimmed = body.trim();
     if trimmed.is_empty() {
@@ -1306,5 +1480,51 @@ mod tests {
         );
         assert!(err404.starts_with("AI_MODEL_UNAVAILABLE:"));
         assert!(err404.contains("Publisher model not found in region"));
+    }
+
+    #[test]
+    fn test_parse_nominatim_search_response() {
+        let sample = r#"[
+            {
+                "name": "Star Ferry Pier",
+                "display_name": "Star Ferry Pier, Salisbury Road, Tsim Sha Tsui, Kowloon, Hong Kong",
+                "lat": "22.2937012",
+                "lon": "114.1686944",
+                "address": {
+                    "city": "Kowloon",
+                    "country": "Hong Kong"
+                }
+            },
+            {
+                "name": "",
+                "display_name": "Shibuya Crossing, Shibuya, Tokyo, Japan",
+                "lat": "35.6594945",
+                "lon": "139.7005536",
+                "address": {
+                    "city": "Shibuya",
+                    "state": "Tokyo",
+                    "country": "Japan"
+                }
+            },
+            {
+                "name": "Invalid Out of Bounds",
+                "display_name": "Nowhere, Earth",
+                "lat": "999.0",
+                "lon": "10.0"
+            }
+        ]"#;
+
+        let parsed = parse_nominatim_search_response(sample).unwrap();
+        assert_eq!(parsed.len(), 2);
+
+        assert_eq!(parsed[0].short_name, "Star Ferry Pier");
+        assert_eq!(parsed[0].region, "Kowloon, Hong Kong");
+        assert!((parsed[0].latitude - 22.293701).abs() < 1e-6);
+        assert!((parsed[0].longitude - 114.168694).abs() < 1e-6);
+
+        assert_eq!(parsed[1].short_name, "Shibuya Crossing");
+        assert_eq!(parsed[1].region, "Shibuya, Tokyo, Japan");
+        assert!((parsed[1].latitude - 35.659495).abs() < 1e-6);
+        assert!((parsed[1].longitude - 139.700554).abs() < 1e-6);
     }
 }

@@ -109,7 +109,9 @@
     "guessLocationWithAi": "以 AI 推測拍攝地點",
     "configureAiKeyPrompt": "設定 AI 地點推測（自備金鑰）…",
     "guessLocationTooltip": "先預覽已移除中繼資料及模糊處理人臉嘅副本，再用你嘅 API Key 推測座標與朝向",
-    "guessLocationNeedsKeyTooltip": "請先喺「設定 → AI 地點」輸入你嘅 API Key 先可以啟用此功能"
+    "guessLocationNeedsKeyTooltip": "請先喺「設定 → AI 地點」輸入你嘅 API Key 先可以啟用此功能",
+    "manualLocationBtn": "手動設定",
+    "manualLocationTooltip": "搜尋地名或直接喺地圖上揀選拍攝座標與朝向"
   },
   "combobox": {
     "saveToCatalog": "儲存",
@@ -443,6 +445,9 @@
     "applyToThisFrame": "套用至此相片",
     "applyToSelected": "套用至已選相片（{{count}}）",
     "applyToAdjacent": "套用至相鄰相片（±2 · 共 {{count}} 張）",
+    "applyToAdjacentToggle": "套用至相鄰相片",
+    "headingPlaceholder": "0–359°",
+    "headingClearTooltip": "清除拍攝朝向",
     "openSettingsBtn": "打開 AI 設定",
     "errors": {
       "keyMissing": "目前 AI 供應商尚未儲存 API Key。",
@@ -453,5 +458,34 @@
       "timeout": "請求超過 90 秒逾時，請稍後再試。",
       "parseFailed": "AI 傳回無法解析或超出範圍嘅座標格式，請重試。"
     }
+  },
+  "locationMap": {
+    "dragHint": "拖曳大頭針或直接撳地圖，即可微調拍攝位置。",
+    "offlineNotice": "離線狀態暫時載入唔到地圖，仍可手動輸入經緯度。",
+    "retryTiles": "重新載入地圖",
+    "latLabel": "緯度",
+    "lngLabel": "經度",
+    "invalidCoords": "請輸入有效嘅緯度（-90 至 90）及經度（-180 至 180）。"
+  },
+  "locationRange": {
+    "title": "選擇套用相片範圍",
+    "rangeSummary": "第 {{start}}–{{end}} 張 · 共 {{count}} 張",
+    "presetAdjacent": "±2",
+    "presetAll": "全部",
+    "confirmApply": "套用至選取嘅 {{count}} 張相片",
+    "anchorBadge": "目前相片",
+    "startHandleAria": "範圍起始相片",
+    "endHandleAria": "範圍結束相片"
+  },
+  "manualLocationModal": {
+    "title": "手動設定拍攝地點",
+    "searchPlaceholder": "搜尋地名或貼上緯度, 經度…",
+    "searchBtn": "搜尋",
+    "searching": "搜尋緊地點…",
+    "noResults": "搵唔到符合嘅地點。",
+    "searchOfflineError": "暫時連接唔到 OpenStreetMap 搜尋服務，你可以直接撳地圖或輸入座標。",
+    "locationNameLabel": "地點名稱（可選）",
+    "locationNamePlaceholder": "例如：尖沙咀天星碼頭",
+    "pickLocationHint": "喺上方搜尋地名、撳地圖放置大頭針，或直接輸入經緯度。"
   }
 }

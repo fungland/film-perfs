@@ -1066,6 +1066,14 @@ pub async fn lookup_location_by_ai(
     .await
 }
 
+#[tauri::command]
+pub async fn search_location_places(
+    query: String,
+    accept_language: Option<String>,
+) -> Result<Vec<crate::ai_location::GeocodingSearchResult>, String> {
+    crate::ai_location::search_location_places_async(&query, accept_language.as_deref()).await
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

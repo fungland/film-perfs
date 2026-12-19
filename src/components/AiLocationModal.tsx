@@ -4,6 +4,7 @@ import {
   Check,
   Compass,
   EyeOff,
+  Layers,
   Loader2,
   MapPin,
   RefreshCw,
@@ -20,11 +21,13 @@ import {
 import {
   type AiLocationResult,
   type EffectiveAiProviderId,
-  formatGpsCoordinates,
   formatHeadingCardinal,
+  type FrameGpsOverride,
   type ImageItem,
   type RedactedPreview,
 } from "../types/exif";
+import { FrameRangeSelector } from "./FrameRangeSelector";
+import { LocationMapPicker } from "./LocationMapPicker";
 
 interface AiLocationModalProps {
   isOpen: boolean;
@@ -39,9 +42,21 @@ interface AiLocationModalProps {
   redactFaces: boolean;
   onClose: () => void;
   onOpenAiSettings: () => void;
-  onApplyToFrame: (framePath: string, result: AiLocationResult) => void;
-  onApplyToSelectedFrames: (result: AiLocationResult) => void;
-  onApplyToAdjacentFrames: (anchorPath: string, result: AiLocationResult) => void;
+  onApplyToFrame: (framePath: string, gps: FrameGpsOverride) => void;
+  onApplyToSelectedFrames: (gps: FrameGpsOverride) => void;
+  onApplyToRange: (
+    startIdx: number,
+    endIdx: number,
+    gps: FrameGpsOverride
+  ) => void;
+}
+
+function roundCoord(value: number): number {
+  return Math.round(value * 1_000_000) / 1_000_000;
+}
+
+function formatCoordInput(value: number): string {
+  return roundCoord(value).toFixed(6);
 }
 
 function extractProviderDetailSuffix(msg: string): string {
@@ -49,16 +64,24 @@ function extractProviderDetailSuffix(msg: string): string {
   return m ? ` (${m[1]})` : "";
 }
 
-function formatAiErrorCode(rawError: string, t: (k: string, opts?: Record<string, unknown>) => string): string {
+function formatAiErrorCode(
+  rawError: string,
+  t: (k: string, opts?: Record<string, unknown>) => string
+): string {
   const msg = String(rawError || "");
   const suffix = extractProviderDetailSuffix(msg);
   if (msg.includes("AI_KEY_MISSING")) return t("aiLocationModal.errors.keyMissing");
-  if (msg.includes("AI_KEY_INVALID")) return `${t("aiLocationModal.errors.keyInvalid")}${suffix}`;
-  if (msg.includes("AI_MODEL_UNAVAILABLE")) return `${t("aiLocationModal.errors.modelUnavailable")}${suffix}`;
-  if (msg.includes("AI_INVALID_CONFIG")) return t("aiLocationModal.errors.invalidConfig");
-  if (msg.includes("AI_RATE_LIMITED")) return `${t("aiLocationModal.errors.rateLimited")}${suffix}`;
+  if (msg.includes("AI_KEY_INVALID"))
+    return `${t("aiLocationModal.errors.keyInvalid")}${suffix}`;
+  if (msg.includes("AI_MODEL_UNAVAILABLE"))
+    return `${t("aiLocationModal.errors.modelUnavailable")}${suffix}`;
+  if (msg.includes("AI_INVALID_CONFIG"))
+    return t("aiLocationModal.errors.invalidConfig");
+  if (msg.includes("AI_RATE_LIMITED"))
+    return `${t("aiLocationModal.errors.rateLimited")}${suffix}`;
   if (msg.includes("AI_TIMEOUT")) return t("aiLocationModal.errors.timeout");
-  if (msg.includes("AI_PARSE_ERROR")) return t("aiLocationModal.errors.parseFailed");
+  if (msg.includes("AI_PARSE_ERROR"))
+    return t("aiLocationModal.errors.parseFailed");
   return msg.replace(/^AI_[A-Z_]+:\s*/, "");
 }
 
@@ -77,7 +100,7 @@ export const AiLocationModal: React.FC<AiLocationModalProps> = ({
   onOpenAiSettings,
   onApplyToFrame,
   onApplyToSelectedFrames,
-  onApplyToAdjacentFrames,
+  onApplyToRange,
 }) => {
   const { t } = useTranslation();
   const [step, setStep] = useState<"confirm" | "result">("confirm");
@@ -89,6 +112,16 @@ export const AiLocationModal: React.FC<AiLocationModalProps> = ({
   const [errorText, setErrorText] = useState<string | null>(null);
   const [isKeyMissingError, setIsKeyMissingError] = useState(false);
 
+  // Editable coordinates & heading synchronized with the interactive map
+  const [editedLat, setEditedLat] = useState<number | null>(null);
+  const [editedLng, setEditedLng] = useState<number | null>(null);
+  const [latInput, setLatInput] = useState<string>("");
+  const [lngInput, setLngInput] = useState<string>("");
+  const [editedHeading, setEditedHeading] = useState<number | null>(null);
+  const [headingInput, setHeadingInput] = useState<string>("");
+  const [flyToKey, setFlyToKey] = useState<number>(0);
+  const [isRangePickerOpen, setIsRangePickerOpen] = useState<boolean>(false);
+
   useEffect(() => {
     if (!isOpen || !targetFrame) return;
 
@@ -99,6 +132,13 @@ export const AiLocationModal: React.FC<AiLocationModalProps> = ({
     setIsKeyMissingError(false);
     setPreview(null);
     setIsPreparing(true);
+    setEditedLat(null);
+    setEditedLng(null);
+    setLatInput("");
+    setLngInput("");
+    setEditedHeading(null);
+    setHeadingInput("");
+    setIsRangePickerOpen(false);
 
     void prepareLocationLookupImageCommand(targetFrame.path, redactFaces)
       .then((res) => {
@@ -126,21 +166,46 @@ export const AiLocationModal: React.FC<AiLocationModalProps> = ({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !isLookingUp) {
         e.preventDefault();
-        onClose();
+        if (isRangePickerOpen) {
+          setIsRangePickerOpen(false);
+        } else {
+          onClose();
+        }
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isOpen, isLookingUp, onClose]);
+  }, [isOpen, isLookingUp, isRangePickerOpen, onClose]);
 
   if (!isOpen || !targetFrame) return null;
 
-  const targetIdx = targetRollFrames.findIndex((f) => f.path === targetFrame.path);
-  const adjacentCount =
-    targetIdx >= 0
-      ? targetRollFrames.filter((_, idx) => Math.abs(idx - targetIdx) <= 2).length
-      : 1;
+  const targetIdx = targetRollFrames.findIndex(
+    (f) => f.path === targetFrame.path
+  );
   const hasMultiSelection = selectedFrameIds.length > 1;
+  const hasAdjacentOption = targetRollFrames.length > 1;
+
+  const hasValidCoords =
+    typeof editedLat === "number" &&
+    typeof editedLng === "number" &&
+    Number.isFinite(editedLat) &&
+    Number.isFinite(editedLng) &&
+    editedLat >= -90 &&
+    editedLat <= 90 &&
+    editedLng >= -180 &&
+    editedLng <= 180;
+
+  const parsedLatField = Number(latInput.trim());
+  const parsedLngField = Number(lngInput.trim());
+  const isCoordTextInvalid =
+    latInput.trim() === "" ||
+    lngInput.trim() === "" ||
+    !Number.isFinite(parsedLatField) ||
+    !Number.isFinite(parsedLngField) ||
+    parsedLatField < -90 ||
+    parsedLatField > 90 ||
+    parsedLngField < -180 ||
+    parsedLngField > 180;
 
   const providerName =
     provider === "openai"
@@ -169,6 +234,25 @@ export const AiLocationModal: React.FC<AiLocationModalProps> = ({
     ? `${providerName} · ${resolvedModel}`
     : providerName;
 
+  const applyAiResultToEditState = (res: AiLocationResult) => {
+    const lat = roundCoord(res.latitude);
+    const lng = roundCoord(res.longitude);
+    setEditedLat(lat);
+    setEditedLng(lng);
+    setLatInput(formatCoordInput(lat));
+    setLngInput(formatCoordInput(lng));
+    if (res.headingDeg != null && Number.isFinite(res.headingDeg)) {
+      const h = ((Math.round(res.headingDeg) % 360) + 360) % 360;
+      setEditedHeading(h);
+      setHeadingInput(String(h));
+    } else {
+      setEditedHeading(null);
+      setHeadingInput("");
+    }
+    setFlyToKey((k) => k + 1);
+    setIsRangePickerOpen(false);
+  };
+
   const handleSendToAi = async () => {
     if (!preview || isLookingUp) return;
     setIsLookingUp(true);
@@ -180,12 +264,15 @@ export const AiLocationModal: React.FC<AiLocationModalProps> = ({
         preview.imageBase64,
         provider,
         model,
-        includeOcrHints && preview.ocrHints.length > 0 ? preview.ocrHints : undefined,
+        includeOcrHints && preview.ocrHints.length > 0
+          ? preview.ocrHints
+          : undefined,
         baseUrl,
         vertexProjectId,
         vertexLocation
       );
       setResult(res);
+      applyAiResultToEditState(res);
       setStep("result");
     } catch (err) {
       const raw = String(err);
@@ -201,12 +288,64 @@ export const AiLocationModal: React.FC<AiLocationModalProps> = ({
     }
   };
 
+  const handleMapCoordinatesChange = (lat: number, lng: number) => {
+    setEditedLat(lat);
+    setEditedLng(lng);
+    setLatInput(formatCoordInput(lat));
+    setLngInput(formatCoordInput(lng));
+  };
+
+  const handleLatInputChange = (val: string) => {
+    setLatInput(val);
+    const num = Number(val.trim());
+    if (val.trim() !== "" && Number.isFinite(num) && num >= -90 && num <= 90) {
+      setEditedLat(roundCoord(num));
+      setFlyToKey((k) => k + 1);
+    }
+  };
+
+  const handleLngInputChange = (val: string) => {
+    setLngInput(val);
+    const num = Number(val.trim());
+    if (val.trim() !== "" && Number.isFinite(num) && num >= -180 && num <= 180) {
+      setEditedLng(roundCoord(num));
+      setFlyToKey((k) => k + 1);
+    }
+  };
+
+  const handleHeadingInputChange = (val: string) => {
+    setHeadingInput(val);
+    const trimmed = val.trim();
+    if (!trimmed) {
+      setEditedHeading(null);
+      return;
+    }
+    const num = Number(trimmed);
+    if (Number.isFinite(num)) {
+      const normalized = ((Math.round(num) % 360) + 360) % 360;
+      setEditedHeading(normalized);
+    }
+  };
+
+  const buildFinalGpsOverride = (): FrameGpsOverride | null => {
+    if (!result || !hasValidCoords || isCoordTextInvalid) return null;
+    return {
+      latitude: editedLat,
+      longitude: editedLng,
+      headingDeg: editedHeading,
+      locationName: result.locationName,
+      region: result.region,
+    };
+  };
+
   const confidenceBadgeClass =
     result?.confidence === "high"
       ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
       : result?.confidence === "medium"
         ? "bg-amber-500/15 text-[#8C5A1E] dark:text-amber-300"
         : "bg-zinc-500/15 text-[#6E563D] dark:text-[#A89C8E]";
+
+  const canApply = Boolean(hasValidCoords && !isCoordTextInvalid);
 
   return (
     <div
@@ -216,7 +355,7 @@ export const AiLocationModal: React.FC<AiLocationModalProps> = ({
       }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
     >
-      <div className="w-full max-w-xl rounded-2xl border border-[#8B7355]/25 dark:border-white/[0.09] bg-white dark:bg-[#161310] shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div className="w-full max-w-2xl rounded-2xl border border-[#8B7355]/25 dark:border-white/[0.09] bg-white dark:bg-[#161310] shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
         {/* Header */}
         <div className="shrink-0 py-2.5 px-4 border-b border-[#8B7355]/15 dark:border-[#2C2621] bg-[#FAF7F2] dark:bg-[#120F0D] flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
@@ -240,7 +379,7 @@ export const AiLocationModal: React.FC<AiLocationModalProps> = ({
         </div>
 
         {/* Body */}
-        <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-3.5 text-xs">
+        <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-3 text-xs">
           {step === "confirm" && (
             <>
               <div className="rounded-xl overflow-hidden bg-[#EFE8DC]/60 dark:bg-[#120F0D] border border-[#8B7355]/15 dark:border-[#2C2621] flex items-center justify-center min-h-[13rem] max-h-[18rem]">
@@ -264,7 +403,6 @@ export const AiLocationModal: React.FC<AiLocationModalProps> = ({
 
               {preview && (
                 <div className="space-y-2.5">
-                  {/* Metadata stripped & dimensions summary */}
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#FAF7F2] dark:bg-[#1D1915]/80 px-3 py-2 text-[0.6875rem]">
                     <div className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-300 font-medium">
                       <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
@@ -276,7 +414,6 @@ export const AiLocationModal: React.FC<AiLocationModalProps> = ({
                     </span>
                   </div>
 
-                  {/* Face redaction status banner */}
                   {preview.faceDetectionRan ? (
                     <div className="rounded-xl bg-emerald-500/[0.08] dark:bg-emerald-500/[0.1] border border-emerald-500/20 px-3 py-2 flex items-center gap-2 text-[0.6875rem] text-emerald-800 dark:text-emerald-200">
                       <EyeOff className="w-3.5 h-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
@@ -299,7 +436,6 @@ export const AiLocationModal: React.FC<AiLocationModalProps> = ({
                     </div>
                   )}
 
-                  {/* Optional Local OCR Text Hints */}
                   {preview.ocrHints.length > 0 && (
                     <div className="rounded-xl bg-[#FAF7F2] dark:bg-[#1D1915]/80 px-3 py-2.5 space-y-2">
                       <label className="flex items-center gap-2 cursor-pointer select-none">
@@ -364,26 +500,93 @@ export const AiLocationModal: React.FC<AiLocationModalProps> = ({
                   </span>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 pt-1">
-                  <div className="rounded-lg bg-white dark:bg-[#161310] px-2.5 py-2 border border-[#8B7355]/15 dark:border-[#2C2621]">
+                {/* Synchronized Editable Coordinates & Heading Cards */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                  <div className="rounded-lg bg-white dark:bg-[#161310] px-2.5 py-2 border border-[#8B7355]/15 dark:border-[#2C2621] space-y-1">
                     <div className="text-[0.625rem] uppercase tracking-wider text-[#8B7355] dark:text-[#786D61]">
                       {t("aiLocationModal.coordinatesLabel")}
                     </div>
-                    <div className="font-mono text-[0.6875rem] font-semibold text-[#2C2218] dark:text-[#F4EFE6] mt-0.5 tabular-nums">
-                      {formatGpsCoordinates(result.latitude, result.longitude)}
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <label className="block">
+                        <span className="sr-only">
+                          {t("locationMap.latLabel")}
+                        </span>
+                        <input
+                          type="number"
+                          step="0.000001"
+                          min={-90}
+                          max={90}
+                          data-testid="ai-result-lat-input"
+                          value={latInput}
+                          onChange={(e) => handleLatInputChange(e.target.value)}
+                          placeholder={t("locationMap.latLabel")}
+                          className="w-full px-1.5 py-1 rounded bg-[#FAF7F2] dark:bg-[#1D1915] border border-[#8B7355]/20 dark:border-[#2C2621] font-mono text-[0.6875rem] font-semibold text-[#2C2218] dark:text-[#F4EFE6] tabular-nums focus:outline-none focus:ring-1 focus:ring-amber-500"
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="sr-only">
+                          {t("locationMap.lngLabel")}
+                        </span>
+                        <input
+                          type="number"
+                          step="0.000001"
+                          min={-180}
+                          max={180}
+                          data-testid="ai-result-lng-input"
+                          value={lngInput}
+                          onChange={(e) => handleLngInputChange(e.target.value)}
+                          placeholder={t("locationMap.lngLabel")}
+                          className="w-full px-1.5 py-1 rounded bg-[#FAF7F2] dark:bg-[#1D1915] border border-[#8B7355]/20 dark:border-[#2C2621] font-mono text-[0.6875rem] font-semibold text-[#2C2218] dark:text-[#F4EFE6] tabular-nums focus:outline-none focus:ring-1 focus:ring-amber-500"
+                        />
+                      </label>
                     </div>
+                    {isCoordTextInvalid && (
+                      <p className="text-[0.625rem] text-rose-600 dark:text-rose-400">
+                        {t("locationMap.invalidCoords")}
+                      </p>
+                    )}
                   </div>
-                  <div className="rounded-lg bg-white dark:bg-[#161310] px-2.5 py-2 border border-[#8B7355]/15 dark:border-[#2C2621]">
-                    <div className="text-[0.625rem] uppercase tracking-wider text-[#8B7355] dark:text-[#786D61]">
-                      {t("aiLocationModal.headingLabel")}
-                    </div>
-                    <div className="inline-flex items-center gap-1 font-mono text-[0.6875rem] font-semibold text-[#2C2218] dark:text-[#F4EFE6] mt-0.5 tabular-nums">
-                      <Compass className="w-3 h-3 text-[#8C5A1E] dark:text-amber-400 shrink-0" />
-                      <span>
-                        {result.headingDeg != null
-                          ? formatHeadingCardinal(result.headingDeg)
-                          : t("aiLocationModal.headingNotInferred")}
+
+                  <div className="rounded-lg bg-white dark:bg-[#161310] px-2.5 py-2 border border-[#8B7355]/15 dark:border-[#2C2621] space-y-1">
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-[0.625rem] uppercase tracking-wider text-[#8B7355] dark:text-[#786D61]">
+                        {t("aiLocationModal.headingLabel")}
                       </span>
+                      {editedHeading != null && (
+                        <span className="font-mono text-[0.625rem] text-[#8C5A1E] dark:text-amber-300 tabular-nums">
+                          {formatHeadingCardinal(editedHeading)}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <Compass className="w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-400 shrink-0" />
+                      <input
+                        type="number"
+                        step="1"
+                        min={0}
+                        max={359}
+                        data-testid="ai-result-heading-input"
+                        value={headingInput}
+                        onChange={(e) =>
+                          handleHeadingInputChange(e.target.value)
+                        }
+                        placeholder={t("aiLocationModal.headingPlaceholder")}
+                        className="flex-1 min-w-0 px-1.5 py-1 rounded bg-[#FAF7F2] dark:bg-[#1D1915] border border-[#8B7355]/20 dark:border-[#2C2621] font-mono text-[0.6875rem] font-semibold text-[#2C2218] dark:text-[#F4EFE6] tabular-nums focus:outline-none focus:ring-1 focus:ring-amber-500"
+                      />
+                      {headingInput !== "" && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setHeadingInput("");
+                            setEditedHeading(null);
+                          }}
+                          title={t("aiLocationModal.headingClearTooltip")}
+                          aria-label={t("aiLocationModal.headingClearTooltip")}
+                          className="p-1 rounded hover:bg-[#EFE8DC] dark:hover:bg-[#25201B] text-[#8B7355] hover:text-[#2C2218] dark:text-[#A89C8E] dark:hover:text-[#F4EFE6] transition-colors shrink-0"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -398,9 +601,21 @@ export const AiLocationModal: React.FC<AiLocationModalProps> = ({
                 )}
               </div>
 
-              <p className="text-[0.6875rem] text-[#8B7355] dark:text-[#8E8173]">
-                {t("aiLocationModal.applyNotice")}
-              </p>
+              {/* Interactive Leaflet Map Preview & Fine-Tuning */}
+              <div className="space-y-1.5">
+                <LocationMapPicker
+                  latitude={editedLat}
+                  longitude={editedLng}
+                  headingDeg={editedHeading}
+                  flyToKey={flyToKey}
+                  heightClass="h-[13.5rem]"
+                  onChangeCoordinates={handleMapCoordinatesChange}
+                />
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[0.625rem] text-[#8B7355] dark:text-[#8E8173]">
+                  <span>{t("locationMap.dragHint")}</span>
+                  <span>{t("aiLocationModal.applyNotice")}</span>
+                </div>
+              </div>
             </div>
           )}
 
@@ -425,6 +640,20 @@ export const AiLocationModal: React.FC<AiLocationModalProps> = ({
             </div>
           )}
         </div>
+
+        {/* Inline Expandable Range Slider Selector */}
+        {step === "result" && result && isRangePickerOpen && (
+          <FrameRangeSelector
+            frames={targetRollFrames}
+            anchorIndex={targetIdx >= 0 ? targetIdx : 0}
+            onCancel={() => setIsRangePickerOpen(false)}
+            onConfirmRange={(startIdx, endIdx) => {
+              const gps = buildFinalGpsOverride();
+              if (!gps) return;
+              onApplyToRange(startIdx, endIdx, gps);
+            }}
+          />
+        )}
 
         {/* Footer Actions */}
         <div className="shrink-0 px-4 py-3 border-t border-[#8B7355]/15 dark:border-[#2C2621] bg-[#FAF7F2] dark:bg-[#120F0D] flex flex-wrap items-center justify-between gap-2">
@@ -471,6 +700,7 @@ export const AiLocationModal: React.FC<AiLocationModalProps> = ({
                   <button
                     type="button"
                     onClick={() => {
+                      setIsRangePickerOpen(false);
                       setStep("confirm");
                       void handleSendToAi();
                     }}
@@ -486,8 +716,12 @@ export const AiLocationModal: React.FC<AiLocationModalProps> = ({
                     <button
                       type="button"
                       data-testid="ai-apply-selected-btn"
-                      onClick={() => onApplyToSelectedFrames(result)}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#EFE8DC] dark:bg-[#25201B] hover:bg-[#E5D9C6] dark:hover:bg-[#302922] text-[#2C2218] dark:text-[#F4EFE6] transition-colors"
+                      disabled={!canApply}
+                      onClick={() => {
+                        const gps = buildFinalGpsOverride();
+                        if (gps) onApplyToSelectedFrames(gps);
+                      }}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#EFE8DC] dark:bg-[#25201B] hover:bg-[#E5D9C6] dark:hover:bg-[#302922] text-[#2C2218] dark:text-[#F4EFE6] disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
                     >
                       <Check className="w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-400" />
                       <span>
@@ -497,21 +731,20 @@ export const AiLocationModal: React.FC<AiLocationModalProps> = ({
                       </span>
                     </button>
                   ) : (
-                    adjacentCount > 1 && (
+                    hasAdjacentOption && (
                       <button
                         type="button"
                         data-testid="ai-apply-adjacent-btn"
-                        onClick={() =>
-                          onApplyToAdjacentFrames(targetFrame.path, result)
-                        }
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#EFE8DC] dark:bg-[#25201B] hover:bg-[#E5D9C6] dark:hover:bg-[#302922] text-[#2C2218] dark:text-[#F4EFE6] transition-colors"
+                        disabled={!canApply}
+                        onClick={() => setIsRangePickerOpen((open) => !open)}
+                        className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold disabled:opacity-45 disabled:cursor-not-allowed transition-colors ${
+                          isRangePickerOpen
+                            ? "bg-amber-500/20 text-[#7A4B14] dark:text-amber-200 ring-1 ring-amber-500/40"
+                            : "bg-[#EFE8DC] dark:bg-[#25201B] hover:bg-[#E5D9C6] dark:hover:bg-[#302922] text-[#2C2218] dark:text-[#F4EFE6]"
+                        }`}
                       >
-                        <Check className="w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-400" />
-                        <span>
-                          {t("aiLocationModal.applyToAdjacent", {
-                            count: adjacentCount,
-                          })}
-                        </span>
+                        <Layers className="w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-400" />
+                        <span>{t("aiLocationModal.applyToAdjacentToggle")}</span>
                       </button>
                     )
                   )}
@@ -519,8 +752,12 @@ export const AiLocationModal: React.FC<AiLocationModalProps> = ({
                   <button
                     type="button"
                     data-testid="ai-apply-frame-btn"
-                    onClick={() => onApplyToFrame(targetFrame.path, result)}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-zinc-950 shadow-sm transition-colors"
+                    disabled={!canApply}
+                    onClick={() => {
+                      const gps = buildFinalGpsOverride();
+                      if (gps) onApplyToFrame(targetFrame.path, gps);
+                    }}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-zinc-950 shadow-sm disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
                   >
                     <MapPin className="w-3.5 h-3.5" />
                     <span>{t("aiLocationModal.applyToThisFrame")}</span>

@@ -109,7 +109,9 @@
     "guessLocationWithAi": "Guess Location with AI",
     "configureAiKeyPrompt": "Set Up AI Location (BYOK)…",
     "guessLocationTooltip": "Preview a metadata-stripped copy and estimate location & heading using your own AI key",
-    "guessLocationNeedsKeyTooltip": "Configure your own API key in Settings → AI Location to enable optional location lookup"
+    "guessLocationNeedsKeyTooltip": "Configure your own API key in Settings → AI Location to enable optional location lookup",
+    "manualLocationBtn": "Manual",
+    "manualLocationTooltip": "Search places or pick exact coordinates and heading manually on a map"
   },
   "combobox": {
     "saveToCatalog": "Save",
@@ -443,6 +445,9 @@
     "applyToThisFrame": "Apply to This Frame",
     "applyToSelected": "Apply to Selected ({{count}})",
     "applyToAdjacent": "Apply to Adjacent (±2 · {{count}})",
+    "applyToAdjacentToggle": "Apply to Adjacent",
+    "headingPlaceholder": "0–359°",
+    "headingClearTooltip": "Clear compass direction",
     "openSettingsBtn": "Open AI Settings",
     "errors": {
       "keyMissing": "No API key is saved for the selected AI provider.",
@@ -453,5 +458,34 @@
       "timeout": "Request timed out after 90 seconds. Please retry.",
       "parseFailed": "AI returned an unreadable or out-of-range coordinate response. Try again."
     }
+  },
+  "locationMap": {
+    "dragHint": "Drag the pin or click anywhere on the map to fine-tune the spot.",
+    "offlineNotice": "Map tiles unavailable offline. You can still type coordinates numerically.",
+    "retryTiles": "Retry loading map tiles",
+    "latLabel": "Latitude",
+    "lngLabel": "Longitude",
+    "invalidCoords": "Enter valid latitude (-90 to 90) and longitude (-180 to 180)."
+  },
+  "locationRange": {
+    "title": "Select Frame Range",
+    "rangeSummary": "Frames {{start}}–{{end}} · {{count}}",
+    "presetAdjacent": "±2",
+    "presetAll": "All",
+    "confirmApply": "Apply to {{count}} Selected Frames",
+    "anchorBadge": "Current frame",
+    "startHandleAria": "Start frame of range",
+    "endHandleAria": "End frame of range"
+  },
+  "manualLocationModal": {
+    "title": "Set Location Manually",
+    "searchPlaceholder": "Search a place or paste lat, lng…",
+    "searchBtn": "Search",
+    "searching": "Searching places…",
+    "noResults": "No matching places found.",
+    "searchOfflineError": "Unable to reach OpenStreetMap search. You can click the map or enter coordinates directly.",
+    "locationNameLabel": "Location Label (Optional)",
+    "locationNamePlaceholder": "e.g., Star Ferry Pier, Tsim Sha Tsui",
+    "pickLocationHint": "Search above, click anywhere on the map, or enter coordinates below."
   }
 }

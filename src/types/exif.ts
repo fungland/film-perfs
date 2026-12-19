@@ -320,6 +320,40 @@ export interface AiLocationResult {
   reason: string;
 }
 
+export interface GeocodingSearchResult {
+  displayName: string;
+  shortName: string;
+  region: string;
+  latitude: number;
+  longitude: number;
+}
+
+export function parseCoordinatePairInput(
+  raw: string
+): { latitude: number; longitude: number } | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const match =
+    /^([+-]?\d+(?:\.\d+)?)\s*[,;\s]\s*([+-]?\d+(?:\.\d+)?)$/.exec(trimmed);
+  if (!match) return null;
+  const latitude = Number(match[1]);
+  const longitude = Number(match[2]);
+  if (
+    !Number.isFinite(latitude) ||
+    !Number.isFinite(longitude) ||
+    latitude < -90 ||
+    latitude > 90 ||
+    longitude < -180 ||
+    longitude > 180
+  ) {
+    return null;
+  }
+  return {
+    latitude: Math.round(latitude * 1_000_000) / 1_000_000,
+    longitude: Math.round(longitude * 1_000_000) / 1_000_000,
+  };
+}
+
 export interface ApiKeyTestResult {
   ok: boolean;
   statusCode: number;

@@ -12,6 +12,7 @@ import {
 import { EmptyDropzone } from "./components/EmptyDropzone";
 import { FileTable } from "./components/FileTable";
 import { GDriveImportModal } from "./components/GDriveImportModal";
+import { ManualLocationModal } from "./components/ManualLocationModal";
 import { OnboardingModal } from "./components/OnboardingModal";
 import { PresetModal } from "./components/PresetModal";
 import { ReportIssueModal } from "./components/ReportIssueModal";
@@ -75,7 +76,6 @@ import {
 import {
   APPLE_PHOTOS_AUTOMATION_SETTINGS_URL,
   type AddCustomGearInput,
-  type AiLocationResult,
   type AppMetadata,
   type ApplePhotosPermissionStatus,
   type AppPreferences,
@@ -93,6 +93,7 @@ import {
   type CustomGearCategory,
   type CustomGearStore,
   type DateImprintOrder,
+  formatGpsCoordinates,
   type DateImprintProgressEvent,
   type ExifPreset,
   extractRollAlbumTokenValues,
@@ -166,6 +167,7 @@ export const App: React.FC = () => {
   const [hasAiApiKey, setHasAiApiKey] = useState<boolean>(false);
   const [aiApiKeyPreview, setAiApiKeyPreview] = useState<string | null>(null);
   const [aiLookupFramePath, setAiLookupFramePath] = useState<string | null>(null);
+  const [manualLocationFramePath, setManualLocationFramePath] = useState<string | null>(null);
   const [baseOutputDir, setBaseOutputDir] = useState<string>("");
   const [defaultGDriveImportDir, setDefaultGDriveImportDir] =
     useState<string>("~/Pictures/Perfs Imports");
@@ -1398,22 +1400,10 @@ export const App: React.FC = () => {
     t,
   ]);
 
-  const buildGpsOverrideFromAiResult = useCallback(
-    (result: AiLocationResult): FrameGpsOverride => ({
-      latitude: result.latitude,
-      longitude: result.longitude,
-      headingDeg: result.headingDeg,
-      locationName: result.locationName,
-      region: result.region,
-    }),
-    []
-  );
-
-  const handleApplyAiLocationToFrame = useCallback(
-    (framePath: string, result: AiLocationResult) => {
+  const handleApplyLocationToFrame = useCallback(
+    (framePath: string, gps: FrameGpsOverride) => {
       if (!activeRoll) return;
       const targetRollId = activeRoll.id;
-      const gps = buildGpsOverrideFromAiResult(result);
       setRolls((prev) =>
         prev.map((r) => {
           if (r.id !== targetRollId) return r;
@@ -1426,22 +1416,24 @@ export const App: React.FC = () => {
         })
       );
       setAiLookupFramePath(null);
+      setManualLocationFramePath(null);
       showTimedToast(
         t("notifications.aiLocationApplied", {
           count: 1,
-          location: result.locationName,
+          location:
+            gps.locationName?.trim() ||
+            formatGpsCoordinates(gps.latitude, gps.longitude),
         })
       );
     },
-    [activeRoll, buildGpsOverrideFromAiResult, showTimedToast, t]
+    [activeRoll, showTimedToast, t]
   );
 
-  const handleApplyAiLocationToSelectedFrames = useCallback(
-    (result: AiLocationResult) => {
+  const handleApplyLocationToSelectedFrames = useCallback(
+    (gps: FrameGpsOverride) => {
       if (!activeRoll || activeRoll.selectedFrameIds.length === 0) return;
       const targetRollId = activeRoll.id;
       const selectedSet = new Set(activeRoll.selectedFrameIds);
-      const gps = buildGpsOverrideFromAiResult(result);
       setRolls((prev) =>
         prev.map((r) => {
           if (r.id !== targetRollId) return r;
@@ -1454,49 +1446,54 @@ export const App: React.FC = () => {
         })
       );
       setAiLookupFramePath(null);
+      setManualLocationFramePath(null);
       showTimedToast(
         t("notifications.aiLocationApplied", {
           count: selectedSet.size,
-          location: result.locationName,
+          location:
+            gps.locationName?.trim() ||
+            formatGpsCoordinates(gps.latitude, gps.longitude),
         })
       );
     },
-    [activeRoll, buildGpsOverrideFromAiResult, showTimedToast, t]
+    [activeRoll, showTimedToast, t]
   );
 
-  const handleApplyAiLocationToAdjacentFrames = useCallback(
-    (anchorPath: string, result: AiLocationResult) => {
+  const handleApplyLocationToRange = useCallback(
+    (startIdx: number, endIdx: number, gps: FrameGpsOverride) => {
       if (!activeRoll) return;
       const targetRollId = activeRoll.id;
-      const anchorIdx = activeRoll.frames.findIndex((f) => f.path === anchorPath);
-      if (anchorIdx < 0) return;
-      const gps = buildGpsOverrideFromAiResult(result);
-      let appliedCount = 0;
+      const lo = Math.max(0, Math.min(startIdx, endIdx));
+      const hi = Math.min(
+        activeRoll.frames.length - 1,
+        Math.max(startIdx, endIdx)
+      );
+      const appliedCount = Math.max(0, hi - lo + 1);
+      if (appliedCount === 0) return;
 
       setRolls((prev) =>
         prev.map((r) => {
           if (r.id !== targetRollId) return r;
           return {
             ...r,
-            frames: r.frames.map((frame, idx) => {
-              if (Math.abs(idx - anchorIdx) <= 2) {
-                appliedCount++;
-                return { ...frame, gpsOverride: gps };
-              }
-              return frame;
-            }),
+            frames: r.frames.map((frame, idx) =>
+              idx >= lo && idx <= hi ? { ...frame, gpsOverride: gps } : frame
+            ),
           };
         })
       );
       setAiLookupFramePath(null);
+      setManualLocationFramePath(null);
       showTimedToast(
         t("notifications.aiLocationApplied", {
-          count: Math.max(1, appliedCount),
-          location: result.locationName,
+          count: appliedCount,
+          location:
+            gps.locationName?.trim() ||
+            formatGpsCoordinates(gps.latitude, gps.longitude),
         })
       );
     },
-    [activeRoll, buildGpsOverrideFromAiResult, showTimedToast, t]
+    [activeRoll, showTimedToast, t]
   );
 
   const handleClearFramesGps = useCallback(
@@ -1529,6 +1526,7 @@ export const App: React.FC = () => {
         isPresetModalOpen ||
         isGDriveModalOpen ||
         Boolean(aiLookupFramePath) ||
+        Boolean(manualLocationFramePath) ||
         isReportModalOpen ||
         Boolean(pendingDuplicateExportRolls) ||
         Boolean(exportSummary)
@@ -1845,6 +1843,9 @@ export const App: React.FC = () => {
                 onOpenAiLocationLookup={(framePath) =>
                   setAiLookupFramePath(framePath)
                 }
+                onOpenManualLocation={(framePath) =>
+                  setManualLocationFramePath(framePath)
+                }
                 onOpenAiSettings={openAiLocationSettings}
                 onClearFramesGps={handleClearFramesGps}
                 onClearFrameSelection={handleClearFrameSelection}
@@ -1964,9 +1965,23 @@ export const App: React.FC = () => {
         redactFaces={preferences.aiRedactFaces}
         onClose={() => setAiLookupFramePath(null)}
         onOpenAiSettings={openAiLocationSettings}
-        onApplyToFrame={handleApplyAiLocationToFrame}
-        onApplyToSelectedFrames={handleApplyAiLocationToSelectedFrames}
-        onApplyToAdjacentFrames={handleApplyAiLocationToAdjacentFrames}
+        onApplyToFrame={handleApplyLocationToFrame}
+        onApplyToSelectedFrames={handleApplyLocationToSelectedFrames}
+        onApplyToRange={handleApplyLocationToRange}
+      />
+
+      <ManualLocationModal
+        isOpen={Boolean(manualLocationFramePath && activeRoll)}
+        targetFrame={
+          activeRoll?.frames.find((f) => f.path === manualLocationFramePath) ??
+          null
+        }
+        targetRollFrames={activeRoll?.frames ?? []}
+        selectedFrameIds={activeRoll?.selectedFrameIds ?? []}
+        onClose={() => setManualLocationFramePath(null)}
+        onApplyToFrame={handleApplyLocationToFrame}
+        onApplyToSelectedFrames={handleApplyLocationToSelectedFrames}
+        onApplyToRange={handleApplyLocationToRange}
       />
 
       <OnboardingModal

@@ -109,7 +109,9 @@
     "guessLocationWithAi": "AI で撮影場所を推測",
     "configureAiKeyPrompt": "AI 場所推測を設定（BYOK）…",
     "guessLocationTooltip": "メタデータ除去＆顔ぼかし済みプレビューを確認した上で、自分の API キーで場所と方角を推測します",
-    "guessLocationNeedsKeyTooltip": "設定 → AI 場所推測で API キーを登録すると利用できます"
+    "guessLocationNeedsKeyTooltip": "設定 → AI 場所推測で API キーを登録すると利用できます",
+    "manualLocationBtn": "手動設定",
+    "manualLocationTooltip": "地名検索や地図上のピン操作で撮影座標・方角を手動設定"
   },
   "combobox": {
     "saveToCatalog": "保存",
@@ -443,6 +445,9 @@
     "applyToThisFrame": "このコマに適用",
     "applyToSelected": "選択中の {{count}} 枚に適用",
     "applyToAdjacent": "前後のコマに適用（±2 · {{count}} 枚）",
+    "applyToAdjacentToggle": "前後のコマに適用",
+    "headingPlaceholder": "0–359°",
+    "headingClearTooltip": "方角をクリア",
     "openSettingsBtn": "AI 設定を開く",
     "errors": {
       "keyMissing": "選択中の AI プロバイダに API キーが登録されていません。",
@@ -453,5 +458,34 @@
       "timeout": "90 秒でタイムアウトしました。再度お試しください。",
       "parseFailed": "AI から無効または範囲外の座標が返されました。再試行してください。"
     }
+  },
+  "locationMap": {
+    "dragHint": "ピンをドラッグするか地図をクリックして位置を微調整できます。",
+    "offlineNotice": "オフラインのため地図を読み込めません。数値で座標を入力できます。",
+    "retryTiles": "地図を再読み込み",
+    "latLabel": "緯度",
+    "lngLabel": "経度",
+    "invalidCoords": "有効な緯度（-90〜90）と経度（-180〜180）を入力してください。"
+  },
+  "locationRange": {
+    "title": "適用するコマ範囲を選択",
+    "rangeSummary": "コマ {{start}}–{{end}} · {{count}} 枚",
+    "presetAdjacent": "±2",
+    "presetAll": "すべて",
+    "confirmApply": "選択した {{count}} コマに適用",
+    "anchorBadge": "現在のコマ",
+    "startHandleAria": "範囲の開始コマ",
+    "endHandleAria": "範囲の終了コマ"
+  },
+  "manualLocationModal": {
+    "title": "撮影場所を手動設定",
+    "searchPlaceholder": "地名を検索、または緯度, 経度を貼り付け…",
+    "searchBtn": "検索",
+    "searching": "場所を検索中…",
+    "noResults": "一致する場所が見つかりませんでした。",
+    "searchOfflineError": "OpenStreetMap の検索に接続できません。地図をクリックするか座標を直接入力してください。",
+    "locationNameLabel": "場所ラベル（任意）",
+    "locationNamePlaceholder": "例：渋谷スクランブル交差点",
+    "pickLocationHint": "上で地名を検索するか、地図をクリックしてピンを配置してください。"
   }
 }

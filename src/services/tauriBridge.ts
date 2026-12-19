@@ -1261,3 +1261,90 @@ export async function lookupLocationByAiCommand(
     }
   );
 }
+
+export async function searchLocationPlacesCommand(
+  query: string,
+  acceptLanguage?: string
+): Promise<import("../types/exif").GeocodingSearchResult[]> {
+  const trimmed = query.trim();
+  if (!trimmed) return [];
+
+  if (!isTauri()) {
+    try {
+      const params = new URLSearchParams({
+        q: trimmed,
+        format: "jsonv2",
+        limit: "6",
+        addressdetails: "1",
+      });
+      const resp = await fetch(
+        `https://nominatim.openstreetmap.org/search?${params.toString()}`,
+        {
+          headers: acceptLanguage?.trim()
+            ? { "Accept-Language": acceptLanguage.trim() }
+            : undefined,
+        }
+      );
+      if (!resp.ok) {
+        throw new Error(`GEOCODE_ERROR: HTTP ${resp.status}`);
+      }
+      const data = (await resp.json()) as Array<{
+        name?: string;
+        display_name?: string;
+        lat?: string | number;
+        lon?: string | number;
+        address?: Record<string, string | undefined>;
+      }>;
+      if (!Array.isArray(data)) return [];
+      const results: import("../types/exif").GeocodingSearchResult[] = [];
+      for (const item of data) {
+        const latitude = Number(item.lat);
+        const longitude = Number(item.lon);
+        const displayName = (item.display_name ?? "").trim();
+        if (
+          !displayName ||
+          !Number.isFinite(latitude) ||
+          !Number.isFinite(longitude) ||
+          latitude < -90 ||
+          latitude > 90 ||
+          longitude < -180 ||
+          longitude > 180
+        ) {
+          continue;
+        }
+        const parts = displayName
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean);
+        const shortName = item.name?.trim() || parts[0] || displayName;
+        const addr = item.address ?? {};
+        const locality =
+          addr.city || addr.town || addr.village || addr.municipality || addr.county;
+        const regionParts = [locality, addr.state, addr.country]
+          .map((s) => s?.trim() ?? "")
+          .filter((s, idx, arr) => s && s !== shortName && arr.indexOf(s) === idx);
+        results.push({
+          displayName,
+          shortName,
+          region:
+            regionParts.length > 0
+              ? regionParts.join(", ")
+              : parts.slice(1, 4).join(", "),
+          latitude: Math.round(latitude * 1_000_000) / 1_000_000,
+          longitude: Math.round(longitude * 1_000_000) / 1_000_000,
+        });
+      }
+      return results;
+    } catch (err) {
+      throw new Error(`GEOCODE_OFFLINE: ${String(err)}`);
+    }
+  }
+
+  return invoke<import("../types/exif").GeocodingSearchResult[]>(
+    "search_location_places",
+    {
+      query: trimmed,
+      acceptLanguage: acceptLanguage?.trim() || null,
+    }
+  );
+}

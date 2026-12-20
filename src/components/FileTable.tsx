@@ -22,6 +22,7 @@ import {
   PERFS_TIPS_RESET_EVENT,
 } from "../data/whatsNew";
 import {
+  type CopiedMetadataEntry,
   type FilmRoll,
   formatFrameOffsetBadge,
   formatLensOverridePill,
@@ -33,12 +34,14 @@ import {
   isMacPlatform,
   isPrimaryModifierPressed,
 } from "../utils/platform";
+import { ThumbnailContextMenu } from "./ThumbnailContextMenu";
 
 interface FileTableProps {
   roll: FilmRoll;
   incrementStepSeconds: TimeIncrementStepSeconds;
   timestampResolution: RollTimestampResolution;
   isDragHovering: boolean;
+  hasAiApiKey: boolean;
   onHtmlDragState: (hovering: boolean) => void;
   onBrowserFilesDropped: (files: FileList) => void;
   onAddLoosePhotos: () => void;
@@ -48,6 +51,15 @@ interface FileTableProps {
     modifiers: { metaOrCtrl: boolean; shiftKey: boolean }
   ) => void;
   onClearSelection: () => void;
+  onOpenAiLocationLookup: (framePath: string) => void;
+  onOpenManualLocation: (framePath: string) => void;
+  onShowToast: (message: string) => void;
+  copiedMetadata: CopiedMetadataEntry | null;
+  onStoreCopiedMetadata: (entry: CopiedMetadataEntry) => void;
+  onPasteMetadata: (
+    targetFramePaths: string[],
+    entry: CopiedMetadataEntry
+  ) => void;
 }
 
 function renderTipWithKeycaps(text: string, isMac: boolean): React.ReactNode {
@@ -115,16 +127,28 @@ export const FileTable: React.FC<FileTableProps> = ({
   incrementStepSeconds,
   timestampResolution,
   isDragHovering,
+  hasAiApiKey,
   onHtmlDragState,
   onBrowserFilesDropped,
   onAddLoosePhotos,
   onResetSession,
   onFrameClick,
   onClearSelection,
+  onOpenAiLocationLookup,
+  onOpenManualLocation,
+  onShowToast,
+  copiedMetadata,
+  onStoreCopiedMetadata,
+  onPasteMetadata,
 }) => {
   const { t } = useTranslation();
   const { frames, config, selectedFrameIds } = roll;
   const [openInfoPath, setOpenInfoPath] = useState<string | null>(null);
+  const [contextMenu, setContextMenu] = useState<{
+    framePath: string;
+    x: number;
+    y: number;
+  } | null>(null);
   const [hasDismissedMultiSelectTip, setHasDismissedMultiSelectTip] =
     useState<boolean>(() => {
       try {
@@ -133,6 +157,10 @@ export const FileTable: React.FC<FileTableProps> = ({
         return false;
       }
     });
+
+  useEffect(() => {
+    setContextMenu(null);
+  }, [roll.id, selectedFrameIds]);
 
   useEffect(() => {
     const onTipsReset = () => setHasDismissedMultiSelectTip(false);
@@ -207,7 +235,14 @@ export const FileTable: React.FC<FileTableProps> = ({
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      onClick={() => setOpenInfoPath(null)}
+      onClick={() => {
+        setOpenInfoPath(null);
+        setContextMenu(null);
+      }}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        setContextMenu(null);
+      }}
       className="relative flex-1 min-h-0 flex flex-col bg-[#F7F2E9] dark:bg-[#0F0D0B] overflow-hidden"
     >
       {isDragHovering && (
@@ -367,9 +402,20 @@ export const FileTable: React.FC<FileTableProps> = ({
               onClick={(e) => {
                 e.stopPropagation();
                 setOpenInfoPath(null);
+                setContextMenu(null);
                 onFrameClick(item.path, {
                   metaOrCtrl: isPrimaryModifierPressed(e),
                   shiftKey: e.shiftKey,
+                });
+              }}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setOpenInfoPath(null);
+                setContextMenu({
+                  framePath: item.path,
+                  x: e.clientX,
+                  y: e.clientY,
                 });
               }}
               className="group relative select-none cursor-pointer flex flex-col"
@@ -424,6 +470,7 @@ export const FileTable: React.FC<FileTableProps> = ({
                       alt={item.fileName}
                       className="w-full h-full object-cover"
                       loading="lazy"
+                      decoding="async"
                     />
                   ) : (
                     <ImageIcon className="w-5 h-5 text-[#8B7355] dark:text-[#786D61]" />
@@ -436,6 +483,21 @@ export const FileTable: React.FC<FileTableProps> = ({
                       className="absolute top-1.5 left-1.5 z-10 w-4 h-4 rounded-full bg-amber-500 text-zinc-950 flex items-center justify-center shadow-sm"
                     >
                       <Check className="w-2.5 h-2.5 stroke-[3]" />
+                    </span>
+                  )}
+
+                  {/* Queued GPS Tag Badge */}
+                  {item.gpsOverride && (
+                    <span
+                      data-testid={`frame-gps-badge-${frameIndex + 1}`}
+                      title={
+                        item.gpsOverride.locationName?.trim() ||
+                        `${item.gpsOverride.latitude.toFixed(4)}, ${item.gpsOverride.longitude.toFixed(4)}`
+                      }
+                      className="absolute top-1.5 right-1.5 z-10 px-1.5 py-0.5 rounded-full bg-black/75 text-amber-300 backdrop-blur-sm inline-flex items-center gap-0.5 text-[0.5625rem] font-mono font-semibold shadow-sm"
+                    >
+                      <MapPin className="w-2.5 h-2.5 shrink-0" />
+                      <span>GPS</span>
                     </span>
                   )}
                 </div>
@@ -640,6 +702,31 @@ export const FileTable: React.FC<FileTableProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Custom Right-Click Context Menu */}
+      {contextMenu &&
+        (() => {
+          const target = frames.find((f) => f.path === contextMenu.framePath);
+          if (!target) return null;
+          return (
+            <ThumbnailContextMenu
+              frame={target}
+              rollConfig={config}
+              resolvedTimestamp={timestampResolution.byPath[target.path]}
+              selectedFrameIds={selectedFrameIds}
+              copiedMetadata={copiedMetadata}
+              x={contextMenu.x}
+              y={contextMenu.y}
+              hasAiApiKey={hasAiApiKey}
+              onClose={() => setContextMenu(null)}
+              onShowToast={onShowToast}
+              onStoreCopiedMetadata={onStoreCopiedMetadata}
+              onPasteMetadata={onPasteMetadata}
+              onOpenAiLocation={onOpenAiLocationLookup}
+              onOpenManualLocation={onOpenManualLocation}
+            />
+          );
+        })()}
     </div>
   );
 };

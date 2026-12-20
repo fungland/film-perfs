@@ -42,6 +42,7 @@ export interface ImageItem {
   error: string | null;
   lensOverride?: FrameLensOverride | null;
   timestampOverride?: string | null;
+  gpsOverride?: FrameGpsOverride | null;
 }
 
 export interface FieldToggle<T> {
@@ -97,6 +98,7 @@ export interface RollExportInput {
   config: RollExifConfig;
   frameOverrides?: Record<string, FrameLensOverride>;
   frameTimestamps?: Record<string, string>;
+  frameGps?: Record<string, FrameGpsOverride>;
 }
 
 export interface ResolvedFrameTimestamp {
@@ -277,6 +279,108 @@ export interface CustomGearMutationResult {
 export type ThemeMode = "system" | "light" | "dark";
 export type TimeIncrementStepSeconds = 10 | 30 | 60 | 120 | 300;
 export type ScannerExifMode = "replace" | "keep";
+export type AiProviderId = "gemini" | "openai" | "openrouter" | "custom";
+export type GeminiBackendMode = "ai_studio" | "vertex_api_key" | "vertex_project";
+export type EffectiveAiProviderId =
+  | "gemini"
+  | "vertex_api_key"
+  | "vertex_project"
+  | "openai"
+  | "openrouter"
+  | "custom";
+
+export interface FrameGpsOverride {
+  latitude: number;
+  longitude: number;
+  headingDeg?: number | null;
+  locationName?: string | null;
+  region?: string | null;
+}
+
+export type CopiedMetadataType =
+  | "camera"
+  | "lens"
+  | "film"
+  | "date"
+  | "location"
+  | "all";
+
+export interface CopiedMetadataPayload {
+  camera?: { make: string; model: string };
+  lens?: FrameLensOverride;
+  film?: { filmStock: string; iso: number | null };
+  date?: { timestampOverride: string };
+  location?: FrameGpsOverride;
+}
+
+export interface CopiedMetadataEntry {
+  type: CopiedMetadataType;
+  payload: CopiedMetadataPayload;
+  label: string;
+}
+
+export interface RedactedPreview {
+  dataUrl: string;
+  imageBase64: string;
+  width: number;
+  height: number;
+  byteSize: number;
+  facesRedactedCount: number;
+  faceDetectionAvailable: boolean;
+  faceDetectionRan: boolean;
+  faceDetectionNote: string | null;
+  ocrHints: string[];
+}
+
+export interface AiLocationResult {
+  locationName: string;
+  region: string;
+  latitude: number;
+  longitude: number;
+  headingDeg: number | null;
+  confidence: "high" | "medium" | "low";
+  reason: string;
+}
+
+export interface GeocodingSearchResult {
+  displayName: string;
+  shortName: string;
+  region: string;
+  latitude: number;
+  longitude: number;
+}
+
+export function parseCoordinatePairInput(
+  raw: string
+): { latitude: number; longitude: number } | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const match =
+    /^([+-]?\d+(?:\.\d+)?)\s*[,;\s]\s*([+-]?\d+(?:\.\d+)?)$/.exec(trimmed);
+  if (!match) return null;
+  const latitude = Number(match[1]);
+  const longitude = Number(match[2]);
+  if (
+    !Number.isFinite(latitude) ||
+    !Number.isFinite(longitude) ||
+    latitude < -90 ||
+    latitude > 90 ||
+    longitude < -180 ||
+    longitude > 180
+  ) {
+    return null;
+  }
+  return {
+    latitude: Math.round(latitude * 1_000_000) / 1_000_000,
+    longitude: Math.round(longitude * 1_000_000) / 1_000_000,
+  };
+}
+
+export interface ApiKeyTestResult {
+  ok: boolean;
+  statusCode: number;
+  message: string;
+}
 
 export interface ExportPreferences {
   createRollSubfolders: boolean;
@@ -296,6 +400,13 @@ export interface AppPreferences {
   autoSyncCatalogOnLaunch: boolean;
   autoCheckUpdates: boolean;
   gdriveImportDir: string;
+  aiProvider: AiProviderId;
+  aiGeminiMode: GeminiBackendMode;
+  aiVertexProjectId: string;
+  aiVertexLocation: string;
+  aiModel: string;
+  aiCustomBaseUrl: string;
+  aiRedactFaces: boolean;
 }
 
 export const APPLE_PHOTOS_AUTOMATION_SETTINGS_URL =
@@ -509,6 +620,13 @@ export const DEFAULT_APP_PREFERENCES: AppPreferences = {
   autoSyncCatalogOnLaunch: true,
   autoCheckUpdates: true,
   gdriveImportDir: "",
+  aiProvider: "gemini",
+  aiGeminiMode: "ai_studio",
+  aiVertexProjectId: "",
+  aiVertexLocation: "global",
+  aiModel: "",
+  aiCustomBaseUrl: "",
+  aiRedactFaces: true,
 };
 
 export function loadAppPreferences(): AppPreferences {
@@ -562,6 +680,33 @@ export function loadAppPreferences(): AppPreferences {
         typeof parsed.gdriveImportDir === "string"
           ? parsed.gdriveImportDir
           : "",
+      aiProvider:
+        parsed.aiProvider === "openai" ||
+        parsed.aiProvider === "openrouter" ||
+        parsed.aiProvider === "custom"
+          ? parsed.aiProvider
+          : "gemini",
+      aiGeminiMode:
+        parsed.aiGeminiMode === "vertex_api_key" ||
+        parsed.aiGeminiMode === "vertex_project"
+          ? parsed.aiGeminiMode
+          : "ai_studio",
+      aiVertexProjectId:
+        typeof parsed.aiVertexProjectId === "string"
+          ? parsed.aiVertexProjectId
+          : "",
+      aiVertexLocation:
+        typeof parsed.aiVertexLocation === "string" &&
+        parsed.aiVertexLocation.trim().length > 0
+          ? parsed.aiVertexLocation
+          : "global",
+      aiModel: typeof parsed.aiModel === "string" ? parsed.aiModel : "",
+      aiCustomBaseUrl:
+        typeof parsed.aiCustomBaseUrl === "string"
+          ? parsed.aiCustomBaseUrl
+          : "",
+      aiRedactFaces:
+        typeof parsed.aiRedactFaces === "boolean" ? parsed.aiRedactFaces : true,
     };
   } catch {
     return { ...DEFAULT_APP_PREFERENCES };
@@ -1287,4 +1432,50 @@ export function applyDetectedDatePreservingTime(
     new Date(year, month - 1, day, hours, minutes, seconds),
     includeSeconds
   );
+}
+
+export function formatGpsCoordinates(lat: number, lng: number): string {
+  const latRef = lat >= 0 ? "N" : "S";
+  const lngRef = lng >= 0 ? "E" : "W";
+  return `${Math.abs(lat).toFixed(4)}° ${latRef}, ${Math.abs(lng).toFixed(
+    4
+  )}° ${lngRef}`;
+}
+
+export function formatHeadingCardinal(deg: number): string {
+  const normalized = ((deg % 360) + 360) % 360;
+  const dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+  const idx = Math.round(normalized / 45) % 8;
+  return `${Math.round(normalized)}° ${dirs[idx]}`;
+}
+
+export function resolveEffectiveAiProvider(
+  prefs: Pick<AppPreferences, "aiProvider" | "aiGeminiMode">
+): EffectiveAiProviderId {
+  if (prefs.aiProvider === "gemini") {
+    if (prefs.aiGeminiMode === "vertex_api_key") return "vertex_api_key";
+    if (prefs.aiGeminiMode === "vertex_project") return "vertex_project";
+    return "gemini";
+  }
+  return prefs.aiProvider;
+}
+
+export function isAiLocationConfigured(
+  prefs: AppPreferences,
+  hasSavedKey: boolean
+): boolean {
+  const effective = resolveEffectiveAiProvider(prefs);
+  if (effective === "vertex_project") {
+    return (
+      hasSavedKey &&
+      prefs.aiVertexProjectId.trim().length > 0 &&
+      prefs.aiVertexLocation.trim().length > 0
+    );
+  }
+  if (effective === "custom") {
+    return (
+      prefs.aiCustomBaseUrl.trim().length > 0 && prefs.aiModel.trim().length > 0
+    );
+  }
+  return hasSavedKey;
 }

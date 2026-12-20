@@ -1,3 +1,4 @@
+pub mod ai_location;
 pub mod apple_photos;
 pub mod catalog;
 pub mod cloud_import;
@@ -81,6 +82,14 @@ pub fn run() {
             commands::check_apple_photos_permission,
             commands::import_roll_to_apple_photos,
             commands::detect_date_imprints,
+            commands::set_api_key,
+            commands::has_api_key,
+            commands::delete_api_key,
+            commands::get_api_key_preview,
+            commands::test_api_key,
+            commands::prepare_location_lookup_image,
+            commands::lookup_location_by_ai,
+            commands::search_location_places,
         ])
         .build(tauri::generate_context!())
         .expect("error while building Perfs application");

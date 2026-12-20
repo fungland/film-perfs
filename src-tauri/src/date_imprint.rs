@@ -43,6 +43,38 @@ pub struct DateImprintProgressEvent {
 struct OcrResult {
     primary_text: String,
     candidate_texts: Vec<String>,
+    lines: Vec<String>,
+}
+
+/// Runs native offline OS OCR on a full preview image to extract concise text hints
+/// (street signs, storefront names, lamp post IDs) for optional inclusion in AI location lookup.
+pub(crate) fn extract_local_text_hints(img: &RgbImage) -> Vec<String> {
+    let Some(png_bytes) = encode_rgb_png(img) else {
+        return Vec::new();
+    };
+    let Ok(ocr) = recognize_text_from_png(&png_bytes) else {
+        return Vec::new();
+    };
+
+    let mut seen = std::collections::HashSet::new();
+    let mut hints = Vec::new();
+    for raw_line in ocr.lines {
+        for part in raw_line.split(['\n', '\r']) {
+            let trimmed = part.trim();
+            if trimmed.len() < 2 {
+                continue;
+            }
+            let cleaned: String = trimmed.chars().take(80).collect();
+            let dedup_key = cleaned.to_ascii_lowercase();
+            if seen.insert(dedup_key) {
+                hints.push(cleaned);
+                if hints.len() >= 12 {
+                    return hints;
+                }
+            }
+        }
+    }
+    hints
 }
 
 /// Inspects the bottom-right corner (`32%` width x `16%` height) of a scanned
@@ -475,9 +507,15 @@ fn recognize_text_from_png(png_bytes: &[u8]) -> Result<OcrResult, String> {
             }
         }
 
+        let lines: Vec<String> = per_obs_candidates
+            .iter()
+            .filter_map(|cands| cands.first().cloned())
+            .collect();
+
         Ok(OcrResult {
             primary_text,
             candidate_texts,
+            lines,
         })
     })
 }
@@ -548,9 +586,16 @@ fn recognize_text_from_png(png_bytes: &[u8]) -> Result<OcrResult, String> {
     } else {
         vec![text.clone()]
     };
+    let lines: Vec<String> = text
+        .lines()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(ToString::to_string)
+        .collect();
     Ok(OcrResult {
         primary_text: text,
         candidate_texts,
+        lines,
     })
 }
 

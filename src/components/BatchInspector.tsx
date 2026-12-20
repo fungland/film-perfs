@@ -8,16 +8,19 @@ import {
   Camera,
   Check,
   ChevronDown,
+  Compass,
   CopyCheck,
   Film,
   Layers,
   Loader2,
   Lock,
+  MapPin,
   MapPinOff,
   MoreHorizontal,
   RotateCcw,
   ScanLine,
   Send,
+  Sparkles,
   Trash2,
   X,
 } from "lucide-react";
@@ -32,6 +35,8 @@ import {
   type ExifPreset,
   extractLensOpticsFromModel,
   type FilmRoll,
+  formatGpsCoordinates,
+  formatHeadingCardinal,
   formatStepShortLabel,
   type FrameLensOverride,
   type GearCatalog,
@@ -64,6 +69,11 @@ interface BatchInspectorProps {
   isDetectingDateImprints: boolean;
   dateImprintProgress: DateImprintProgressEvent | null;
   onDetectDateImprints: () => void;
+  hasAiApiKey: boolean;
+  onOpenAiLocationLookup: (framePath: string) => void;
+  onOpenManualLocation: (framePath: string) => void;
+  onOpenAiSettings: () => void;
+  onClearFramesGps: (framePaths: string[]) => void;
   onClearFrameSelection: () => void;
   onResetRollConfig: () => void;
   onCopyCameraLensToAllRolls: () => void;
@@ -190,6 +200,11 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
   isDetectingDateImprints,
   dateImprintProgress,
   onDetectDateImprints,
+  hasAiApiKey,
+  onOpenAiLocationLookup,
+  onOpenManualLocation,
+  onOpenAiSettings,
+  onClearFramesGps,
   onClearFrameSelection,
   onResetRollConfig,
   onCopyCameraLensToAllRolls,
@@ -1528,6 +1543,129 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
               </button>
             </div>
           )}
+        </div>
+
+        {/* Section 4: Privacy-First AI Location & Direction Lookup (BYOK) */}
+        <div
+          data-testid="location-gps-card"
+          className="px-4 py-4 space-y-2.5"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[0.625rem] font-mono font-semibold uppercase tracking-wider text-[#8B7355] dark:text-[#786D61] inline-flex items-center gap-1.5">
+              <MapPin className="w-3 h-3 text-[#8C5A1E] dark:text-amber-400" />
+              <span>{t("inspector.locationSectionTitle")}</span>
+            </span>
+
+            {(() => {
+              const targetFrame = selectedFrames[0] ?? roll.frames[0] ?? null;
+              const framesWithGps =
+                selectedFrames.length > 0
+                  ? selectedFrames.filter((f) => Boolean(f.gpsOverride))
+                  : roll.frames.filter((f) => Boolean(f.gpsOverride));
+              if (framesWithGps.length === 0 && !targetFrame?.gpsOverride) {
+                return null;
+              }
+              return (
+                <button
+                  type="button"
+                  data-testid="clear-frames-gps-btn"
+                  onClick={() =>
+                    onClearFramesGps(
+                      framesWithGps.length > 0
+                        ? framesWithGps.map((f) => f.path)
+                        : targetFrame
+                          ? [targetFrame.path]
+                          : []
+                    )
+                  }
+                  className="text-[0.625rem] font-semibold text-[#8C5A1E] dark:text-amber-300 hover:underline shrink-0"
+                >
+                  {t("inspector.clearGpsBtn")}
+                </button>
+              );
+            })()}
+          </div>
+
+          {(() => {
+            const targetFrame = selectedFrames[0] ?? roll.frames[0] ?? null;
+            const activeGps = targetFrame?.gpsOverride ?? null;
+            if (activeGps) {
+              return (
+                <div className="rounded-lg bg-[#EFE8DC]/60 dark:bg-[#1D1915] px-2.5 py-2 space-y-1 text-[0.6875rem]">
+                  {activeGps.locationName && (
+                    <div className="font-medium text-[#2C2218] dark:text-[#F4EFE6] truncate">
+                      {activeGps.locationName}
+                    </div>
+                  )}
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 font-mono text-[0.625rem] text-[#6E563D] dark:text-[#A89C8E] tabular-nums">
+                    <span>
+                      {formatGpsCoordinates(
+                        activeGps.latitude,
+                        activeGps.longitude
+                      )}
+                    </span>
+                    {activeGps.headingDeg != null && (
+                      <span className="inline-flex items-center gap-0.5 text-[#8C5A1E] dark:text-amber-300">
+                        <Compass className="w-2.5 h-2.5 shrink-0" />
+                        {formatHeadingCardinal(activeGps.headingDeg)}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              );
+            }
+            return null;
+          })()}
+
+          {(() => {
+            const targetFrame = selectedFrames[0] ?? roll.frames[0] ?? null;
+            return (
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  data-testid="guess-location-ai-btn"
+                  disabled={!targetFrame}
+                  onClick={() => {
+                    if (!targetFrame) return;
+                    if (!hasAiApiKey) {
+                      onOpenAiSettings();
+                    } else {
+                      onOpenAiLocationLookup(targetFrame.path);
+                    }
+                  }}
+                  title={
+                    hasAiApiKey
+                      ? t("inspector.guessLocationTooltip")
+                      : t("inspector.guessLocationNeedsKeyTooltip")
+                  }
+                  className="flex-1 min-w-0 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[0.6875rem] font-medium bg-[#EFE8DC]/70 dark:bg-[#1D1915] text-[#5C4934] dark:text-[#D5C9BA] hover:bg-[#E8DFCF] dark:hover:bg-[#26201A] hover:text-[#2C2218] dark:hover:text-[#F4EFE6] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-400 shrink-0" />
+                  <span className="truncate">
+                    {hasAiApiKey
+                      ? t("inspector.guessLocationWithAi")
+                      : t("inspector.configureAiKeyPrompt")}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="manual-location-btn"
+                  disabled={!targetFrame}
+                  onClick={() => {
+                    if (!targetFrame) return;
+                    onOpenManualLocation(targetFrame.path);
+                  }}
+                  title={t("inspector.manualLocationTooltip")}
+                  className="shrink-0 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg text-[0.6875rem] font-medium bg-white dark:bg-[#161310] border border-[#8B7355]/25 dark:border-[#2C2621] text-[#5C4934] dark:text-[#D5C9BA] hover:bg-[#FAF7F2] dark:hover:bg-[#26201A] hover:text-[#2C2218] dark:hover:text-[#F4EFE6] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                >
+                  <MapPin className="w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-400 shrink-0" />
+                  <span className="whitespace-nowrap">
+                    {t("inspector.manualLocationBtn")}
+                  </span>
+                </button>
+              </div>
+            );
+          })()}
         </div>
       </div>
     </aside>

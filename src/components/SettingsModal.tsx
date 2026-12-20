@@ -14,6 +14,7 @@ import {
   FolderOpen,
   Globe,
   Info,
+  KeyRound,
   Loader2,
   Monitor,
   Moon,
@@ -21,6 +22,7 @@ import {
   RotateCcw,
   ShieldAlert,
   SlidersHorizontal,
+  Sparkles,
   Sun,
   Trash2,
   X,
@@ -34,6 +36,13 @@ import {
   SUPPORTED_LANGUAGES,
 } from "../i18n";
 import {
+  deleteApiKeyCommand,
+  setApiKeyCommand,
+  testApiKeyCommand,
+} from "../services/tauriBridge";
+import {
+  type AiProviderId,
+  type ApiKeyTestResult,
   APPLE_PHOTOS_ALBUM_PRESETS,
   APPLE_PHOTOS_ALBUM_TOKENS,
   APPLE_PHOTOS_AUTOMATION_SETTINGS_URL,
@@ -48,6 +57,8 @@ import {
   formatApplePhotosAlbumName,
   formatStepShortLabel,
   type GearCatalog,
+  type GeminiBackendMode,
+  resolveEffectiveAiProvider,
   type ScannerExifMode,
   type ThemeMode,
   type TimeIncrementStepSeconds,
@@ -55,7 +66,7 @@ import {
 import { getFileManagerKey } from "../utils/platform";
 import { PerfsLogo } from "./PerfsLogo";
 
-export type SettingsTabId = "general" | "export" | "catalog" | "about";
+export type SettingsTabId = "general" | "export" | "catalog" | "ai" | "about";
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -94,6 +105,9 @@ interface SettingsModalProps {
   onOpenExternalUrl: (url: string) => void;
   onOpenOnboardingGuide: () => void;
   onResetOnboardingAndTips: () => void;
+  hasAiApiKey: boolean;
+  aiApiKeyPreview: string | null;
+  onAiKeyStateChanged: () => void;
 }
 
 const STEP_OPTIONS: TimeIncrementStepSeconds[] = [10, 30, 60, 120, 300];
@@ -166,6 +180,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onOpenExternalUrl,
   onOpenOnboardingGuide,
   onResetOnboardingAndTips,
+  hasAiApiKey,
+  aiApiKeyPreview,
+  onAiKeyStateChanged,
 }) => {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<SettingsTabId>(initialTab);
@@ -173,6 +190,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     getCurrentLocalePreference()
   );
   const [tipsResetConfirm, setTipsResetConfirm] = useState<boolean>(false);
+  const [apiKeyDraft, setApiKeyDraft] = useState<string>("");
+  const [isSavingApiKey, setIsSavingApiKey] = useState<boolean>(false);
+  const [isTestingApiKey, setIsTestingApiKey] = useState<boolean>(false);
+  const [apiKeyFeedback, setApiKeyFeedback] = useState<{
+    ok: boolean;
+    message: string;
+  } | null>(null);
   const jsonInputRef = useRef<HTMLInputElement | null>(null);
   const tipsResetTimerRef = useRef<number | null>(null);
 
@@ -208,6 +232,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   useEffect(() => {
     if (isOpen) {
       setActiveTab(initialTab);
+      setApiKeyFeedback(null);
+      setApiKeyDraft("");
     }
   }, [isOpen, initialTab]);
 
@@ -327,6 +353,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       id: "catalog",
       label: t("settings.tabs.catalog"),
       icon: Database,
+    },
+    {
+      id: "ai",
+      label: t("settings.tabs.ai"),
+      icon: Sparkles,
     },
     {
       id: "about",
@@ -1284,6 +1315,461 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       ))}
                     </ul>
                   )}
+                </section>
+              </>
+            )}
+
+            {activeTab === "ai" && (
+              <>
+                <section className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-[0.6875rem] font-semibold uppercase tracking-wider text-[#8B7355] dark:text-[#786D61]">
+                      {t("settings.ai.sectionTitle")}
+                    </h3>
+                    <span className="px-2 py-0.5 rounded-full text-[0.625rem] font-semibold bg-amber-500/15 text-[#8C5A1E] dark:text-amber-300">
+                      BYOK
+                    </span>
+                  </div>
+
+                  <div className="rounded-xl bg-[#FAF7F2] dark:bg-[#1D1915]/80 p-3.5 space-y-3">
+                    {/* Provider segmented selector */}
+                    <div className="space-y-1.5">
+                      <label className="block font-medium text-[#2C2218] dark:text-[#F4EFE6]">
+                        {t("settings.ai.providerLabel")}
+                      </label>
+                      <div className="inline-flex flex-wrap rounded-lg p-0.5 bg-[#EFE8DC]/80 dark:bg-[#14110E] border border-[#8B7355]/15 dark:border-[#2C2621]">
+                        {(
+                          [
+                            "gemini",
+                            "openai",
+                            "openrouter",
+                            "custom",
+                          ] as AiProviderId[]
+                        ).map((prov) => {
+                          const active = preferences.aiProvider === prov;
+                          const label =
+                            prov === "gemini"
+                              ? "Google Gemini"
+                              : prov === "openai"
+                                ? "OpenAI"
+                                : prov === "openrouter"
+                                  ? "OpenRouter"
+                                  : t("settings.ai.providerCustom");
+                          return (
+                            <button
+                              key={prov}
+                              type="button"
+                              data-testid={`ai-provider-${prov}`}
+                              onClick={() => {
+                                setApiKeyDraft("");
+                                setApiKeyFeedback(null);
+                                onUpdatePreferences({ aiProvider: prov });
+                              }}
+                              className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
+                                active
+                                  ? "bg-white dark:bg-[#2A241E] text-[#8C5A1E] dark:text-amber-300 shadow-sm"
+                                  : "text-[#6E563D] dark:text-[#A89C8E] hover:text-[#2C2218] dark:hover:text-[#F4EFE6]"
+                              }`}
+                            >
+                              {label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Google Gemini / Vertex AI sub-mode toggle */}
+                    {preferences.aiProvider === "gemini" && (
+                      <div className="space-y-1.5">
+                        <label className="block font-medium text-[#2C2218] dark:text-[#F4EFE6]">
+                          {t("settings.ai.geminiModeLabel")}
+                        </label>
+                        <div className="inline-flex flex-wrap rounded-lg p-0.5 bg-[#EFE8DC]/80 dark:bg-[#14110E] border border-[#8B7355]/15 dark:border-[#2C2621]">
+                          {(
+                            [
+                              {
+                                mode: "ai_studio",
+                                label: t("settings.ai.modeAiStudio"),
+                              },
+                              {
+                                mode: "vertex_api_key",
+                                label: t("settings.ai.modeVertexApiKey"),
+                              },
+                              {
+                                mode: "vertex_project",
+                                label: t("settings.ai.modeVertexProject"),
+                              },
+                            ] as Array<{
+                              mode: GeminiBackendMode;
+                              label: string;
+                            }>
+                          ).map((item) => {
+                            const active =
+                              preferences.aiGeminiMode === item.mode;
+                            return (
+                              <button
+                                key={item.mode}
+                                type="button"
+                                data-testid={`ai-gemini-mode-${item.mode}`}
+                                onClick={() => {
+                                  setApiKeyDraft("");
+                                  setApiKeyFeedback(null);
+                                  onUpdatePreferences({
+                                    aiGeminiMode: item.mode,
+                                  });
+                                }}
+                                className={`px-2.5 py-1 rounded-md text-[0.6875rem] font-medium transition-colors ${
+                                  active
+                                    ? "bg-white dark:bg-[#2A241E] text-[#8C5A1E] dark:text-amber-300 shadow-sm"
+                                    : "text-[#6E563D] dark:text-[#A89C8E] hover:text-[#2C2218] dark:hover:text-[#F4EFE6]"
+                                }`}
+                              >
+                                {item.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Vertex AI Project ID & Location (OAuth Bearer mode) */}
+                    {preferences.aiProvider === "gemini" &&
+                      preferences.aiGeminiMode === "vertex_project" && (
+                        <div className="grid grid-cols-2 gap-2.5">
+                          <div className="space-y-1">
+                            <label className="block font-medium text-[#2C2218] dark:text-[#F4EFE6]">
+                              {t("settings.ai.vertexProjectLabel")}
+                            </label>
+                            <input
+                              type="text"
+                              spellCheck={false}
+                              data-testid="ai-vertex-project-input"
+                              value={preferences.aiVertexProjectId}
+                              onChange={(e) =>
+                                onUpdatePreferences({
+                                  aiVertexProjectId: e.target.value,
+                                })
+                              }
+                              placeholder={t(
+                                "settings.ai.vertexProjectPlaceholder"
+                              )}
+                              className="w-full px-2.5 py-1.5 rounded-lg text-xs font-mono bg-white dark:bg-[#161310] border border-[#8B7355]/20 dark:border-[#2C2621] text-[#2C2218] dark:text-[#F4EFE6] outline-none focus:border-amber-500/60"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="block font-medium text-[#2C2218] dark:text-[#F4EFE6]">
+                              {t("settings.ai.vertexLocationLabel")}
+                            </label>
+                            <input
+                              type="text"
+                              spellCheck={false}
+                              data-testid="ai-vertex-location-input"
+                              value={preferences.aiVertexLocation}
+                              onChange={(e) =>
+                                onUpdatePreferences({
+                                  aiVertexLocation: e.target.value,
+                                })
+                              }
+                              placeholder={t(
+                                "settings.ai.vertexLocationPlaceholder"
+                              )}
+                              className="w-full px-2.5 py-1.5 rounded-lg text-xs font-mono bg-white dark:bg-[#161310] border border-[#8B7355]/20 dark:border-[#2C2621] text-[#2C2218] dark:text-[#F4EFE6] outline-none focus:border-amber-500/60"
+                            />
+                          </div>
+                        </div>
+                      )}
+
+                    {/* Custom Base URL (OpenAI-compatible / Ollama / LM Studio) */}
+                    {preferences.aiProvider === "custom" && (
+                      <div className="space-y-1.5">
+                        <label className="block font-medium text-[#2C2218] dark:text-[#F4EFE6]">
+                          {t("settings.ai.baseUrlLabel")}
+                        </label>
+                        <input
+                          type="url"
+                          spellCheck={false}
+                          data-testid="ai-base-url-input"
+                          value={preferences.aiCustomBaseUrl}
+                          onChange={(e) =>
+                            onUpdatePreferences({
+                              aiCustomBaseUrl: e.target.value,
+                            })
+                          }
+                          placeholder={t("settings.ai.baseUrlPlaceholder")}
+                          className="w-full px-2.5 py-1.5 rounded-lg text-xs font-mono bg-white dark:bg-[#161310] border border-[#8B7355]/20 dark:border-[#2C2621] text-[#2C2218] dark:text-[#F4EFE6] outline-none focus:border-amber-500/60"
+                        />
+                      </div>
+                    )}
+
+                    {/* Model name */}
+                    <div className="space-y-1.5">
+                      <label className="block font-medium text-[#2C2218] dark:text-[#F4EFE6]">
+                        {preferences.aiProvider === "custom"
+                          ? t("settings.ai.modelLabelRequired")
+                          : t("settings.ai.modelLabel")}
+                      </label>
+                      <input
+                        type="text"
+                        spellCheck={false}
+                        data-testid="ai-model-input"
+                        value={preferences.aiModel}
+                        onChange={(e) =>
+                          onUpdatePreferences({ aiModel: e.target.value })
+                        }
+                        placeholder={
+                          preferences.aiProvider === "openai"
+                            ? "gpt-4o-mini"
+                            : preferences.aiProvider === "openrouter"
+                              ? "google/gemini-2.5-flash"
+                              : preferences.aiProvider === "custom"
+                                ? "llava / qwen2.5vl"
+                                : "gemini-2.5-flash"
+                        }
+                        className="w-full px-2.5 py-1.5 rounded-lg text-xs font-mono bg-white dark:bg-[#161310] border border-[#8B7355]/20 dark:border-[#2C2621] text-[#2C2218] dark:text-[#F4EFE6] outline-none focus:border-amber-500/60"
+                      />
+                    </div>
+
+                    {/* OS Keychain / Credential Manager API Key / OAuth Token */}
+                    {(() => {
+                      const effectiveProvider =
+                        resolveEffectiveAiProvider(preferences);
+                      const isVertexProjectMode =
+                        effectiveProvider === "vertex_project";
+                      return (
+                        <div className="space-y-1.5 pt-1 border-t border-[#8B7355]/15 dark:border-[#2C2621]">
+                          <div className="flex items-center justify-between gap-2">
+                            <label className="font-medium text-[#2C2218] dark:text-[#F4EFE6] inline-flex items-center gap-1.5">
+                              <KeyRound className="w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-400" />
+                              <span>
+                                {isVertexProjectMode
+                                  ? t("settings.ai.vertexTokenLabel")
+                                  : t("settings.ai.apiKeyLabel")}
+                              </span>
+                            </label>
+                            {hasAiApiKey && aiApiKeyPreview ? (
+                              <span
+                                data-testid="ai-key-preview-badge"
+                                className="px-2 py-0.5 rounded-full text-[0.625rem] font-mono bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                              >
+                                {t("settings.ai.keySavedBadge", {
+                                  preview: aiApiKeyPreview,
+                                })}
+                              </span>
+                            ) : (
+                              <span className="text-[0.625rem] text-[#8B7355] dark:text-[#786D61]">
+                                {t("settings.ai.keyNotSaved")}
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="password"
+                              autoComplete="off"
+                              spellCheck={false}
+                              data-testid="ai-api-key-input"
+                              value={apiKeyDraft}
+                              onChange={(e) => setApiKeyDraft(e.target.value)}
+                              placeholder={
+                                hasAiApiKey
+                                  ? t("settings.ai.apiKeyReplacePlaceholder")
+                                  : isVertexProjectMode
+                                    ? t("settings.ai.vertexTokenPlaceholder")
+                                    : t("settings.ai.apiKeyPlaceholder")
+                              }
+                              className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg text-xs font-mono bg-white dark:bg-[#161310] border border-[#8B7355]/20 dark:border-[#2C2621] text-[#2C2218] dark:text-[#F4EFE6] outline-none focus:border-amber-500/60"
+                            />
+
+                            <button
+                              type="button"
+                              data-testid="ai-save-key-btn"
+                              disabled={isSavingApiKey || !apiKeyDraft.trim()}
+                              onClick={async () => {
+                                setIsSavingApiKey(true);
+                                setApiKeyFeedback(null);
+                                try {
+                                  await setApiKeyCommand(
+                                    effectiveProvider,
+                                    apiKeyDraft
+                                  );
+                                  setApiKeyDraft("");
+                                  onAiKeyStateChanged();
+                                  setApiKeyFeedback({
+                                    ok: true,
+                                    message: t("settings.ai.keySavedSuccess"),
+                                  });
+                                } catch (err) {
+                                  setApiKeyFeedback({
+                                    ok: false,
+                                    message: String(err),
+                                  });
+                                } finally {
+                                  setIsSavingApiKey(false);
+                                }
+                              }}
+                              className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-zinc-950 disabled:opacity-45 disabled:cursor-not-allowed transition-colors shrink-0"
+                            >
+                              {t("settings.ai.saveKeyBtn")}
+                            </button>
+
+                            <button
+                              type="button"
+                              data-testid="ai-test-key-btn"
+                              disabled={
+                                isTestingApiKey ||
+                                (effectiveProvider === "custom"
+                                  ? !preferences.aiCustomBaseUrl.trim()
+                                  : effectiveProvider === "vertex_project"
+                                    ? !hasAiApiKey ||
+                                      !preferences.aiVertexProjectId.trim() ||
+                                      !preferences.aiVertexLocation.trim()
+                                    : !hasAiApiKey)
+                              }
+                              onClick={async () => {
+                                setIsTestingApiKey(true);
+                                setApiKeyFeedback(null);
+                                try {
+                                  const res: ApiKeyTestResult =
+                                    await testApiKeyCommand(
+                                      effectiveProvider,
+                                      preferences.aiModel,
+                                      preferences.aiCustomBaseUrl,
+                                      preferences.aiVertexProjectId,
+                                      preferences.aiVertexLocation
+                                    );
+                                  setApiKeyFeedback({
+                                    ok: res.ok,
+                                    message: res.ok
+                                      ? t("settings.ai.testKeySuccess")
+                                      : res.message.replace(
+                                          /^AI_[A-Z_]+:\s*/,
+                                          ""
+                                        ),
+                                  });
+                                } catch (err) {
+                                  setApiKeyFeedback({
+                                    ok: false,
+                                    message: String(err),
+                                  });
+                                } finally {
+                                  setIsTestingApiKey(false);
+                                }
+                              }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-[#25201B] hover:bg-[#EFE8DC]/75 dark:hover:bg-[#2E2822] text-[#2C2218] dark:text-[#F4EFE6] ring-1 ring-[#8B7355]/15 dark:ring-white/[0.08] disabled:opacity-45 disabled:cursor-not-allowed transition-colors shrink-0"
+                            >
+                              {isTestingApiKey && (
+                                <Loader2 className="w-3 h-3 animate-spin" />
+                              )}
+                              <span>
+                                {effectiveProvider === "custom" ||
+                                isVertexProjectMode
+                                  ? t("settings.ai.testConnectionBtn")
+                                  : t("settings.ai.testKeyBtn")}
+                              </span>
+                            </button>
+
+                            {hasAiApiKey && (
+                              <button
+                                type="button"
+                                data-testid="ai-remove-key-btn"
+                                onClick={async () => {
+                                  setApiKeyFeedback(null);
+                                  try {
+                                    await deleteApiKeyCommand(
+                                      effectiveProvider
+                                    );
+                                    setApiKeyDraft("");
+                                    onAiKeyStateChanged();
+                                    setApiKeyFeedback({
+                                      ok: true,
+                                      message: t(
+                                        "settings.ai.keyRemovedSuccess"
+                                      ),
+                                    });
+                                  } catch (err) {
+                                    setApiKeyFeedback({
+                                      ok: false,
+                                      message: String(err),
+                                    });
+                                  }
+                                }}
+                                title={t("settings.ai.removeKeyBtn")}
+                                aria-label={t("settings.ai.removeKeyBtn")}
+                                className="p-1.5 rounded-lg text-[#8B7355] dark:text-[#A89C8E] hover:text-rose-500 hover:bg-rose-500/10 transition-colors shrink-0"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+
+                          {effectiveProvider === "custom" && (
+                            <p className="text-[0.6875rem] text-[#6E563D] dark:text-[#A89C8E]">
+                              {t("settings.ai.apiKeyOptionalHint")}
+                            </p>
+                          )}
+
+                          {isVertexProjectMode && (
+                            <p className="text-[0.6875rem] text-[#6E563D] dark:text-[#A89C8E]">
+                              {t("settings.ai.vertexTokenHint")}
+                            </p>
+                          )}
+
+                          {apiKeyFeedback && (
+                            <p
+                              className={`text-[0.6875rem] ${
+                                apiKeyFeedback.ok
+                                  ? "text-emerald-700 dark:text-emerald-300"
+                                  : "text-rose-600 dark:text-rose-300"
+                              }`}
+                            >
+                              {apiKeyFeedback.message}
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })()}
+                  </div>
+                </section>
+
+                {/* Privacy & Face Redaction */}
+                <section className="space-y-2.5">
+                  <h3 className="text-[0.6875rem] font-semibold uppercase tracking-wider text-[#8B7355] dark:text-[#786D61]">
+                    {t("settings.ai.privacyTitle")}
+                  </h3>
+
+                  <div className="rounded-xl bg-[#FAF7F2] dark:bg-[#1D1915]/80 p-3.5 space-y-3">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="font-medium text-[#2C2218] dark:text-[#F4EFE6]">
+                          {t("settings.ai.redactFacesLabel")}
+                        </div>
+                        <p className="text-[0.6875rem] text-[#6E563D] dark:text-[#A89C8E] mt-0.5">
+                          {t("settings.ai.redactFacesDesc")}
+                        </p>
+                      </div>
+                      <SwitchToggle
+                        checked={preferences.aiRedactFaces}
+                        onChange={(next) =>
+                          onUpdatePreferences({ aiRedactFaces: next })
+                        }
+                        testId="toggle-ai-redact-faces"
+                        ariaLabel={t("settings.ai.redactFacesLabel")}
+                      />
+                    </div>
+
+                    <div className="rounded-lg bg-amber-500/[0.08] dark:bg-amber-500/[0.11] border border-amber-500/20 p-3 space-y-1.5 text-[0.6875rem] text-[#6E563D] dark:text-[#D5C9BA] leading-relaxed">
+                      <div className="flex items-center gap-1.5 font-semibold text-[#8C5A1E] dark:text-amber-300">
+                        <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
+                        <span>{t("settings.ai.disclosureTitle")}</span>
+                      </div>
+                      <ul className="list-disc pl-4 space-y-1">
+                        <li>{t("settings.ai.disclosureOffline")}</li>
+                        <li>{t("settings.ai.disclosurePreview")}</li>
+                        <li>{t("settings.ai.disclosureBackground")}</li>
+                        <li>{t("settings.ai.disclosureSpending")}</li>
+                      </ul>
+                    </div>
+                  </div>
                 </section>
               </>
             )}

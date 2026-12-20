@@ -4,6 +4,7 @@ import {
   Aperture,
   Braces,
   Camera,
+  ClipboardPaste,
   Clock,
   Copy,
   Film,
@@ -13,9 +14,17 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
+  type CopiedMetadataEntry,
+  type CopiedMetadataPayload,
+  type CopiedMetadataType,
+  formatDateToLocalInput,
   formatGpsCoordinates,
   formatHeadingCardinal,
+  type FrameGpsOverride,
+  type FrameLensOverride,
   type ImageItem,
+  parseLocalDateTime,
+  resolveEffectiveFrameLens,
   type ResolvedFrameTimestamp,
   type RollExifConfig,
 } from "../types/exif";
@@ -35,6 +44,12 @@ export interface FrameCopyMetadata {
     headingDeg: number | null;
     summary: string;
   } | null;
+  cameraPayload: { make: string; model: string } | null;
+  lensPayload: FrameLensOverride | null;
+  filmPayload: { filmStock: string; iso: number | null } | null;
+  datePayload: { timestampOverride: string } | null;
+  locationPayloadRaw: FrameGpsOverride | null;
+  allPayload: CopiedMetadataPayload | null;
   summary: string | null;
   json: string | null;
 }
@@ -78,11 +93,13 @@ export function resolveFrameCopyMetadata(
   resolvedTimestamp?: ResolvedFrameTimestamp
 ): FrameCopyMetadata {
   // Camera (roll-level configured gear only; avoid leaking lab scanner EXIF)
-  const cameraStr = joinMakeAndModel(
-    config.make.enabled ? config.make.value : "",
-    config.model.enabled ? config.model.value : ""
-  );
+  const cameraMakeVal = config.make.enabled ? config.make.value.trim() : "";
+  const cameraModelVal = config.model.enabled ? config.model.value.trim() : "";
+  const cameraStr = joinMakeAndModel(cameraMakeVal, cameraModelVal);
   const camera = cameraStr || null;
+  const cameraPayload = camera
+    ? { make: cameraMakeVal, model: cameraModelVal }
+    : null;
 
   // Lens (frame override takes precedence over roll default)
   let lens: string | null = null;
@@ -120,6 +137,9 @@ export function resolveFrameCopyMetadata(
       .join(" ");
     lens = baseLens || opticsFallback || null;
   }
+  const lensPayload = lens
+    ? resolveEffectiveFrameLens(config, frame.lensOverride)
+    : null;
 
   // Film & ISO
   const filmName = config.filmStock.enabled ? config.filmStock.value.trim() : "";
@@ -129,17 +149,37 @@ export function resolveFrameCopyMetadata(
     [filmName, isoValue != null ? `ISO ${isoValue}` : ""]
       .filter(Boolean)
       .join(" · ") || null;
+  const filmPayload = film ? { filmStock: filmName, iso: isoValue } : null;
 
   // Date / Time
-  const dateTime = normalizeExifTimestamp(
+  const rawDateTime =
     resolvedTimestamp?.exifTimestamp ??
-      frame.exif.dateTimeOriginal ??
-      frame.exif.createDate
-  );
+    frame.exif.dateTimeOriginal ??
+    frame.exif.createDate;
+  const dateTime = normalizeExifTimestamp(rawDateTime);
+  let resolvedTimestampOverride = "";
+  if (resolvedTimestamp?.inputValue?.trim()) {
+    resolvedTimestampOverride = resolvedTimestamp.inputValue.trim();
+  } else if (frame.timestampOverride?.trim()) {
+    resolvedTimestampOverride = frame.timestampOverride.trim();
+  } else if (rawDateTime) {
+    const parsed = parseLocalDateTime(rawDateTime);
+    if (parsed) {
+      resolvedTimestampOverride = formatDateToLocalInput(
+        parsed,
+        parsed.getSeconds() !== 0
+      );
+    }
+  }
+  const datePayload =
+    dateTime && resolvedTimestampOverride
+      ? { timestampOverride: resolvedTimestampOverride }
+      : null;
 
   // Location / GPS
   let location: string | null = null;
   let locationPayload: FrameCopyMetadata["locationPayload"] = null;
+  let locationPayloadRaw: FrameGpsOverride | null = null;
   if (frame.gpsOverride) {
     const g = frame.gpsOverride;
     const name = g.locationName?.trim() || "";
@@ -168,6 +208,16 @@ export function resolveFrameCopyMetadata(
           : null,
       summary: location,
     };
+    locationPayloadRaw = {
+      latitude: g.latitude,
+      longitude: g.longitude,
+      headingDeg:
+        g.headingDeg != null && Number.isFinite(g.headingDeg)
+          ? g.headingDeg
+          : null,
+      locationName: name || null,
+      region: region || null,
+    };
   } else if (frame.exif.hasGps && !config.stripGps && frame.exif.gpsSummary) {
     location = frame.exif.gpsSummary.trim() || null;
     if (location) {
@@ -181,6 +231,15 @@ export function resolveFrameCopyMetadata(
       };
     }
   }
+
+  const combinedPayload: CopiedMetadataPayload = {};
+  if (cameraPayload) combinedPayload.camera = cameraPayload;
+  if (lensPayload) combinedPayload.lens = lensPayload;
+  if (filmPayload) combinedPayload.film = filmPayload;
+  if (datePayload) combinedPayload.date = datePayload;
+  if (locationPayloadRaw) combinedPayload.location = locationPayloadRaw;
+  const allPayload =
+    Object.keys(combinedPayload).length > 0 ? combinedPayload : null;
 
   const summaryLines: string[] = [];
   if (camera) summaryLines.push(`Camera: ${camera}`);
@@ -223,6 +282,12 @@ export function resolveFrameCopyMetadata(
     dateTime,
     location,
     locationPayload,
+    cameraPayload,
+    lensPayload,
+    filmPayload,
+    datePayload,
+    locationPayloadRaw,
+    allPayload,
     summary,
     json,
   };
@@ -255,26 +320,57 @@ interface ThumbnailContextMenuProps {
   frame: ImageItem;
   rollConfig: RollExifConfig;
   resolvedTimestamp?: ResolvedFrameTimestamp;
+  selectedFrameIds: string[];
+  copiedMetadata: CopiedMetadataEntry | null;
   x: number;
   y: number;
   hasAiApiKey: boolean;
   onClose: () => void;
   onShowToast: (message: string) => void;
+  onStoreCopiedMetadata: (entry: CopiedMetadataEntry) => void;
+  onPasteMetadata: (
+    targetFramePaths: string[],
+    entry: CopiedMetadataEntry
+  ) => void;
   onOpenAiLocation: (framePath: string) => void;
   onOpenManualLocation: (framePath: string) => void;
 }
 
 const VIEWPORT_PADDING = 8;
 
+function resolveCopiedFieldLabel(
+  type: CopiedMetadataType,
+  t: (key: string) => string
+): string {
+  switch (type) {
+    case "camera":
+      return t("thumbnailContextMenu.fieldCamera");
+    case "lens":
+      return t("thumbnailContextMenu.fieldLens");
+    case "film":
+      return t("thumbnailContextMenu.fieldFilm");
+    case "date":
+      return t("thumbnailContextMenu.fieldDateTime");
+    case "location":
+      return t("thumbnailContextMenu.fieldLocation");
+    case "all":
+      return t("thumbnailContextMenu.fieldAll");
+  }
+}
+
 export const ThumbnailContextMenu: React.FC<ThumbnailContextMenuProps> = ({
   frame,
   rollConfig,
   resolvedTimestamp,
+  selectedFrameIds,
+  copiedMetadata,
   x,
   y,
   hasAiApiKey,
   onClose,
   onShowToast,
+  onStoreCopiedMetadata,
+  onPasteMetadata,
   onOpenAiLocation,
   onOpenManualLocation,
 }) => {
@@ -340,13 +436,44 @@ export const ThumbnailContextMenu: React.FC<ThumbnailContextMenuProps> = ({
 
   const handleCopy = async (
     value: string | null,
-    successMessage: string
+    successMessage: string,
+    clipboardEntry?: CopiedMetadataEntry | null
   ) => {
     if (!value) return;
+    if (clipboardEntry) {
+      onStoreCopiedMetadata(clipboardEntry);
+    }
     const ok = await copyTextToClipboard(value);
     onShowToast(ok ? successMessage : t("thumbnailContextMenu.copyFailed"));
     onClose();
   };
+
+  const isFrameInMultiSelection =
+    selectedFrameIds.length > 1 && selectedFrameIds.includes(frame.path);
+  const pasteTargetPaths = isFrameInMultiSelection
+    ? selectedFrameIds
+    : [frame.path];
+
+  const isRollLevelPaste =
+    copiedMetadata?.type === "camera" || copiedMetadata?.type === "film";
+  const pasteFieldName = copiedMetadata
+    ? resolveCopiedFieldLabel(copiedMetadata.type, t)
+    : "";
+  const pasteLabel = !copiedMetadata
+    ? t("thumbnailContextMenu.pasteEmpty")
+    : isFrameInMultiSelection && !isRollLevelPaste
+      ? t("thumbnailContextMenu.pasteToSelected", {
+          field: pasteFieldName,
+          count: pasteTargetPaths.length,
+        })
+      : t("thumbnailContextMenu.pasteSingle", {
+          field: pasteFieldName,
+          label: copiedMetadata.label,
+        });
+  const pasteHint =
+    copiedMetadata && isFrameInMultiSelection && !isRollLevelPaste
+      ? copiedMetadata.label
+      : null;
 
   const renderItem = (opts: {
     key: string;
@@ -354,6 +481,7 @@ export const ThumbnailContextMenu: React.FC<ThumbnailContextMenuProps> = ({
     icon: React.ReactNode;
     label: string;
     hint?: string | null;
+    title?: string;
     disabled?: boolean;
     onClick: () => void;
   }) => (
@@ -363,21 +491,21 @@ export const ThumbnailContextMenu: React.FC<ThumbnailContextMenuProps> = ({
       role="menuitem"
       data-testid={opts.testId}
       disabled={opts.disabled}
-      title={opts.hint ?? undefined}
+      title={opts.title ?? opts.hint ?? undefined}
       onClick={(e) => {
         e.stopPropagation();
         if (!opts.disabled) opts.onClick();
       }}
       className="w-full px-2.5 py-1.5 rounded-lg flex items-center justify-between gap-3 text-left text-[0.6875rem] font-medium text-[#2C2218] dark:text-[#F4EFE6] hover:bg-[#EFE8DC] dark:hover:bg-[#2A231E] disabled:opacity-40 disabled:hover:bg-transparent disabled:cursor-not-allowed transition-colors"
     >
-      <span className="inline-flex items-center gap-2 min-w-0 shrink-0">
+      <span className="inline-flex items-center gap-2 min-w-0 flex-1">
         <span className="text-[#8C5A1E] dark:text-amber-400 shrink-0">
           {opts.icon}
         </span>
-        <span className="whitespace-nowrap">{opts.label}</span>
+        <span className="truncate">{opts.label}</span>
       </span>
       {opts.hint && !opts.disabled && (
-        <span className="font-mono text-[0.5625rem] text-[#8B7355] dark:text-[#8E8173] truncate max-w-[7.5rem]">
+        <span className="font-mono text-[0.5625rem] text-[#8B7355] dark:text-[#8E8173] truncate max-w-[7.5rem] shrink-0">
           {opts.hint}
         </span>
       )}
@@ -416,7 +544,14 @@ export const ThumbnailContextMenu: React.FC<ThumbnailContextMenuProps> = ({
               meta.camera,
               t("thumbnailContextMenu.copiedField", {
                 field: t("thumbnailContextMenu.fieldCamera"),
-              })
+              }),
+              meta.cameraPayload && meta.camera
+                ? {
+                    type: "camera",
+                    payload: { camera: meta.cameraPayload },
+                    label: meta.camera,
+                  }
+                : null
             ),
         })}
         {renderItem({
@@ -431,7 +566,14 @@ export const ThumbnailContextMenu: React.FC<ThumbnailContextMenuProps> = ({
               meta.lens,
               t("thumbnailContextMenu.copiedField", {
                 field: t("thumbnailContextMenu.fieldLens"),
-              })
+              }),
+              meta.lensPayload && meta.lens
+                ? {
+                    type: "lens",
+                    payload: { lens: meta.lensPayload },
+                    label: meta.lens,
+                  }
+                : null
             ),
         })}
         {renderItem({
@@ -446,7 +588,14 @@ export const ThumbnailContextMenu: React.FC<ThumbnailContextMenuProps> = ({
               meta.film,
               t("thumbnailContextMenu.copiedField", {
                 field: t("thumbnailContextMenu.fieldFilm"),
-              })
+              }),
+              meta.filmPayload && meta.film
+                ? {
+                    type: "film",
+                    payload: { film: meta.filmPayload },
+                    label: meta.film,
+                  }
+                : null
             ),
         })}
         {renderItem({
@@ -461,7 +610,14 @@ export const ThumbnailContextMenu: React.FC<ThumbnailContextMenuProps> = ({
               meta.dateTime,
               t("thumbnailContextMenu.copiedField", {
                 field: t("thumbnailContextMenu.fieldDateTime"),
-              })
+              }),
+              meta.datePayload && meta.dateTime
+                ? {
+                    type: "date",
+                    payload: { date: meta.datePayload },
+                    label: meta.dateTime,
+                  }
+                : null
             ),
         })}
         {renderItem({
@@ -476,7 +632,19 @@ export const ThumbnailContextMenu: React.FC<ThumbnailContextMenuProps> = ({
               meta.location,
               t("thumbnailContextMenu.copiedField", {
                 field: t("thumbnailContextMenu.fieldLocation"),
-              })
+              }),
+              meta.locationPayloadRaw && meta.location
+                ? {
+                    type: "location",
+                    payload: { location: meta.locationPayloadRaw },
+                    label:
+                      meta.locationPayloadRaw.locationName?.trim() ||
+                      formatGpsCoordinates(
+                        meta.locationPayloadRaw.latitude,
+                        meta.locationPayloadRaw.longitude
+                      ),
+                  }
+                : null
             ),
         })}
       </div>
@@ -491,7 +659,17 @@ export const ThumbnailContextMenu: React.FC<ThumbnailContextMenuProps> = ({
           label: t("thumbnailContextMenu.copyAllSummary"),
           disabled: !meta.summary,
           onClick: () =>
-            void handleCopy(meta.summary, t("thumbnailContextMenu.copiedAll")),
+            void handleCopy(
+              meta.summary,
+              t("thumbnailContextMenu.copiedAll"),
+              meta.allPayload
+                ? {
+                    type: "all",
+                    payload: meta.allPayload,
+                    label: frame.fileName,
+                  }
+                : null
+            ),
         })}
         {renderItem({
           key: "json",
@@ -500,7 +678,38 @@ export const ThumbnailContextMenu: React.FC<ThumbnailContextMenuProps> = ({
           label: t("thumbnailContextMenu.copyAsJson"),
           disabled: !meta.json,
           onClick: () =>
-            void handleCopy(meta.json, t("thumbnailContextMenu.copiedJson")),
+            void handleCopy(
+              meta.json,
+              t("thumbnailContextMenu.copiedJson"),
+              meta.allPayload
+                ? {
+                    type: "all",
+                    payload: meta.allPayload,
+                    label: frame.fileName,
+                  }
+                : null
+            ),
+        })}
+      </div>
+
+      <div className="my-1 border-t border-[#8B7355]/15 dark:border-white/[0.06]" />
+
+      <div className="space-y-0.5">
+        {renderItem({
+          key: "paste",
+          testId: "ctx-paste-metadata",
+          icon: <ClipboardPaste className="w-3.5 h-3.5" />,
+          label: pasteLabel,
+          hint: pasteHint,
+          title: copiedMetadata
+            ? `${pasteLabel}${pasteHint ? ` (${pasteHint})` : ""}`
+            : undefined,
+          disabled: !copiedMetadata,
+          onClick: () => {
+            if (!copiedMetadata) return;
+            onPasteMetadata(pasteTargetPaths, copiedMetadata);
+            onClose();
+          },
         })}
       </div>
 

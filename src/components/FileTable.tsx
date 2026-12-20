@@ -22,6 +22,7 @@ import {
   PERFS_TIPS_RESET_EVENT,
 } from "../data/whatsNew";
 import {
+  type CopiedMetadataEntry,
   type FilmRoll,
   formatFrameOffsetBadge,
   formatLensOverridePill,
@@ -53,6 +54,12 @@ interface FileTableProps {
   onOpenAiLocationLookup: (framePath: string) => void;
   onOpenManualLocation: (framePath: string) => void;
   onShowToast: (message: string) => void;
+  copiedMetadata: CopiedMetadataEntry | null;
+  onStoreCopiedMetadata: (entry: CopiedMetadataEntry) => void;
+  onPasteMetadata: (
+    targetFramePaths: string[],
+    entry: CopiedMetadataEntry
+  ) => void;
 }
 
 function renderTipWithKeycaps(text: string, isMac: boolean): React.ReactNode {
@@ -130,6 +137,9 @@ export const FileTable: React.FC<FileTableProps> = ({
   onOpenAiLocationLookup,
   onOpenManualLocation,
   onShowToast,
+  copiedMetadata,
+  onStoreCopiedMetadata,
+  onPasteMetadata,
 }) => {
   const { t } = useTranslation();
   const { frames, config, selectedFrameIds } = roll;
@@ -703,11 +713,15 @@ export const FileTable: React.FC<FileTableProps> = ({
               frame={target}
               rollConfig={config}
               resolvedTimestamp={timestampResolution.byPath[target.path]}
+              selectedFrameIds={selectedFrameIds}
+              copiedMetadata={copiedMetadata}
               x={contextMenu.x}
               y={contextMenu.y}
               hasAiApiKey={hasAiApiKey}
               onClose={() => setContextMenu(null)}
               onShowToast={onShowToast}
+              onStoreCopiedMetadata={onStoreCopiedMetadata}
+              onPasteMetadata={onPasteMetadata}
               onOpenAiLocation={onOpenAiLocationLookup}
               onOpenManualLocation={onOpenManualLocation}
             />

@@ -297,6 +297,28 @@ export interface FrameGpsOverride {
   region?: string | null;
 }
 
+export type CopiedMetadataType =
+  | "camera"
+  | "lens"
+  | "film"
+  | "date"
+  | "location"
+  | "all";
+
+export interface CopiedMetadataPayload {
+  camera?: { make: string; model: string };
+  lens?: FrameLensOverride;
+  film?: { filmStock: string; iso: number | null };
+  date?: { timestampOverride: string };
+  location?: FrameGpsOverride;
+}
+
+export interface CopiedMetadataEntry {
+  type: CopiedMetadataType;
+  payload: CopiedMetadataPayload;
+  label: string;
+}
+
 export interface RedactedPreview {
   dataUrl: string;
   imageBase64: string;

@@ -86,6 +86,7 @@ import {
   type CatalogFilm,
   type CatalogLens,
   type CatalogSyncResult,
+  type CopiedMetadataEntry,
   buildMultiFrameTimestampOverrides,
   computeAutoStaggeredRoll,
   countRollActiveFields,
@@ -168,6 +169,8 @@ export const App: React.FC = () => {
   const [aiApiKeyPreview, setAiApiKeyPreview] = useState<string | null>(null);
   const [aiLookupFramePath, setAiLookupFramePath] = useState<string | null>(null);
   const [manualLocationFramePath, setManualLocationFramePath] = useState<string | null>(null);
+  const [copiedMetadata, setCopiedMetadata] =
+    useState<CopiedMetadataEntry | null>(null);
   const [baseOutputDir, setBaseOutputDir] = useState<string>("");
   const [defaultGDriveImportDir, setDefaultGDriveImportDir] =
     useState<string>("~/Pictures/Perfs Imports");
@@ -1516,6 +1519,102 @@ export const App: React.FC = () => {
     [activeRoll]
   );
 
+  const handlePasteMetadata = useCallback(
+    (targetFramePaths: string[], entry: CopiedMetadataEntry) => {
+      if (!activeRoll || targetFramePaths.length === 0) return;
+      const targetRollId = activeRoll.id;
+      const targetSet = new Set(targetFramePaths);
+      const { payload } = entry;
+
+      setRolls((prev) =>
+        prev.map((r) => {
+          if (r.id !== targetRollId) return r;
+
+          let nextConfig = r.config;
+          if (payload.camera || payload.film) {
+            nextConfig = { ...r.config };
+            if (payload.camera) {
+              const make = payload.camera.make.trim();
+              const model = payload.camera.model.trim();
+              nextConfig.make = { enabled: Boolean(make), value: make };
+              nextConfig.model = { enabled: Boolean(model), value: model };
+            }
+            if (payload.film) {
+              const filmStock = payload.film.filmStock.trim();
+              const iso = payload.film.iso;
+              nextConfig.filmStock = {
+                enabled: Boolean(filmStock),
+                value: filmStock,
+              };
+              nextConfig.iso = { enabled: iso != null, value: iso };
+            }
+          }
+
+          const hasPerFramePatch = Boolean(
+            payload.lens || payload.date || payload.location
+          );
+          const nextFrames = hasPerFramePatch
+            ? r.frames.map((frame) => {
+                if (!targetSet.has(frame.path)) return frame;
+                let updated = frame;
+                if (payload.lens) {
+                  updated = {
+                    ...updated,
+                    lensOverride: { ...payload.lens },
+                  };
+                }
+                if (payload.date) {
+                  updated = {
+                    ...updated,
+                    timestampOverride: payload.date.timestampOverride,
+                  };
+                }
+                if (payload.location) {
+                  updated = {
+                    ...updated,
+                    gpsOverride: { ...payload.location },
+                  };
+                }
+                return updated;
+              })
+            : r.frames;
+
+          return {
+            ...r,
+            config: nextConfig,
+            frames: nextFrames,
+          };
+        })
+      );
+
+      const fieldKey =
+        entry.type === "camera"
+          ? "thumbnailContextMenu.fieldCamera"
+          : entry.type === "lens"
+            ? "thumbnailContextMenu.fieldLens"
+            : entry.type === "film"
+              ? "thumbnailContextMenu.fieldFilm"
+              : entry.type === "date"
+                ? "thumbnailContextMenu.fieldDateTime"
+                : entry.type === "location"
+                  ? "thumbnailContextMenu.fieldLocation"
+                  : "thumbnailContextMenu.fieldAll";
+      const field = t(fieldKey);
+
+      if (entry.type === "camera" || entry.type === "film") {
+        showTimedToast(t("thumbnailContextMenu.pastedToRoll", { field }));
+      } else {
+        showTimedToast(
+          t("thumbnailContextMenu.pastedToFrames", {
+            field,
+            count: targetSet.size,
+          })
+        );
+      }
+    },
+    [activeRoll, showTimedToast, t]
+  );
+
   // Contact sheet keyboard shortcuts: Cmd/Ctrl + A (select all frames) & Escape (clear selection)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -1826,6 +1925,9 @@ export const App: React.FC = () => {
                   setManualLocationFramePath(framePath)
                 }
                 onShowToast={showTimedToast}
+                copiedMetadata={copiedMetadata}
+                onStoreCopiedMetadata={setCopiedMetadata}
+                onPasteMetadata={handlePasteMetadata}
               />
 
               <BatchInspector

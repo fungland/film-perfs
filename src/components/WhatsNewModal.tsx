@@ -4,6 +4,7 @@ import {
   CloudDownload,
   FolderOpen,
   Images,
+  MapPin,
   SlidersHorizontal,
   Sparkles,
   X,
@@ -25,6 +26,7 @@ const ICON_MAP: Record<WhatsNewIconName, React.FC<{ className?: string }>> = {
   Clock,
   SlidersHorizontal,
   FolderOpen,
+  MapPin,
 };
 
 export const WhatsNewModal: React.FC<WhatsNewModalProps> = ({

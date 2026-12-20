@@ -11,7 +11,8 @@ export type WhatsNewIconName =
   | "Sparkles"
   | "Clock"
   | "SlidersHorizontal"
-  | "FolderOpen";
+  | "FolderOpen"
+  | "MapPin";
 
 export interface WhatsNewItem {
   icon: WhatsNewIconName;
@@ -26,6 +27,72 @@ export interface WhatsNewRelease {
 }
 
 export const WHATS_NEW_RELEASES: WhatsNewRelease[] = [
+  {
+    version: "1.0.0-beta.11",
+    date: "2026-12-20",
+    highlights: [
+      {
+        icon: "Sparkles",
+        title: {
+          en: "Privacy-First AI Location & Direction Lookup",
+          "zh-HK": "私隱優先嘅 AI 拍攝地點與朝向推測",
+          "zh-TW": "隱私優先的 AI 拍攝地點與朝向推測",
+          ja: "プライバシー重視の AI 撮影場所・方角推測",
+        },
+        description: {
+          en: "Estimate GPS coordinates and compass heading from visual clues using your own API key (Gemini, Vertex AI, OpenAI, OpenRouter, or custom/local endpoints). Previews strip metadata, blur faces locally on macOS, and keep keys in the OS keychain.",
+          "zh-HK": "透過自備 API Key（支援 Gemini、Vertex AI、OpenAI、OpenRouter 或自訂／本機端點）從相片線索推測 GPS 座標與朝向。上傳前會移除中繼資料及喺 macOS 本機自動模糊人臉，金鑰只存放於系統鑰匙圈。",
+          "zh-TW": "使用自備 API Key（支援 Gemini、Vertex AI、OpenAI、OpenRouter 或自訂／本機端點）依照片線索推測 GPS 座標與朝向。上傳前會移除中繼資料並於 macOS 本機自動模糊人臉，金鑰僅儲存於系統鑰匙圈。",
+          ja: "ご自身の API キー（Gemini・Vertex AI・OpenAI・OpenRouter・カスタム／ローカル対応）でスキャン画像の手がかりから GPS 座標と方角を推測します。送信前にメタデータを除去し、macOS では端末内で顔を自動ぼかし、キーは OS のキーチェーンにのみ保存されます。",
+        },
+      },
+      {
+        icon: "MapPin",
+        title: {
+          en: "Interactive Map Picker & Frame Range Slider",
+          "zh-HK": "互動式地圖微調與相鄰相片範圍滑桿",
+          "zh-TW": "互動式地圖微調與相鄰照片範圍滑桿",
+          ja: "インタラクティブ地図調整＆範囲スライダー",
+        },
+        description: {
+          en: "Search places with OpenStreetMap Nominatim, drag the pin or compass heading wedge directly on the Leaflet map, and batch-apply coordinates across any contiguous range of frames using the visual filmstrip slider.",
+          "zh-HK": "內建 OpenStreetMap Nominatim 地點搜尋與 Leaflet 互動地圖，可拖曳大頭針及調整拍攝朝向扇形，並用視覺化菲林範圍滑桿批次套用至連續相片。",
+          "zh-TW": "內建 OpenStreetMap Nominatim 地點搜尋與 Leaflet 互動地圖，可拖曳標記與調整拍攝朝向扇形，並使用視覺化底片範圍滑桿批次套用至連續照片。",
+          ja: "OpenStreetMap Nominatim による地名検索と Leaflet 地図上でピンや方角アイコンを直接調整でき、フィルムストリップ型の範囲スライダーで連続するコマへ一括適用できます。",
+        },
+      },
+      {
+        icon: "SlidersHorizontal",
+        title: {
+          en: "Right-Click Copy & Paste Metadata",
+          "zh-HK": "縮圖右鍵選單：複製與貼上中繼資料",
+          "zh-TW": "縮圖右鍵選單：複製與貼上中繼資料",
+          ja: "右クリックメニューでのメタデータコピー＆貼り付け",
+        },
+        description: {
+          en: "Right-click any thumbnail to copy camera, lens, film, date, location, summary, or JSON—and losslessly paste only the copied fields onto single or multiple selected frames without overwriting unrelated tags.",
+          "zh-HK": "喺任何縮圖上按右鍵即可複製相機、鏡頭、菲林、日期、地點、摘要或 JSON，並可無損貼上指定欄位至單張或多選相片，唔會覆蓋其他資料。",
+          "zh-TW": "在任意縮圖上按右鍵即可複製相機、鏡頭、底片、日期、地點、摘要或 JSON，並可無損貼上指定欄位至單張或多選照片，不會覆蓋其他資料。",
+          ja: "サムネイルの右クリックからカメラ・レンズ・フィルム・日時・場所・概要・JSON をコピーでき、他の項目を上書きせずに単一または複数選択したコマへそのまま貼り付けられます。",
+        },
+      },
+      {
+        icon: "Images",
+        title: {
+          en: "Sharper Retina Thumbnails & Quick Preset Save",
+          "zh-HK": "更高清 Retina 縮圖與預設組合快速儲存",
+          "zh-TW": "更清晰 Retina 縮圖與預設組合快速儲存",
+          ja: "高精細 Retina サムネイル＆プリセット簡単保存",
+        },
+        description: {
+          en: "Contact sheet previews now render up to 800px using Catmull-Rom resampling for crisper HiDPI clarity, and saving a preset with a blank name automatically uses the suggested placeholder label.",
+          "zh-HK": "Contact Sheet 縮圖解析度提升至最高 800px 並採用 Catmull-Rom 濾鏡，喺 Retina 螢幕更加清晰銳利；儲存預設組合時留空名稱會自動套用建議名稱。",
+          "zh-TW": "Contact Sheet 縮圖解析度提升至最高 800px 並採用 Catmull-Rom 濾鏡，在 Retina 螢幕更清晰銳利；儲存預設組合時名稱留白會自動套用建議名稱。",
+          ja: "コンタクトシートのサムネイルを最大 800px・Catmull-Rom リサンプリングへ強化して高解像度ディスプレイでも鮮明に表示し、プリセット名が空欄のままでも候補名で保存できるようになりました。",
+        },
+      },
+    ],
+  },
   {
     version: "1.0.0-beta.10",
     date: "2026-12-17",

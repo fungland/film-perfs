@@ -15,7 +15,7 @@ const ISSUES_URL = `${REPO_URL}/issues`;
 const LICENSE_URL = `${REPO_URL}/blob/main/LICENSE`;
 
 const tauriConf = JSON.parse(fs.readFileSync(TAURI_CONF_PATH, "utf8"));
-const rawVersion = String(tauriConf.version || "1.0.0-beta.10").trim();
+const rawVersion = String(tauriConf.version || "1.0.0-beta.11").trim();
 const displayVersion = rawVersion.startsWith("v") ? rawVersion : `v${rawVersion}`;
 const todayIso = new Date().toISOString().slice(0, 10);
 
@@ -95,7 +95,7 @@ const CONTENT = {
       themeLight: "Light",
     },
     compare: {
-      title: "See what changes inside every scan.",
+      title: "Compare EXIF before and after.",
       subtitle:
         "Lab scanners overwrite your shot details and bundle every frame at the exact same timestamp. Toggle below to preview the cleaned metadata.",
       beforeTab: "Lab Scan (Before)",
@@ -113,7 +113,7 @@ const CONTENT = {
           afterLens: "Summicron-M 35mm f/2 ASPH (35mm f/2)",
           afterFilm: "Kodak Portra 400 · ISO 400",
           afterDate: "2026:12:15 10:00:00 (+1m per frame)",
-          afterGps: "Stripped automatically",
+          afterGps: "Central, Hong Kong · 22.2819° N, 114.1585° E · 315° NW",
         },
         {
           key: "nikon",
@@ -126,24 +126,30 @@ const CONTENT = {
       ],
     },
     workflow: {
-      title: "From lab delivery to organized archive in three steps.",
+      title: "From lab delivery to organized archive in four steps.",
       step1Title: "Drop folders, ZIPs, or cloud links",
       step1Desc:
         "Import local roll folders, compressed ZIP downloads, or paste public Google Drive, Dropbox, and Nextcloud links with automatic roll splitting.",
-      step2Title: "Tag gear and chronological times",
+      step2Title: "Tag gear, date imprints, and times",
       step2Desc:
-        "Pick from 140+ analog cameras, manual lenses, and film stocks. Override lenses on selected frames and auto-stagger timestamps so rolls sort in order.",
-      step3Title: "Export clean copies or Apple Photos",
+        "Pick from 140+ analog cameras, manual lenses, and film stocks. Read quartz date imprints offline via OCR, override lenses mid-roll, and auto-stagger timestamps.",
+      step3Title: "Pin locations on a map or with optional AI",
       step3Desc:
-        "Write universal ASCII EXIF into clean exported JPEG, TIFF, PNG, WebP, or DNG copies and reveal folders in Finder or File Explorer (with Apple Photos album import on macOS).",
+        "Search places with OpenStreetMap Nominatim, drag the pin and compass heading wedge, batch-apply with the range slider, or use BYOK AI visual clues.",
+      step4Title: "Export clean copies or Apple Photos",
+      step4Desc:
+        "Write universal ASCII EXIF (including confirmed GPS and heading) into JPEG, TIFF, PNG, WebP, or DNG copies and reveal folders in Finder or File Explorer.",
     },
     highlights: {
       row1Title: "Built strictly for film photography.",
       row1Desc:
-        "Digital bodies are filtered out of the built-in catalog. Choose 35mm SLRs, rangefinders, medium format bodies, or disposable cameras with automatic lens, aperture, shutter, and ISO fill. Works completely offline whenever you need it.",
-      row2Title: "Non-destructive and private on your computer.",
+        "Digital bodies are filtered out of the built-in catalog. Choose 35mm SLRs, rangefinders, medium format bodies, or disposable cameras with automatic lens, aperture, shutter, and ISO fill. Right-click any thumbnail to copy and paste metadata cleanly across frames.",
+      row2Title: "Offline date OCR and flexible location tools.",
       row2Desc:
-        "Your original lab scans are never overwritten. EXIF updates write to fresh exported copies, GPS tags from lab scanners are stripped by default, and Perfs runs locally with zero accounts or analytics tracking.",
+        "Detect orange-red quartz date stamps offline using native macOS Vision or Windows OCR. Tag shooting spots manually on OpenStreetMap (or optional CARTO with your own key), or opt in to BYOK AI location lookup with local face blurring.",
+      row3Title: "Non-destructive and offline by default.",
+      row3Desc:
+        "Original lab scans are never overwritten and unwanted scanner GPS tags are stripped by default. Perfs requires zero accounts or telemetry; optional AI and map keys stay exclusively inside your OS Keychain or Credential Manager.",
     },
     install: {
       title: "First-launch setup in under a minute.",
@@ -166,7 +172,7 @@ const CONTENT = {
       copyBtn: "Copy",
       winStep1Title: "Run the Windows 64-bit installer",
       winStep1Desc:
-        "Launch the downloaded .exe (or .msi) installer. WebView2 Runtime is built into Windows 11 and installed automatically on Windows 10 if needed.",
+        "Launch the downloaded .exe installer. WebView2 Runtime is built into Windows 11 and installed automatically on Windows 10 if needed.",
       winStep2Title: "Approve SmartScreen on first run",
       winStep2Desc:
         'If Windows Defender SmartScreen displays "Windows protected your PC", click More info and then click Run anyway.',
@@ -220,7 +226,7 @@ const CONTENT = {
       themeLight: "淺色",
     },
     compare: {
-      title: "睇吓每張相片入面有咩改變。",
+      title: "相片 EXIF 整理前後對比。",
       subtitle:
         "沖曬掃描機通常會用掃描器型號覆寫相片資訊，亦令全筒相共用同一個時間。切換下方開關即時對比效果。",
       beforeTab: "沖曬原檔（修改前）",
@@ -238,7 +244,7 @@ const CONTENT = {
           afterLens: "Summicron-M 35mm f/2 ASPH (35mm f/2)",
           afterFilm: "Kodak Portra 400 · ISO 400",
           afterDate: "2026:12:15 10:00:00（每張自動 +1m）",
-          afterGps: "匯出時自動清除",
+          afterGps: "香港中環 · 22.2819° N, 114.1585° E · 315° NW",
         },
         {
           key: "nikon",
@@ -251,24 +257,30 @@ const CONTENT = {
       ],
     },
     workflow: {
-      title: "由收相到入相簿，三個簡單步驟搞掂。",
+      title: "由收相到入相簿，四個步驟輕鬆搞掂。",
       step1Title: "拖放資料夾、ZIP 或雲端連結",
       step1Desc:
         "支援直接拖入本機資料夾與 .zip 壓縮檔，或者貼上 Google Drive、Dropbox、Nextcloud 公開連結，自動按筒分拆。",
-      step2Title: "填寫器材與過片順序時間",
+      step2Title: "填寫器材、偵測日期印與順時",
       step2Desc:
-        "內建 140+ 款菲林機、手動鏡及菲林型號。支援多選相片單獨設定中段換鏡，並按檔名自動遞增過片時間。",
-      step3Title: "非破壞性匯出並打開相片資料夾",
+        "內建 140+ 款菲林機、手動鏡及菲林型號。支援離線 OCR 讀取日期印、多選中段換鏡，並按檔名自動遞增過片時間。",
+      step3Title: "地圖定位或可選 AI 推測朝向",
       step3Desc:
-        "將標準 ASCII EXIF 寫入全新 JPEG、TIFF、PNG、WebP 或 DNG 副本，自動喺 Finder 或檔案總管顯示（macOS 更可建立 Apple 相簿並匯入）。",
+        "以 OpenStreetMap 搜尋地名、拖曳大頭針與朝向扇形，透過範圍滑桿批次套用，亦支援自備金鑰 AI 從畫面線索推測座標。",
+      step4Title: "非破壞性匯出並打開資料夾",
+      step4Desc:
+        "將標準 ASCII EXIF（含已確認嘅 GPS 與朝向）寫入全新副本，自動喺 Finder 或檔案總管顯示（macOS 另支援 Apple 相簿匯入）。",
     },
     highlights: {
       row1Title: "純粹為菲林攝影而設。",
       row1Desc:
-        "內建器材庫嚴格排除數碼相機，涵蓋 135 單反、旁軸、120 中片幅以至即棄相機，揀選即棄相機時會自動填妥固定鏡頭、光圈快門同菲林型號，離線亦隨時可用。",
-      row2Title: "原檔絲毫無損，私隱留喺本機。",
+        "內建器材庫嚴格排除數碼相機，涵蓋 135 單反、旁軸、120 中片幅以至即棄相機，自動填妥固定鏡頭、光圈快門同 ISO。縮圖右鍵即可複製並無損貼上指定欄位。",
+      row2Title: "離線日期印 OCR 與彈性定位工具。",
       row2Desc:
-        "所有修改只會輸出至新副本，沖曬原檔維持不變。匯出時預設自動清除掃描器殘留嘅 GPS 位置，無需登入任何帳號，亦絕無遙測追蹤。",
+        "採用系統原生 macOS Vision / Windows OCR 離線辨識橘紅日期印。支援免費 OpenStreetMap 地圖（可選自備金鑰 CARTO），亦提供本機模糊人臉嘅自選 BYOK AI 推測。",
+      row3Title: "原檔絲毫無損，預設完全離線。",
+      row3Desc:
+        "沖曬原檔維持不變，掃描器殘留嘅 GPS 預設自動清除。零帳號、零遙測追蹤，可選嘅 AI 與 CARTO 金鑰只會安全存放喺系統鑰匙圈或認證管理員。",
     },
     install: {
       title: "一分鐘完成首次安全安裝。",
@@ -291,7 +303,7 @@ const CONTENT = {
       copyBtn: "複製",
       winStep1Title: "執行 Windows 64-bit 安裝檔",
       winStep1Desc:
-        "打開下載嘅 .exe（或 .msi）安裝程式。Windows 11 已內建 WebView2 Runtime；Windows 10 如缺少時會自動安裝。",
+        "打開下載嘅 .exe 安裝程式。Windows 11 已內建 WebView2 Runtime；Windows 10 如缺少時會自動安裝。",
       winStep2Title: "通過 SmartScreen 提示",
       winStep2Desc:
         "如果 Windows Defender SmartScreen 顯示「Windows 已保護您的電腦」，請撳「更多資訊」，再撳「仍要執行」。",
@@ -345,7 +357,7 @@ const CONTENT = {
       themeLight: "淺色",
     },
     compare: {
-      title: "看看每張照片裡改變了什麼。",
+      title: "照片 EXIF 整理前後對比。",
       subtitle:
         "沖洗掃描機通常會用掃描器名稱覆寫拍攝資訊，也會讓整捲照片共用相同時間。切換下方開關立即預覽整理結果。",
       beforeTab: "掃描原檔（修改前）",
@@ -363,7 +375,7 @@ const CONTENT = {
           afterLens: "Summicron-M 35mm f/2 ASPH (35mm f/2)",
           afterFilm: "Kodak Portra 400 · ISO 400",
           afterDate: "2026:12:15 10:00:00（每張自動 +1m）",
-          afterGps: "匯出時自動清除",
+          afterGps: "香港中環 · 22.2819° N, 114.1585° E · 315° NW",
         },
         {
           key: "nikon",
@@ -376,24 +388,30 @@ const CONTENT = {
       ],
     },
     workflow: {
-      title: "從收到掃描檔到歸檔，三個步驟完成。",
+      title: "從收到掃描檔到歸檔，四個步驟完成。",
       step1Title: "拖放資料夾、ZIP 或雲端連結",
       step1Desc:
         "支援直接拖入本機資料夾與 .zip 壓縮檔，或貼上 Google Drive、Dropbox、Nextcloud 公開連結，自動依底片捲分組。",
-      step2Title: "填寫器材與過片順序時間",
+      step2Title: "填寫器材、偵測日期印與順時",
       step2Desc:
-        "內建 140+ 款底片機、手動鏡與底片型號。支援多選照片單獨設定捲中換鏡，並依檔名自動遞增過片時間。",
-      step3Title: "非破壞性匯出並開啟輸出資料夾",
+        "內建 140+ 款底片機、手動鏡與底片型號。支援離線 OCR 讀取日期印、多選捲中換鏡，並依檔名自動遞增過片時間。",
+      step3Title: "地圖定位或選用 AI 推測朝向",
       step3Desc:
-        "將標準 ASCII EXIF 寫入全新 JPEG、TIFF、PNG、WebP 或 DNG 副本，自動在 Finder 或檔案總管顯示（macOS 另支援建立 Apple 相簿匯入）。",
+        "透過 OpenStreetMap 搜尋地名、拖曳標記與朝向扇形，並以範圍滑桿批次套用，亦支援自備金鑰 AI 從畫面線索推測座標。",
+      step4Title: "非破壞性匯出並開啟輸出資料夾",
+      step4Desc:
+        "將標準 ASCII EXIF（含已確認的 GPS 與朝向）寫入全新副本，自動在 Finder 或檔案總管顯示（macOS 另支援 Apple 相簿匯入）。",
     },
     highlights: {
       row1Title: "專為底片攝影打造。",
       row1Desc:
-        "內建器材庫嚴格排除數位相機，收錄 135 單眼、旁軸、120 中片幅與一次性相機，選擇一次性相機時會自動填入固定鏡頭、光圈快門與底片型號，完全離線也順暢好用。",
-      row2Title: "原檔絲毫無損，隱私留在本機。",
+        "內建器材庫嚴格排除數位相機，收錄 135 單眼、旁軸、120 中片幅與一次性相機，自動填入固定鏡頭、光圈快門與 ISO。縮圖右鍵即可複製並無損貼上指定欄位。",
+      row2Title: "離線日期印 OCR 與彈性定位工具。",
       row2Desc:
-        "所有編輯僅輸出至全新副本，沖印店原檔維持不變。匯出時預設自動移除掃描器殘留的 GPS 座標，免帳號免登入，完全無追蹤遙測。",
+        "採用系統原生 macOS Vision / Windows OCR 離線辨識橘紅日期印。支援免費 OpenStreetMap 地圖（可選自備金鑰 CARTO），亦提供本機模糊人臉的選用 BYOK AI 推測。",
+      row3Title: "原檔絲毫無損，預設完全離線。",
+      row3Desc:
+        "沖印店原檔維持不變，掃描器殘留的 GPS 預設自動清除。免帳號、零遙測追蹤，選用的 AI 與 CARTO 金鑰僅安全儲存於系統鑰匙圈或認證管理員。",
     },
     install: {
       title: "一分鐘完成初次安全安裝。",
@@ -416,7 +434,7 @@ const CONTENT = {
       copyBtn: "複製",
       winStep1Title: "執行 Windows 64-bit 安裝程式",
       winStep1Desc:
-        "開啟下載的 .exe（或 .msi）安裝檔。Windows 11 已原生內建 WebView2 Runtime；Windows 10 若缺少時會自動安裝。",
+        "開啟下載的 .exe 安裝檔。Windows 11 已原生內建 WebView2 Runtime；Windows 10 若缺少時會自動安裝。",
       winStep2Title: "允許 SmartScreen 首次執行",
       winStep2Desc:
         "若 Windows Defender SmartScreen 顯示「Windows 已保護您的電腦」，請點擊「更多資訊」，再點擊「仍要執行」。",
@@ -472,7 +490,7 @@ const CONTENT = {
       themeLight: "ライト",
     },
     compare: {
-      title: "画像内の EXIF がどう変わるか確認する。",
+      title: "EXIF の整理前後を比較。",
       subtitle:
         "現像所のスキャナーは機材情報を上書きし、すべてのコマに同じ作成日時を付けがちです。下のスイッチで変換前後を見比べられます。",
       beforeTab: "ラボスキャン（整理前）",
@@ -490,7 +508,7 @@ const CONTENT = {
           afterLens: "Summicron-M 35mm f/2 ASPH (35mm f/2)",
           afterFilm: "Kodak Portra 400 · ISO 400",
           afterDate: "2026:12:15 10:00:00（コマごとに +1m）",
-          afterGps: "書き出し時に自動削除",
+          afterGps: "香港・中環 · 22.2819° N, 114.1585° E · 315° NW",
         },
         {
           key: "nikon",
@@ -503,24 +521,30 @@ const CONTENT = {
       ],
     },
     workflow: {
-      title: "現像データの受け取りから整理まで 3 ステップ。",
+      title: "現像データの受け取りから整理まで 4 ステップ。",
       step1Title: "フォルダ・ZIP・URL を読み込み",
       step1Desc:
         "ローカルのフォルダや .zip ファイルのドロップに加え、Google Drive・Dropbox・Nextcloud の公開リンクもロールごとに自動分類します。",
-      step2Title: "機材タグとコマ順の日時を設定",
+      step2Title: "機材・日付写し込み OCR・連番日時",
       step2Desc:
-        "140 種類以上のフィルムカメラ・マニュアルレンズ・銘柄を収録。複数コマ選択でのレンズ変更や撮影時刻の自動連番にも対応します。",
-      step3Title: "非破壊書き出し＆出力先を開く",
+        "140 種類以上のフィルムカメラ・マニュアルレンズ・銘柄を収録。日付写し込みのオフライン読み取り、途中レンズ変更、時刻の自動連番に対応します。",
+      step3Title: "地図ピン調整または任意の AI 場所推測",
       step3Desc:
-        "標準 ASCII EXIF を書き込んだ JPEG・TIFF・PNG・WebP・DNG を出力し、Finder やエクスプローラーで表示します（macOS は Apple 写真のアルバム作成にも対応）。",
+        "OpenStreetMap 検索でピンと方角アイコンを調整して範囲スライダーで一括適用。ご自身の API キーで AI から座標と方角を推測することも可能です。",
+      step4Title: "非破壊書き出し＆出力先を開く",
+      step4Desc:
+        "確定した GPS や方角を含む標準 ASCII EXIF を新しいコピーへ書き出し、Finder やエクスプローラーで表示します（macOS は Apple 写真アルバム作成に対応）。",
     },
     highlights: {
       row1Title: "フィルム写真だけのために設計。",
       row1Desc:
-        "内蔵カタログからデジタルカメラを除外。35mm 一眼レフ、レンジファインダー、中判カメラ、レンズ付きフィルムまで対応し、固定レンズや基準 ISO も自動入力。オフラインでも完全に動作します。",
-      row2Title: "元データはそのまま、完全にローカル完結。",
+        "内蔵カタログからデジタルカメラを除外。35mm 一眼レフ、レンジファインダー、中判カメラ、レンズ付きフィルムまで対応し、固定レンズや基準 ISO も自動入力。右クリックで項目のコピー＆貼り付けも可能です。",
+      row2Title: "オフライン日付 OCR と柔軟な位置情報ツール。",
       row2Desc:
-        "ラボから届いたオリジナル画像は一切書き換えません。EXIF は新しいコピーに保存され、スキャナー由来の GPS タグも標準で削除。アカウント登録やデータ収集は一切ありません。",
+        "macOS Vision / Windows 標準 OCR でオレンジ色の写し込み日付をオフライン検出。無料の OpenStreetMap（任意の CARTO キー対応）に加え、ローカル顔ぼかしを備えた BYOK AI 場所推測も選べます。",
+      row3Title: "元データはそのまま、標準でオフライン完結。",
+      row3Desc:
+        "オリジナル画像は一切書き換えません。不要なスキャナー GPS タグは標準で削除し、アカウントやデータ収集はゼロ。任意の AI / CARTO キーは OS のキーチェーン・資格情報マネージャーにのみ保存されます。",
     },
     install: {
       title: "1 分で終わる初回セットアップ。",
@@ -543,7 +567,7 @@ const CONTENT = {
       copyBtn: "コピー",
       winStep1Title: "Windows 64-bit インストーラーを実行",
       winStep1Desc:
-        "ダウンロードした .exe（または .msi）を実行します。WebView2 Runtime は Windows 11 に標準搭載されており、Windows 10 でも自動導入されます。",
+        "ダウンロードした .exe インストーラーを実行します。WebView2 Runtime は Windows 11 に標準搭載されており、Windows 10 でも自動導入されます。",
       winStep2Title: "SmartScreen で「実行」を許可",
       winStep2Desc:
         "Windows Defender SmartScreen に「Windows によって PC が保護されました」と表示された場合は、「詳細情報」→「実行」をクリックします。",
@@ -1039,14 +1063,39 @@ ${presetOptions}
                   stroke-linejoin="round"
                   aria-hidden="true"
                 >
-                  <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
-                  <circle cx="9" cy="9" r="2" />
-                  <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+                  <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+                  <circle cx="12" cy="10" r="3" />
                 </svg>
               </div>
               <h3 data-i18n="workflow.step3Title">${escapeHtml(copy.workflow.step3Title)}</h3>
               <p data-i18n="workflow.step3Desc">
                 ${escapeHtml(copy.workflow.step3Desc)}
+              </p>
+            </article>
+
+            <article class="workflow-step">
+              <div class="step-head">
+                <span class="step-index">4</span>
+                <svg
+                  class="step-icon"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
+                  <circle cx="9" cy="9" r="2" />
+                  <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+                </svg>
+              </div>
+              <h3 data-i18n="workflow.step4Title">${escapeHtml(copy.workflow.step4Title)}</h3>
+              <p data-i18n="workflow.step4Desc">
+                ${escapeHtml(copy.workflow.step4Desc)}
               </p>
             </article>
           </div>
@@ -1070,6 +1119,15 @@ ${presetOptions}
             </h2>
             <p class="editorial-copy" data-i18n="highlights.row2Desc">
               ${escapeHtml(copy.highlights.row2Desc)}
+            </p>
+          </div>
+
+          <div class="editorial-row reveal-block">
+            <h2 class="editorial-heading" data-i18n="highlights.row3Title">
+              ${escapeHtml(copy.highlights.row3Title)}
+            </h2>
+            <p class="editorial-copy" data-i18n="highlights.row3Desc">
+              ${escapeHtml(copy.highlights.row3Desc)}
             </p>
           </div>
         </div>
@@ -1318,7 +1376,7 @@ Perfs lets film photographers batch-assign real film cameras, manual lenses, fil
 - **Platforms:** macOS Universal (Apple Silicon & Intel) & Windows 10/11 (64-bit)
 - **Price:** Free
 - **License:** MIT Open-Source License
-- **Privacy:** 100% local processing via Rust (\`little_exif\`), offline-ready, zero accounts, zero telemetry
+- **Privacy:** 100% local and offline by default via Rust (\`little_exif\`), zero accounts, zero telemetry. Optional BYOK AI location lookup and map tile requests run only when explicitly triggered and store keys strictly in the OS Keychain / Credential Manager.
 
 ## Landing Pages
 
@@ -1331,8 +1389,9 @@ Perfs lets film photographers batch-assign real film cameras, manual lenses, fil
 
 - **Roll-Based Import & Cloud Links:** Drag and drop local scan folders or \`.zip\` archives, open via Finder / File Explorer ("Open With", Dock drop, or dragging onto \`Perfs.exe\`), or paste public share links from Google Drive, Dropbox, Nextcloud, or direct \`.zip\` URLs (no API key or sign-in required) with automatic subfolder-to-roll splitting.
 - **Strictly Analog Gear & Film Catalog:** Offline-ready bundled catalog with 140 film cameras (35mm, Half-Frame, 120 medium format, and Disposable cameras), 66 manual/analog lenses, and 54 film stocks with digital bodies filtered out. Selecting a disposable camera auto-fills its fixed lens, focal length, aperture, shutter speed, film stock, and ISO.
-- **Per-Frame Overrides & Chronological Sequencing:** Multi-select frames in the darkroom contact sheet (\`Shift + Click\` / \`Cmd + Click\` on macOS / \`Ctrl + Click\` on Windows) for mid-roll lens changes, auto-increment frame timestamps (\`+10s\`, \`+30s\`, \`+1m\`, \`+2m\`, \`+5m\`) in natural filename order, and detect/fix colliding timestamps with one-click Auto-Stagger.
-- **Non-Destructive Export & Platform Integration:** Writes standard ASCII EXIF tags into new copies (\`JPEG\`, \`TIFF\`, \`PNG\`, \`WebP\`, \`DNG\`), preserves or replaces scanner \`Make\` / \`Model\` tags, strips scanner GPS tags by default, reveals folders in Finder or File Explorer, and optionally creates dedicated Apple Photos albums on macOS using customizable templates (\`{roll}\`, \`{date}\`, \`{film}\`, \`{camera}\`, \`{lab}\`).
+- **Per-Frame Overrides, OCR & Metadata Clipboard:** Multi-select frames in the darkroom contact sheet (\`Shift + Click\` / \`Cmd + Click\` on macOS / \`Ctrl + Click\` on Windows) for mid-roll lens changes, detect quartz film date imprints offline via native macOS Vision / Windows OCR (\`YY/MM/DD\` & \`DD/MM/YY\`), auto-increment frame timestamps (\`+10s\`, \`+30s\`, \`+1m\`, \`+2m\`, \`+5m\`) in natural filename order, detect/fix colliding timestamps with one-click Auto-Stagger, and right-click thumbnails to copy/paste individual fields, summary text, or JSON without overwriting unrelated tags.
+- **Interactive Map, Location Tagging & Optional AI Lookup (BYOK):** Manually search places via OpenStreetMap Nominatim (or paste \`lat, lng\` offline), drag pins and compass heading wedges on an interactive Leaflet map (OpenStreetMap with subtle warm tint by default; optional CARTO Voyager / Positron using an OS-keyring API key with automatic fallback), and batch-apply across contiguous frames with the filmstrip Range Slider. Optionally estimate location and compass heading from visual clues using your own API key (Google Gemini AI Studio, Google Vertex AI, OpenAI, OpenRouter, or custom/local Ollama & LM Studio endpoints) on a temporary 1280px metadata-stripped preview with local macOS Vision face blurring before upload.
+- **Non-Destructive Export & Platform Integration:** Writes standard ASCII EXIF tags (including confirmed GPS and heading) into new copies (\`JPEG\`, \`TIFF\`, \`PNG\`, \`WebP\`, \`DNG\`), preserves or replaces scanner \`Make\` / \`Model\` tags, strips unwanted scanner GPS tags by default, reveals folders in Finder or File Explorer, and optionally creates dedicated Apple Photos albums on macOS using customizable templates (\`{roll}\`, \`{date}\`, \`{film}\`, \`{camera}\`, \`{lab}\`).
 - **Multi-Language Interface:** Localized in English, 繁體中文（香港）, 繁體中文（台灣）, and 日本語 with dynamic OS file manager labels while always writing universal ASCII EXIF metadata.
 
 ## Written EXIF Tags
@@ -1343,7 +1402,7 @@ Perfs lets film photographers batch-assign real film cameras, manual lenses, fil
 - \`ImageDescription\` / \`UserComment\`: Clean ASCII film stock and roll/lab notes (e.g. \`Film: Kodak Portra 400 · Pushed +1\`)
 - \`DateTimeOriginal\` / \`CreateDate\` / \`ModifyDate\`: Sequential or custom per-frame timestamps
 - \`Software\`: Written as \`Perfs\` in Replace Scanner mode
-- \`GPS*\` / \`GPSInfo\`: Stripped by default on export
+- \`GPS*\` / \`GPSInfo\`: Writes confirmed \`GPSLatitude\`, \`GPSLongitude\`, and optional \`GPSImgDirection\` (\`GPSImgDirectionRef\`); strips unwanted scanner GPS tags by default on export
 
 ## macOS Installation
 
@@ -1353,7 +1412,7 @@ Perfs lets film photographers batch-assign real film cameras, manual lenses, fil
 
 ## Windows Installation
 
-1. Download the latest 64-bit \`-setup.exe\` (NSIS) or \`.msi\` installer from [GitHub Releases](${RELEASES_LATEST_URL}). WebView2 Runtime is built into Windows 11 and automatically installed on Windows 10 if needed.
+1. Download the latest 64-bit \`-setup.exe\` (NSIS) installer from [GitHub Releases](${RELEASES_LATEST_URL}). WebView2 Runtime is built into Windows 11 and automatically installed on Windows 10 if needed.
 2. Because the release does not use a commercial EV code-signing certificate, Windows Defender SmartScreen may show "Windows protected your PC" on first run: click **More info** and then **Run anyway**.
 3. Note that Apple Photos album auto-import is macOS-exclusive; on Windows, exported folders open in File Explorer.
 

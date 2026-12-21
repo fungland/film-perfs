@@ -18,7 +18,7 @@
 
 > [!NOTE]
 > **狀態：公開測試中（Public Beta `v1.0.0-beta.11`）**  
-> Perfs 現已進入**公開測試**階段！支援 **macOS**（Universal `.dmg`，Apple Silicon 及 Intel）與 **Windows 10/11 64-bit**（`.exe` / `.msi`）安裝檔可於 [**Perfs 官方下載頁**](https://fungland.github.io/film-perfs/zh-hk/) 或 [GitHub Releases](https://github.com/fungland/film-perfs/releases) 下載，並內建背景自動更新。  
+> Perfs 現已進入**公開測試**階段！支援 **macOS**（Universal `.dmg`，Apple Silicon 及 Intel）與 **Windows 10/11 64-bit**（`.exe`）安裝檔可於 [**Perfs 官方下載頁**](https://fungland.github.io/film-perfs/zh-hk/) 或 [GitHub Releases](https://github.com/fungland/film-perfs/releases) 下載，並內建背景自動更新。  
 > 如遇任何問題、建議功能或缺少某款菲林機身／鏡頭／菲林，歡迎隨時透過應用程式內嘅「**回報問題**」或 [GitHub Issues](https://github.com/fungland/film-perfs/issues) 回報！
 
 ---
@@ -48,19 +48,26 @@
 - **智能自動填寫：** 揀選**即棄相機**時會自動填妥固定鏡頭、焦距、光圈、快門、菲林型號與 ISO；揀選**菲林型號**時亦會自動帶入盒裝 ISO。
 - **預設組合與自訂器材：** 支援儲存常用機鏡菲林**預設組合**，喺欄位輸入罕見古董器材可一鍵「**+ 儲存**」至本機資料庫，或批次匯入 `custom_gear.json`。自訂器材永不會被線上同步覆寫。
 
-### 3. 單張微調與過片時間順序
+### 3. 單張微調、日期印 OCR 與右鍵複製貼上
 - **中段換鏡覆寫：** 喺索引紙用 `Shift + 點擊` 或 `Cmd + 點擊` 選取多張相片，為該幾張相片單獨設定唔同鏡頭、焦距、光圈或快門。
+- **離線菲林日期印偵測（OCR）：** 使用系統原生 **macOS Vision** 或 **Windows OCR** 掃描整筒或所選相片右下角嘅橘紅日期印（如 `'26  8 28`、`'98 12 16`），支援 `YY/MM/DD` 與 `DD/MM/YY` 排列順序與多階段色譜分離——零額外體積，完全唔上傳雲端。
 - **過片時間自動遞增：** 設定第一張拍攝時間後，按自然檔名順序（`Frame_2` 會排喺 `Frame_10` 之前）為每格自動加上過片間距（`+10s`、`+30s`、`+1m`、`+2m`、`+5m`），亦支援為所選相片自訂拍攝時間。
 - **重複時間偵測與錯開：** 自動偵測同筒內重複嘅時間戳記，並提供一鍵「**自動錯開 (+1m)**」，確保匯入 Apple 相片或 Lightroom 時順序整齊。
+- **縮圖右鍵選單複製與貼上：** 喺任何縮圖按右鍵即可複製相機、鏡頭、菲林、日期／時間、拍攝地點、摘要或 JSON 至系統剪貼簿，並可無損貼上指定欄位至單張或多選相片，唔會覆蓋其他中繼資料。
 
-### 4. 非破壞性匯出與掃描器 EXIF 控制
+### 4. 互動地圖定位與可選 AI 推測（BYOK）
+- **手動設定拍攝地點：** 透過 OpenStreetMap **Nominatim** 搜尋地名（或離線直接貼上 `緯度, 經度`），喺互動式 **Leaflet** 地圖點選位置或拖曳大頭針及朝向扇形（`0–359°`）；預設使用免費 **OpenStreetMap** 配柔和暖色濾鏡，亦可於設定選用 **CARTO Voyager / Positron**（自備 CARTO API Key 儲存於系統鑰匙圈，載入失敗會自動退回 OpenStreetMap）。
+- **相鄰相片範圍滑桿：** 確認座標後可使用視覺化菲林範圍滑桿，一次過批次套用至連續嘅相鄰相片。
+- **私隱優先 AI 地點與朝向推測（BYOK）：** 可選用自備金鑰（支援 **Google Gemini AI Studio**、**Google Vertex AI** API Key 及 Project/Region、**OpenAI**、**OpenRouter** 或**自訂／本機 Ollama & LM Studio**）從畫面線索推測地點、座標與拍攝朝向。上傳前必定先顯示已縮放至 `1280px`、移除中繼資料及於 macOS Vision 本機模糊人臉嘅臨時預覽圖供你確認，並可自行決定是否附上 OCR 文字提示。
+
+### 5. 非破壞性匯出與掃描器 EXIF 控制
 - **原檔絲毫無損：** Perfs 使用 Rust 多執行緒（`rayon`）將更新好 EXIF 嘅副本匯出至你指定嘅輸出資料夾（可選按菲林筒建立獨立子資料夾），絕對唔會改動原始沖曬掃描檔。
 - **靈活處理掃描器標籤：** 可自由選擇**以菲林相機取代掃描器 `Make` / `Model`**，或者**保留原始掃描器標籤**，並將菲林相機型號寫入相片描述欄位。
 - **自動建立 Apple Photos 相簿並匯入（macOS）：** 於 **設定 → 匯出** 啟用（或直接喺工作區底部列切換）後，每當完成寫入 EXIF 元數據並匯出至本機資料夾，Perfs 會自動為每筒菲林喺 **Apple Photos** 建立專屬相簿並匯入已處理嘅掃描相片。
 - **自訂相簿命名格式：** 支援使用 `{roll}`、`{date}`、`{film}`、`{camera}` 及 `{lab}` 等動態變數自由組合相簿名稱（例如 `{date} - {roll}` 或 `{date} | {film}`），並可於 **設定 → 匯出** 即時預覽結果。
 - **macOS 自動化權限說明：** 首次使用時，macOS 會彈出提示要求允許 **Perfs** 控制「**相片**」（**系統設定 → 私隱與保安 → 自動化 → Perfs → 相片**）。如權限被停用或撤銷，工作區底部按鈕右上角會顯示紅色圓點提示，點擊即可直接跳轉至 **設定 → 匯出** 重新開啟。
 
-### 5. 多語言介面 ＋ 通用標準 ASCII EXIF
+### 6. 多語言介面 ＋ 通用標準 ASCII EXIF
 - 介面支援**繁體中文（香港）**、**繁體中文（台灣）**、**English** 與**日本語**，採用各地道地菲林攝影術語；同時寫入相片嘅 EXIF 標籤始終保持標準 ASCII 英文格式，確保所有相簿同修圖軟件完美相容。
 
 ---
@@ -77,31 +84,34 @@
 | **菲林型號與菲林備註** | `ImageDescription`、`UserComment` | 以標準 ASCII 清晰記錄，例如 `Film: Kodak Portra 400 — Pushed +1`（適合記錄沖曬舖／谷沖資訊）。 |
 | **拍攝時間／過片順序** | `DateTimeOriginal`、`CreateDate`、`ModifyDate` | 按自然檔名順序自動遞增，或套用單張自訂拍攝時間。 |
 | **軟件標籤** | `Software` | 「取代掃描器」模式下寫入 `Perfs`。 |
-| **GPS 座標標籤** | 所有 `GPS*` / `GPSInfo` 標籤 | 匯出時**預設自動清除**（可按個別菲林筒開關）。 |
+| **GPS／拍攝朝向標籤** | `GPSLatitude`、`GPSLongitude`、`GPSImgDirection`、`GPSImgDirectionRef`（或自動清除） | 如有透過地圖或 AI 確認定位則寫入座標與朝向；未標記定位嘅相片預設自動清除掃描器殘留嘅 GPS 標籤。 |
 
 ---
 
 <a id="privacy"></a>
 ## 🔒 私隱與本機優先架構
 
-你嘅菲林掃描相片永遠只留喺你部 Mac 上。
+你嘅菲林掃描相片**預設 100% 留喺本機並完全離線**。
 
-- **100% 本機相片處理：** 所有影像解碼、縮圖產生及 EXIF 讀寫全部經由本機 Rust（`little_exif`）執行。任何相片、縮圖、EXIF 內容、檔名或資料夾路徑都絕對不會上傳或離開你部電腦。
+- **本機優先相片處理：** 影像解碼、Retina 縮圖產生、日期印 OCR 及 EXIF 讀寫全部經由本機 Rust（`little_exif`、系統原生 Vision/OCR）執行。除非你主動使用自選 AI 推測並撳「傳送給 AI」，否則唔會有任何相片離開你部電腦。
 - **非破壞性匯出：** 永不覆寫原始掃描檔，永遠另外輸出已更新 EXIF 嘅新檔案。
 - **零遙測、零分析追蹤、免帳號：** 冇任何追蹤 SDK、冇使用數據統計、冇自動上傳崩潰報告，亦無需登入帳號。
-- **預設清除 GPS 座標：** 如掃描檔意外帶有定位資料，匯出時預設會一併清除（可於個別菲林筒選項調整）。
+- **系統鑰匙圈金鑰保護：** 所有可選嘅 AI 供應商 API Key、Vertex 存取權杖同 CARTO API Key 都只會經由 `keyring` 安全存放喺 **macOS 鑰匙圈**／**Windows 認證管理員**——絕唔會寫入 `localStorage`、明文設定檔或日誌。
+- **預設清除 GPS 座標：** 如掃描檔意外帶有定位資料，匯出時預設會自動清除（除非你已手動／以 AI 指定座標，或關閉該筒清除選項）。
 - **私隱安全嘅問題回報：** 應用程式內嘅「回報問題」視窗不會自動傳送任何資料。喺你複製 Markdown 或打開 GitHub 頁面之前，系統會自動將所有本機路徑（如 `/Users/...`、`/Volumes/...`、`~/...`）遮蔽為 `<redacted-path>`。
-- **純本機儲存：** 設定、預設組合、快取器材庫及 `custom_gear.json` 全部只儲存於本機 `~/Library/Application Support/com.fungland.film-perfs/`。
+- **純本機儲存：** 設定、預設組合、快取器材庫及 `custom_gear.json` 全部只儲存於本機應用程式資料夾（例如 `~/Library/Application Support/com.fungland.film-perfs/`）。
 
 ### 透明且可關閉嘅網絡連線清單
 
-Perfs 開箱即可 **100% 離線使用**。成個應用程式只有以下可選或由用家手動觸發嘅網絡連線，無需登入帳號或設定 API Key，亦完全不含任何個人或遙測資料；你隨時可以喺 **設定（`⌘,`）** 入面關閉所有背景檢查，達至純離線工作環境：
+Perfs 開箱即可 **100% 離線使用**。以下所有網絡連線全部屬於可選或由用家手動觸發，絕無遙測數據，亦唔經任何 Perfs 中轉伺服器：
 
-| 功能項目 | 連線目標 | 傳送／檢查內容 | 如何關閉 |
+| 功能項目 | 連線目標 | 傳送／檢查內容 | 如何關閉／控制 |
 | :--- | :--- | :--- | :--- |
 | **線上器材庫同步（可選）** | `query.wikidata.org` 及 `raw.githubusercontent.com/lensfun/lensfun` | 唯讀公開查詢，用於更新菲林相機與鏡頭清單（不含任何用家或相片資料）。 | **設定 → 器材庫** → 關閉啟動時自動同步 |
 | **自動檢查更新（可選）** | `github.com/fungland/film-perfs/releases/latest/download/latest.json` | 檢查最新版本資訊；下載更新檔時會透過 `minisign` 加密簽章驗證完整性。 | **設定 → 關於** → 關閉背景自動更新 |
 | **雲端公開連結匯入（手動觸發）** | 使用者貼上嘅公開連結（`drive.google.com`、`dropbox.com`、Nextcloud `/s/` 或直連 `.zip`） | 僅於你貼上公開連結時唯讀下載該資料夾或 `.zip` 掃描壓縮檔（無需 API Key 或登入帳號）。 | 絕不自動執行；只喺你主動貼上連結匯入時先會連線 |
+| **互動地圖圖磚與地名搜尋（手動開啟時）** | `tile.openstreetmap.org`、`nominatim.openstreetmap.org` 及可選 `basemaps.cartocdn.com` | 只有打開地圖視窗或搜尋地名時先會請求。CARTO 圖磚經由 Rust 直接讀取鑰匙圈金鑰代理，唔會暴露於 WebView。 | 唔開地圖就唔會連線；離線時仍可直接輸入經緯度並自動退回 OpenStreetMap |
+| **AI 地點推測（自選 BYOK）** | 你選定嘅供應商（`generativelanguage.googleapis.com`、`aiplatform.googleapis.com`、`api.openai.com`、`openrouter.ai` 或自訂／本機網址） | 只有喺你確認預覽並撳「傳送給 AI」之後，先會傳送臨時 `1280px` 去 EXIF、本機模糊人臉嘅 JPEG 預覽圖同自選 OCR 提示。 | 預設關閉；可唔設定金鑰或改用本機 Ollama / LM Studio |
 
 ---
 
@@ -115,7 +125,7 @@ Perfs 開箱即可 **100% 離線使用**。成個應用程式只有以下可選�
 | 平台 | 最新公開測試版本（`v1.0.0-beta.11`） | 安裝方式 |
 | :--- | :--- | :--- |
 | **macOS**（Apple Silicon & Intel） | 於 [GitHub Releases](https://github.com/fungland/film-perfs/releases/latest) 下載 `Perfs_1.0.0-beta.11_universal.dmg` | 打開 `.dmg`，將 **Perfs** 拖入「**應用程式**」，再跟從下方 Gatekeeper 步驟 |
-| **Windows**（10 / 11 64-bit） | 於 [GitHub Releases](https://github.com/fungland/film-perfs/releases/latest) 下載 `Perfs_1.0.0-beta.11_x64-setup.exe` 或 `.msi` | 執行安裝程式（安裝後可直接將資料夾或相片拖曳至 `Perfs.exe` 開啟），初次啟動請參考下方 SmartScreen 說明 |
+| **Windows**（10 / 11 64-bit） | 於 [GitHub Releases](https://github.com/fungland/film-perfs/releases/latest) 下載 `Perfs_1.0.0-beta.11_x64-setup.exe` | 執行安裝程式（安裝後可直接將資料夾或相片拖曳至 `Perfs.exe` 開啟），初次啟動請參考下方 SmartScreen 說明 |
 
 > 提示：匯出完成後可自動喺 **Finder**（macOS）或 **檔案總管**（Windows）打開輸出資料夾；而 **Apple 相片（Photos）自動建立相簿匯入** 屬於 macOS 專屬功能。
 
@@ -148,8 +158,8 @@ Perfs 開箱即可 **100% 離線使用**。成個應用程式只有以下可選�
 
 ## 🛠️ 技術架構
 
-- **前端介面：** React 18、TypeScript、Tailwind CSS、`i18next`
-- **後端與原生整合：** Rust、Tauri v2、`little_exif`、`rayon`
+- **前端介面：** React 18、TypeScript、Tailwind CSS、`i18next`、Leaflet
+- **後端與原生整合：** Rust、Tauri v2、`little_exif`、`rayon`、`keyring`、原生 Vision/OCR（`objc2-vision` / `Windows.Media.Ocr`）
 - **支援平台：** macOS Universal（Apple Silicon & Intel）及 Windows 10/11（64-bit）
 
 ---

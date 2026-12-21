@@ -241,7 +241,7 @@
           <div class="section-header-split">
             <div>
               <h2 class="section-title" data-i18n="compare.title">
-                看看每張照片裡改變了什麼。
+                照片 EXIF 整理前後對比。
               </h2>
               <p class="section-lead" data-i18n="compare.subtitle">
                 沖洗掃描機通常會用掃描器名稱覆寫拍攝資訊，也會讓整捲照片共用相同時間。切換下方開關立即預覽整理結果。
@@ -339,7 +339,7 @@
               </div>
               <div class="exif-row">
                 <dt data-i18n="compare.fieldGps">定位 / GPS</dt>
-                <dd id="exif-gps">匯出時自動清除</dd>
+                <dd id="exif-gps">香港中環 · 22.2819° N, 114.1585° E · 315° NW</dd>
               </div>
             </dl>
           </div>
@@ -349,7 +349,7 @@
       <section class="section" id="workflow">
         <div class="container">
           <h2 class="section-title" data-i18n="workflow.title">
-            從收到掃描檔到歸檔，三個步驟完成。
+            從收到掃描檔到歸檔，四個步驟完成。
           </h2>
 
           <div class="workflow-grid reveal-block">
@@ -396,9 +396,9 @@
                   <circle cx="12" cy="12" r="3" />
                 </svg>
               </div>
-              <h3 data-i18n="workflow.step2Title">填寫器材與過片順序時間</h3>
+              <h3 data-i18n="workflow.step2Title">填寫器材、偵測日期印與順時</h3>
               <p data-i18n="workflow.step2Desc">
-                內建 140+ 款底片機、手動鏡與底片型號。支援多選照片單獨設定捲中換鏡，並依檔名自動遞增過片時間。
+                內建 140+ 款底片機、手動鏡與底片型號。支援離線 OCR 讀取日期印、多選捲中換鏡，並依檔名自動遞增過片時間。
               </p>
             </article>
 
@@ -417,14 +417,39 @@
                   stroke-linejoin="round"
                   aria-hidden="true"
                 >
+                  <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+                  <circle cx="12" cy="10" r="3" />
+                </svg>
+              </div>
+              <h3 data-i18n="workflow.step3Title">地圖定位或選用 AI 推測朝向</h3>
+              <p data-i18n="workflow.step3Desc">
+                透過 OpenStreetMap 搜尋地名、拖曳標記與朝向扇形，並以範圍滑桿批次套用，亦支援自備金鑰 AI 從畫面線索推測座標。
+              </p>
+            </article>
+
+            <article class="workflow-step">
+              <div class="step-head">
+                <span class="step-index">4</span>
+                <svg
+                  class="step-icon"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
                   <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
                   <circle cx="9" cy="9" r="2" />
                   <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
                 </svg>
               </div>
-              <h3 data-i18n="workflow.step3Title">非破壞性匯出並開啟輸出資料夾</h3>
-              <p data-i18n="workflow.step3Desc">
-                將標準 ASCII EXIF 寫入全新 JPEG、TIFF、PNG、WebP 或 DNG 副本，自動在 Finder 或檔案總管顯示（macOS 另支援建立 Apple 相簿匯入）。
+              <h3 data-i18n="workflow.step4Title">非破壞性匯出並開啟輸出資料夾</h3>
+              <p data-i18n="workflow.step4Desc">
+                將標準 ASCII EXIF（含已確認的 GPS 與朝向）寫入全新副本，自動在 Finder 或檔案總管顯示（macOS 另支援 Apple 相簿匯入）。
               </p>
             </article>
           </div>
@@ -438,16 +463,25 @@
               專為底片攝影打造。
             </h2>
             <p class="editorial-copy" data-i18n="highlights.row1Desc">
-              內建器材庫嚴格排除數位相機，收錄 135 單眼、旁軸、120 中片幅與一次性相機，選擇一次性相機時會自動填入固定鏡頭、光圈快門與底片型號，完全離線也順暢好用。
+              內建器材庫嚴格排除數位相機，收錄 135 單眼、旁軸、120 中片幅與一次性相機，自動填入固定鏡頭、光圈快門與 ISO。縮圖右鍵即可複製並無損貼上指定欄位。
             </p>
           </div>
 
           <div class="editorial-row reveal-block">
             <h2 class="editorial-heading" data-i18n="highlights.row2Title">
-              原檔絲毫無損，隱私留在本機。
+              離線日期印 OCR 與彈性定位工具。
             </h2>
             <p class="editorial-copy" data-i18n="highlights.row2Desc">
-              所有編輯僅輸出至全新副本，沖印店原檔維持不變。匯出時預設自動移除掃描器殘留的 GPS 座標，免帳號免登入，完全無追蹤遙測。
+              採用系統原生 macOS Vision / Windows OCR 離線辨識橘紅日期印。支援免費 OpenStreetMap 地圖（可選自備金鑰 CARTO），亦提供本機模糊人臉的選用 BYOK AI 推測。
+            </p>
+          </div>
+
+          <div class="editorial-row reveal-block">
+            <h2 class="editorial-heading" data-i18n="highlights.row3Title">
+              原檔絲毫無損，預設完全離線。
+            </h2>
+            <p class="editorial-copy" data-i18n="highlights.row3Desc">
+              沖印店原檔維持不變，掃描器殘留的 GPS 預設自動清除。免帳號、零遙測追蹤，選用的 AI 與 CARTO 金鑰僅安全儲存於系統鑰匙圈或認證管理員。
             </p>
           </div>
         </div>
@@ -543,7 +577,7 @@
               <li>
                 <strong data-i18n="install.winStep1Title">執行 Windows 64-bit 安裝程式</strong>
                 <span data-i18n="install.winStep1Desc">
-                  開啟下載的 .exe（或 .msi）安裝檔。Windows 11 已原生內建 WebView2 Runtime；Windows 10 若缺少時會自動安裝。
+                  開啟下載的 .exe 安裝檔。Windows 11 已原生內建 WebView2 Runtime；Windows 10 若缺少時會自動安裝。
                 </span>
               </li>
               <li>

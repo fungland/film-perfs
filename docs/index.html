@@ -241,7 +241,7 @@
           <div class="section-header-split">
             <div>
               <h2 class="section-title" data-i18n="compare.title">
-                See what changes inside every scan.
+                Compare EXIF before and after.
               </h2>
               <p class="section-lead" data-i18n="compare.subtitle">
                 Lab scanners overwrite your shot details and bundle every frame at the exact same timestamp. Toggle below to preview the cleaned metadata.
@@ -339,7 +339,7 @@
               </div>
               <div class="exif-row">
                 <dt data-i18n="compare.fieldGps">Location / GPS</dt>
-                <dd id="exif-gps">Stripped automatically</dd>
+                <dd id="exif-gps">Central, Hong Kong · 22.2819° N, 114.1585° E · 315° NW</dd>
               </div>
             </dl>
           </div>
@@ -349,7 +349,7 @@
       <section class="section" id="workflow">
         <div class="container">
           <h2 class="section-title" data-i18n="workflow.title">
-            From lab delivery to organized archive in three steps.
+            From lab delivery to organized archive in four steps.
           </h2>
 
           <div class="workflow-grid reveal-block">
@@ -396,9 +396,9 @@
                   <circle cx="12" cy="12" r="3" />
                 </svg>
               </div>
-              <h3 data-i18n="workflow.step2Title">Tag gear and chronological times</h3>
+              <h3 data-i18n="workflow.step2Title">Tag gear, date imprints, and times</h3>
               <p data-i18n="workflow.step2Desc">
-                Pick from 140+ analog cameras, manual lenses, and film stocks. Override lenses on selected frames and auto-stagger timestamps so rolls sort in order.
+                Pick from 140+ analog cameras, manual lenses, and film stocks. Read quartz date imprints offline via OCR, override lenses mid-roll, and auto-stagger timestamps.
               </p>
             </article>
 
@@ -417,14 +417,39 @@
                   stroke-linejoin="round"
                   aria-hidden="true"
                 >
+                  <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+                  <circle cx="12" cy="10" r="3" />
+                </svg>
+              </div>
+              <h3 data-i18n="workflow.step3Title">Pin locations on a map or with optional AI</h3>
+              <p data-i18n="workflow.step3Desc">
+                Search places with OpenStreetMap Nominatim, drag the pin and compass heading wedge, batch-apply with the range slider, or use BYOK AI visual clues.
+              </p>
+            </article>
+
+            <article class="workflow-step">
+              <div class="step-head">
+                <span class="step-index">4</span>
+                <svg
+                  class="step-icon"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
                   <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
                   <circle cx="9" cy="9" r="2" />
                   <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
                 </svg>
               </div>
-              <h3 data-i18n="workflow.step3Title">Export clean copies or Apple Photos</h3>
-              <p data-i18n="workflow.step3Desc">
-                Write universal ASCII EXIF into clean exported JPEG, TIFF, PNG, WebP, or DNG copies and reveal folders in Finder or File Explorer (with Apple Photos album import on macOS).
+              <h3 data-i18n="workflow.step4Title">Export clean copies or Apple Photos</h3>
+              <p data-i18n="workflow.step4Desc">
+                Write universal ASCII EXIF (including confirmed GPS and heading) into JPEG, TIFF, PNG, WebP, or DNG copies and reveal folders in Finder or File Explorer.
               </p>
             </article>
           </div>
@@ -438,16 +463,25 @@
               Built strictly for film photography.
             </h2>
             <p class="editorial-copy" data-i18n="highlights.row1Desc">
-              Digital bodies are filtered out of the built-in catalog. Choose 35mm SLRs, rangefinders, medium format bodies, or disposable cameras with automatic lens, aperture, shutter, and ISO fill. Works completely offline whenever you need it.
+              Digital bodies are filtered out of the built-in catalog. Choose 35mm SLRs, rangefinders, medium format bodies, or disposable cameras with automatic lens, aperture, shutter, and ISO fill. Right-click any thumbnail to copy and paste metadata cleanly across frames.
             </p>
           </div>
 
           <div class="editorial-row reveal-block">
             <h2 class="editorial-heading" data-i18n="highlights.row2Title">
-              Non-destructive and private on your computer.
+              Offline date OCR and flexible location tools.
             </h2>
             <p class="editorial-copy" data-i18n="highlights.row2Desc">
-              Your original lab scans are never overwritten. EXIF updates write to fresh exported copies, GPS tags from lab scanners are stripped by default, and Perfs runs locally with zero accounts or analytics tracking.
+              Detect orange-red quartz date stamps offline using native macOS Vision or Windows OCR. Tag shooting spots manually on OpenStreetMap (or optional CARTO with your own key), or opt in to BYOK AI location lookup with local face blurring.
+            </p>
+          </div>
+
+          <div class="editorial-row reveal-block">
+            <h2 class="editorial-heading" data-i18n="highlights.row3Title">
+              Non-destructive and offline by default.
+            </h2>
+            <p class="editorial-copy" data-i18n="highlights.row3Desc">
+              Original lab scans are never overwritten and unwanted scanner GPS tags are stripped by default. Perfs requires zero accounts or telemetry; optional AI and map keys stay exclusively inside your OS Keychain or Credential Manager.
             </p>
           </div>
         </div>
@@ -543,7 +577,7 @@
               <li>
                 <strong data-i18n="install.winStep1Title">Run the Windows 64-bit installer</strong>
                 <span data-i18n="install.winStep1Desc">
-                  Launch the downloaded .exe (or .msi) installer. WebView2 Runtime is built into Windows 11 and installed automatically on Windows 10 if needed.
+                  Launch the downloaded .exe installer. WebView2 Runtime is built into Windows 11 and installed automatically on Windows 10 if needed.
                 </span>
               </li>
               <li>

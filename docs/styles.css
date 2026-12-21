@@ -376,12 +376,18 @@ select {
 }
 
 .preset-select {
+  appearance: none;
+  -webkit-appearance: none;
   height: 40px;
   max-width: 100%;
-  padding: 0 14px;
+  padding: 0 40px 0 16px;
   border-radius: 9999px;
   border: 1px solid var(--hairline-strong);
   background-color: #ffffff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M4 6l4 4 4-4' stroke='%2352525b' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 16px center;
+  background-size: 14px 14px;
   color: var(--text-primary);
   font-size: var(--text-sm);
   font-weight: 500;
@@ -528,12 +534,13 @@ select {
   color: var(--accent-amber);
 }
 
-/* Section 3: Workflow 3-Column Strip */
+/* Section 3: Workflow 2x2 Grid */
 .workflow-grid {
   margin-top: 44px;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 36px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 44px;
+  row-gap: 36px;
   border-top: 1px solid var(--hairline);
   padding-top: 36px;
 }

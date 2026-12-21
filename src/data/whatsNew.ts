@@ -28,6 +28,57 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW_RELEASES: WhatsNewRelease[] = [
   {
+    version: "1.0.0-beta.12",
+    date: "2026-12-22",
+    highlights: [
+      {
+        icon: "MapPin",
+        title: {
+          en: "Warm OpenStreetMap & Optional CARTO Basemaps",
+          "zh-HK": "暖色 OpenStreetMap 與自選 CARTO 地圖風格",
+          "zh-TW": "暖色 OpenStreetMap 與選用 CARTO 地圖風格",
+          ja: "温かみのある OpenStreetMap ＆ 任意の CARTO 地図",
+        },
+        description: {
+          en: "Enjoy a warm-tinted OpenStreetMap basemap out of the box with zero API keys, or switch to CARTO Voyager and Positron in Settings using your own key stored securely in the OS keychain—complete with smooth high-zoom scaling and resilient fallback.",
+          "zh-HK": "預設採用免 API Key 嘅暖色調 OpenStreetMap 地圖，亦可喺「設定」切換至 CARTO Voyager 或 Positron，並將個人金鑰安全存放於系統鑰匙圈，放大檢視流暢兼支援自動備援。",
+          "zh-TW": "預設提供免 API Key 的暖色調 OpenStreetMap 地圖，也可在「設定」切換至 CARTO Voyager 或 Positron，並將個人金鑰安全儲存於系統鑰匙圈，高倍率縮放流暢並支援自動備援。",
+          ja: "API キー不要の暖色フィルター付き OpenStreetMap を標準搭載。設定から CARTO Voyager／Positron へ切り替えられ、ご自身のキーは OS キーチェーンへ安全に保存されます。高倍率ズームも滑らかに表示できます。",
+        },
+      },
+      {
+        icon: "Sparkles",
+        title: {
+          en: "Guided AI Location Walkthrough",
+          "zh-HK": "初次使用 AI 推測地點教學導覽",
+          "zh-TW": "初次使用 AI 推測地點教學導覽",
+          ja: "AI 撮影場所推測の初回チュートリアル",
+        },
+        description: {
+          en: "A concise 3-step guide now greets you the first time you try AI Location Lookup—explaining how temporary previews, metadata stripping, local face blurring, and BYOK keys work, with a quick jump to AI Settings and a reset option anytime.",
+          "zh-HK": "首次撳「以 AI 推測拍攝地點」時會顯示簡潔嘅 3 步互動導覽，清晰說明暫存預覽、移除中繼資料、本機模糊人臉同自備金鑰流程，並可直接跳去 AI 設定或隨時重設教學。",
+          "zh-TW": "首次點擊「以 AI 推測拍攝地點」時會顯示簡潔的 3 步驟互動導覽，清楚說明暫存預覽、移除中繼資料、本機模糊人臉與自備金鑰流程，並可快速前往 AI 設定或隨時重設教學。",
+          ja: "初めて「AI で撮影場所を推測」を開く際、一時プレビューの作成・メタデータ除去・ローカル顔ぼかし・BYOK キーの仕組みを 3 ステップで紹介。AI 設定へのショートカットや再表示リセットも備えています。",
+        },
+      },
+      {
+        icon: "SlidersHorizontal",
+        title: {
+          en: "Updated 4-Step Welcome Onboarding",
+          "zh-HK": "全新 4 步歡迎導覽與極簡插圖",
+          "zh-TW": "全新 4 步驟歡迎導覽與極簡插圖",
+          ja: "新機能に対応した 4 ステップの初期ガイド",
+        },
+        description: {
+          en: "Refreshed the Welcome to Perfs guide with a dedicated Location & Direction step and custom line-art illustrations covering offline quartz date OCR, map pinning, optional AI lookup, and GPS-aware non-destructive export.",
+          "zh-HK": "更新「歡迎使用 Perfs」新手導覽至 4 個步驟，加入專屬定位與朝向教學同極簡線條插圖，完整涵蓋離線日期印 OCR、地圖標記、自選 AI 推測同保留 GPS 嘅非破壞性匯出。",
+          "zh-TW": "更新「歡迎使用 Perfs」新手導覽至 4 個步驟，加入專屬定位與朝向教學及極簡線條插圖，完整涵蓋離線日期印 OCR、地圖標記、選用 AI 推測與保留 GPS 的非破壞性匯出。",
+          ja: "「Perfs へようこそ」ガイドを 4 ステップへ刷新し、撮影場所・方角設定の専用ページとミニマルな線画イラストを追加。オフライン日付 OCR から GPS 対応の非破壊書き出しまで分かりやすく案内します。",
+        },
+      },
+    ],
+  },
+  {
     version: "1.0.0-beta.11",
     date: "2026-12-20",
     highlights: [

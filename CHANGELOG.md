@@ -4,6 +4,19 @@ All notable changes to **Perfs** are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v1.0.0-beta.12] - 2026-12-22
+
+### Added
+- **Optional CARTO Basemaps & Map Style Settings:** Kept warm-tinted OpenStreetMap as the zero-key default while adding optional **CARTO Voyager** and **CARTO Positron** styles in **Settings**, backed by OS keyring storage (`carto_api_key`) and Rust tile proxying (`fetch_carto_tile` with in-memory key caching and `@2x` to `1x` fallback).
+- **AI Location First-Time Tutorial:** Added a 3-step `AiLocationTutorialModal` with custom line-art illustrations (`AiLocationTutorialArtwork`), first-use persistence (`hasSeenAiLocationTutorial`), a shortcut to AI Settings, and a **Reset tutorial** control in **Settings → AI Location**.
+
+### Changed
+- **4-Step Welcome Onboarding:** Expanded `OnboardingModal` and `OnboardingArtwork` from 3 to 4 steps with a dedicated Location & Direction slide (OpenStreetMap search, draggable pin/heading wedge, optional BYOK AI) and refreshed copy covering offline quartz date OCR and GPS-aware exports.
+- **Documentation & Landing Page:** Updated all 4 localized `README*.md` files and the GitHub Pages landing site (`docs/`, `llms.md`, `llms.txt`) to cover offline Date OCR, map/AI geolocation, right-click metadata copy/paste, CARTO basemaps, clearer `#compare` section headings, and custom `#compare-preset-select` chevron alignment.
+
+### Fixed
+- **CARTO Map Overzoom & Fallback Resilience:** Set `maxNativeZoom: 18` on CARTO tile layers to scale smoothly at high zoom without triggering overzoom errors, hardened consecutive-error fallback logic so transient tile errors do not lock users onto OpenStreetMap, and reset fallback state on map style or API key updates.
+
 ## [v1.0.0-beta.11] - 2026-12-20
 
 ### Added

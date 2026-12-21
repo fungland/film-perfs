@@ -271,7 +271,128 @@ export const OnboardingArtwork: React.FC<OnboardingArtworkProps> = ({
     );
   }
 
-  // Step 3: Offset Dual Frames (Untouched Original vs EXIF-Tagged Copy)
+  if (step === 2) {
+    // Step 3: Compass Coordinate Grid + Map Pin & Directional Heading Wedge
+    const cx = 280;
+    const cy = 128;
+    const outerR = 66;
+    const tickAngles = Array.from({ length: 16 }, (_, i) => i * 22.5);
+
+    return (
+      <svg
+        viewBox="0 0 560 220"
+        className="w-full h-full block select-none text-[#5C4936] dark:text-zinc-300"
+        fill="none"
+        aria-hidden="true"
+      >
+        <defs>
+          <radialGradient id="perfs-step2-map-glow" cx="50%" cy="58%" r="34%">
+            <stop offset="0%" stopColor="#F59E0B" stopOpacity="0.2" />
+            <stop offset="65%" stopColor="#D97706" stopOpacity="0.06" />
+            <stop offset="100%" stopColor="#D97706" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+
+        <rect width="560" height="220" fill="url(#perfs-step2-map-glow)" />
+
+        {/* Subtle Latitude / Longitude Coordinate Grid */}
+        <g stroke="currentColor" strokeOpacity="0.11" strokeWidth="1">
+          <line x1="118" y1={cy - 44} x2="442" y2={cy - 44} strokeDasharray="3 5" />
+          <line x1="100" y1={cy} x2="460" y2={cy} />
+          <line x1="118" y1={cy + 44} x2="442" y2={cy + 44} strokeDasharray="3 5" />
+          <line x1={cx - 104} y1="68" x2={cx - 104} y2="188" strokeDasharray="3 5" />
+          <line x1={cx - 52} y1="64" x2={cx - 52} y2="192" strokeDasharray="3 5" />
+          <line x1={cx} y1="56" x2={cx} y2="200" />
+          <line x1={cx + 52} y1="64" x2={cx + 52} y2="192" strokeDasharray="3 5" />
+          <line x1={cx + 104} y1="68" x2={cx + 104} y2="188" strokeDasharray="3 5" />
+        </g>
+
+        {/* Concentric Compass Ring */}
+        <circle
+          cx={cx}
+          cy={cy}
+          r={outerR}
+          stroke="currentColor"
+          strokeOpacity="0.18"
+          strokeWidth="1"
+        />
+        <circle
+          cx={cx}
+          cy={cy}
+          r="46"
+          stroke="currentColor"
+          strokeOpacity="0.24"
+          strokeWidth="1.15"
+        />
+        <circle
+          cx={cx}
+          cy={cy}
+          r="32"
+          stroke="#F59E0B"
+          strokeOpacity="0.34"
+          strokeWidth="1"
+          strokeDasharray="3 4"
+        />
+
+        {/* Compass Ticks */}
+        {tickAngles.map((deg, idx) => {
+          const rad = ((deg - 90) * Math.PI) / 180;
+          const isCardinal = idx % 4 === 0;
+          const isNorth = idx === 0;
+          const r1 = outerR - (isCardinal ? 8 : 4);
+          const r2 = outerR + (isCardinal ? 4 : 0);
+          return (
+            <line
+              key={deg}
+              x1={cx + r1 * Math.cos(rad)}
+              y1={cy + r1 * Math.sin(rad)}
+              x2={cx + r2 * Math.cos(rad)}
+              y2={cy + r2 * Math.sin(rad)}
+              stroke={isNorth ? "#F59E0B" : "currentColor"}
+              strokeOpacity={isNorth ? 0.95 : isCardinal ? 0.44 : 0.2}
+              strokeWidth={isNorth ? 1.8 : 1}
+              strokeLinecap="round"
+            />
+          );
+        })}
+
+        {/* Directional Heading FOV Wedge */}
+        <path
+          d={`M${cx} ${cy} L${cx + 16} ${cy - 48} A50 50 0 0 1 ${cx + 46} ${cy - 18} Z`}
+          fill="#F59E0B"
+          fillOpacity="0.18"
+          stroke="#F59E0B"
+          strokeOpacity="0.7"
+          strokeWidth="1.2"
+          strokeLinejoin="round"
+        />
+        <line
+          x1={cx}
+          y1={cy}
+          x2={cx + 34}
+          y2={cy - 34}
+          stroke="#F59E0B"
+          strokeOpacity="0.92"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+
+        {/* Minimalist Map Pin Centered on Crosshair */}
+        <path
+          d={`M${cx} ${cy + 14} C${cx} ${cy + 14} ${cx - 14} ${cy - 3} ${cx - 14} ${cy - 12} A14 14 0 1 1 ${cx + 14} ${cy - 12} C${cx + 14} ${cy - 3} ${cx} ${cy + 14} ${cx} ${cy + 14} Z`}
+          fill="#F59E0B"
+          fillOpacity="0.1"
+          stroke="#F59E0B"
+          strokeOpacity="0.9"
+          strokeWidth="1.5"
+          strokeLinejoin="round"
+        />
+        <circle cx={cx} cy={cy - 12} r="4.5" fill="#F59E0B" />
+      </svg>
+    );
+  }
+
+  // Step 4: Offset Dual Frames (Untouched Original vs EXIF-Tagged Copy)
   return (
     <svg
       viewBox="0 0 560 220"

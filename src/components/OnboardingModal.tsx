@@ -53,9 +53,18 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
       bullets: [
         t("onboarding.step3Bullet1"),
         t("onboarding.step3Bullet2"),
+        t("onboarding.step3Bullet3"),
+      ],
+    },
+    {
+      title: t("onboarding.step4Title"),
+      description: t("onboarding.step4Desc"),
+      bullets: [
+        t("onboarding.step4Bullet1"),
+        t("onboarding.step4Bullet2"),
         isMacOS
-          ? t("onboarding.step3Bullet3")
-          : t("onboarding.step3Bullet3NonMac", { fileManager }),
+          ? t("onboarding.step4Bullet3")
+          : t("onboarding.step4Bullet3NonMac", { fileManager }),
       ],
     },
   ];

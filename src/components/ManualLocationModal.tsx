@@ -28,6 +28,7 @@ interface ManualLocationModalProps {
   selectedFrameIds: string[];
   mapStyle: MapStyleId;
   hasCartoApiKey: boolean;
+  cartoKeyVersion?: number;
   onClose: () => void;
   onApplyToFrame: (framePath: string, gps: FrameGpsOverride) => void;
   onApplyToSelectedFrames: (gps: FrameGpsOverride) => void;
@@ -53,6 +54,7 @@ export const ManualLocationModal: React.FC<ManualLocationModalProps> = ({
   selectedFrameIds,
   mapStyle,
   hasCartoApiKey,
+  cartoKeyVersion = 0,
   onClose,
   onApplyToFrame,
   onApplyToSelectedFrames,
@@ -520,6 +522,7 @@ export const ManualLocationModal: React.FC<ManualLocationModalProps> = ({
               headingDeg={headingDeg}
               mapStyle={mapStyle}
               hasCartoApiKey={hasCartoApiKey}
+              cartoKeyVersion={cartoKeyVersion}
               initialCenter={initialMapCenter}
               flyToKey={flyToKey}
               heightClass="h-[15rem]"

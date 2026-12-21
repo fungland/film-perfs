@@ -12,6 +12,7 @@ interface LocationMapPickerProps {
   headingDeg: number | null;
   mapStyle?: MapStyleId;
   hasCartoApiKey?: boolean;
+  cartoKeyVersion?: number;
   initialCenter?: [number, number];
   flyToKey?: number;
   heightClass?: string;
@@ -68,12 +69,13 @@ function buildPinIcon(headingDeg: number | null): L.DivIcon {
 const TRANSPARENT_TILE_DATA_URL =
   "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
+type CartoTileErrorKind = "key_missing" | "key_invalid" | "transient";
+
 function createCartoProxyTileLayer(
   style: "carto_voyager" | "carto_positron",
   isDisposedRef: { disposed: boolean },
-  onFallbackToOsm: () => void,
   onTileLoaded: () => void,
-  onTileErrored: () => void
+  onTileError: (kind: CartoTileErrorKind) => void
 ): L.GridLayer {
   const retina =
     typeof window !== "undefined" && (window.devicePixelRatio || 1) >= 1.5;
@@ -83,11 +85,9 @@ function createCartoProxyTileLayer(
       const tile = document.createElement("img");
       tile.alt = "";
       tile.setAttribute("role", "presentation");
-      tile.width = 256;
-      tile.height = 256;
 
       const maxTile = 1 << coords.z;
-      if (coords.z < 0 || coords.z > 20 || coords.y < 0 || coords.y >= maxTile) {
+      if (coords.z < 0 || coords.z > 18 || coords.y < 0 || coords.y >= maxTile) {
         tile.src = TRANSPARENT_TILE_DATA_URL;
         window.setTimeout(() => done(undefined, tile), 0);
         return tile;
@@ -103,7 +103,7 @@ function createCartoProxyTileLayer(
             done(undefined, tile);
           };
           tile.onerror = () => {
-            if (!isDisposedRef.disposed) onTileErrored();
+            if (!isDisposedRef.disposed) onTileError("transient");
             done(new Error("CARTO_TILE_DECODE_ERROR"), tile);
           };
           tile.src = dataUrl;
@@ -111,12 +111,12 @@ function createCartoProxyTileLayer(
         .catch((err) => {
           if (isDisposedRef.disposed) return;
           const msg = String(err);
-          onTileErrored();
-          if (
-            msg.includes("CARTO_KEY_MISSING") ||
-            msg.includes("CARTO_KEY_INVALID")
-          ) {
-            onFallbackToOsm();
+          if (msg.includes("CARTO_KEY_MISSING")) {
+            onTileError("key_missing");
+          } else if (msg.includes("CARTO_KEY_INVALID")) {
+            onTileError("key_invalid");
+          } else {
+            onTileError("transient");
           }
           done(err instanceof Error ? err : new Error(msg), tile);
         });
@@ -126,8 +126,9 @@ function createCartoProxyTileLayer(
   });
 
   return new (CartoLayer as unknown as new (
-    opts?: L.GridLayerOptions
+    opts?: L.TileLayerOptions
   ) => L.GridLayer)({
+    maxNativeZoom: 18,
     maxZoom: 20,
     tileSize: 256,
     attribution: "&copy; OpenStreetMap contributors &copy; CARTO",
@@ -140,6 +141,7 @@ export const LocationMapPicker: React.FC<LocationMapPickerProps> = ({
   headingDeg,
   mapStyle = "osm",
   hasCartoApiKey = false,
+  cartoKeyVersion = 0,
   initialCenter,
   flyToKey = 0,
   heightClass = "h-[13.5rem]",
@@ -158,7 +160,7 @@ export const LocationMapPicker: React.FC<LocationMapPickerProps> = ({
   const isDraggingRef = useRef<boolean>(false);
 
   const loadedTilesRef = useRef<number>(0);
-  const erroredTilesRef = useRef<number>(0);
+  const consecutiveErrorsRef = useRef<number>(0);
   const [cartoFallbackActive, setCartoFallbackActive] = useState(false);
   const [tilesOffline, setTilesOffline] = useState<boolean>(
     typeof navigator !== "undefined" ? !navigator.onLine : false
@@ -169,7 +171,7 @@ export const LocationMapPicker: React.FC<LocationMapPickerProps> = ({
 
   useEffect(() => {
     setCartoFallbackActive(false);
-  }, [mapStyle, hasCartoApiKey]);
+  }, [mapStyle, hasCartoApiKey, cartoKeyVersion]);
 
   const useCarto =
     (mapStyle === "carto_voyager" || mapStyle === "carto_positron") &&
@@ -261,7 +263,7 @@ export const LocationMapPicker: React.FC<LocationMapPickerProps> = ({
 
     const handleOnline = () => {
       loadedTilesRef.current = 0;
-      erroredTilesRef.current = 0;
+      consecutiveErrorsRef.current = 0;
       setTilesOffline(false);
       tileLayerRef.current?.redraw();
     };
@@ -296,13 +298,14 @@ export const LocationMapPicker: React.FC<LocationMapPickerProps> = ({
     }
 
     loadedTilesRef.current = 0;
-    erroredTilesRef.current = 0;
+    consecutiveErrorsRef.current = 0;
     setTilesOffline(
       typeof navigator !== "undefined" ? !navigator.onLine : false
     );
 
     const handleTileLoad = () => {
       loadedTilesRef.current += 1;
+      consecutiveErrorsRef.current = 0;
       setTilesOffline(false);
     };
 
@@ -315,24 +318,42 @@ export const LocationMapPicker: React.FC<LocationMapPickerProps> = ({
       nextLayer = createCartoProxyTileLayer(
         mapStyle,
         disposedToken,
-        () => setCartoFallbackActive(true),
         handleTileLoad,
-        () => {
-          erroredTilesRef.current += 1;
-          if (loadedTilesRef.current === 0 && erroredTilesRef.current >= 3) {
+        (kind) => {
+          if (kind === "key_missing") {
             setCartoFallbackActive(true);
+            return;
+          }
+          consecutiveErrorsRef.current += 1;
+          if (kind === "key_invalid") {
+            if (
+              loadedTilesRef.current === 0 ||
+              consecutiveErrorsRef.current >= 4
+            ) {
+              setCartoFallbackActive(true);
+            }
+            return;
+          }
+          if (
+            loadedTilesRef.current === 0 &&
+            consecutiveErrorsRef.current >= 4
+          ) {
+            setCartoFallbackActive(true);
+          } else if (consecutiveErrorsRef.current >= 6) {
+            setTilesOffline(true);
           }
         }
       );
     } else {
       nextLayer = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 19,
+        maxNativeZoom: 19,
+        maxZoom: 20,
         attribution: "&copy; OpenStreetMap contributors",
       });
       nextLayer.on("tileload", handleTileLoad);
       nextLayer.on("tileerror", () => {
-        erroredTilesRef.current += 1;
-        if (loadedTilesRef.current === 0 && erroredTilesRef.current >= 1) {
+        consecutiveErrorsRef.current += 1;
+        if (loadedTilesRef.current === 0 && consecutiveErrorsRef.current >= 1) {
           setTilesOffline(true);
         }
       });
@@ -410,7 +431,7 @@ export const LocationMapPicker: React.FC<LocationMapPickerProps> = ({
 
   const handleRetryTiles = () => {
     loadedTilesRef.current = 0;
-    erroredTilesRef.current = 0;
+    consecutiveErrorsRef.current = 0;
     setTilesOffline(false);
     setCartoFallbackActive(false);
     tileLayerRef.current?.redraw();

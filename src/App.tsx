@@ -172,6 +172,7 @@ export const App: React.FC = () => {
   const [cartoApiKeyPreview, setCartoApiKeyPreview] = useState<string | null>(
     null
   );
+  const [cartoKeyVersion, setCartoKeyVersion] = useState<number>(0);
   const [aiLookupFramePath, setAiLookupFramePath] = useState<string | null>(null);
   const [pendingAiTutorialFramePath, setPendingAiTutorialFramePath] = useState<
     string | null
@@ -2104,7 +2105,10 @@ export const App: React.FC = () => {
         onAiKeyStateChanged={() => void refreshAiKeyStatus()}
         hasCartoApiKey={hasCartoApiKey}
         cartoApiKeyPreview={cartoApiKeyPreview}
-        onCartoKeyStateChanged={() => void refreshCartoKeyStatus()}
+        onCartoKeyStateChanged={() => {
+          setCartoKeyVersion((v) => v + 1);
+          void refreshCartoKeyStatus();
+        }}
         onResetAiLocationTutorial={handleResetAiLocationTutorial}
       />
 
@@ -2140,6 +2144,7 @@ export const App: React.FC = () => {
         redactFaces={preferences.aiRedactFaces}
         mapStyle={preferences.mapStyle}
         hasCartoApiKey={hasCartoApiKey}
+        cartoKeyVersion={cartoKeyVersion}
         onClose={() => setAiLookupFramePath(null)}
         onOpenAiSettings={openAiLocationSettings}
         onApplyToFrame={handleApplyLocationToFrame}
@@ -2157,6 +2162,7 @@ export const App: React.FC = () => {
         selectedFrameIds={activeRoll?.selectedFrameIds ?? []}
         mapStyle={preferences.mapStyle}
         hasCartoApiKey={hasCartoApiKey}
+        cartoKeyVersion={cartoKeyVersion}
         onClose={() => setManualLocationFramePath(null)}
         onApplyToFrame={handleApplyLocationToFrame}
         onApplyToSelectedFrames={handleApplyLocationToSelectedFrames}

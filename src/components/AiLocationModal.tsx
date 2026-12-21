@@ -43,6 +43,7 @@ interface AiLocationModalProps {
   redactFaces: boolean;
   mapStyle: MapStyleId;
   hasCartoApiKey: boolean;
+  cartoKeyVersion?: number;
   onClose: () => void;
   onOpenAiSettings: () => void;
   onApplyToFrame: (framePath: string, gps: FrameGpsOverride) => void;
@@ -101,6 +102,7 @@ export const AiLocationModal: React.FC<AiLocationModalProps> = ({
   redactFaces,
   mapStyle,
   hasCartoApiKey,
+  cartoKeyVersion = 0,
   onClose,
   onOpenAiSettings,
   onApplyToFrame,
@@ -614,6 +616,7 @@ export const AiLocationModal: React.FC<AiLocationModalProps> = ({
                   headingDeg={editedHeading}
                   mapStyle={mapStyle}
                   hasCartoApiKey={hasCartoApiKey}
+                  cartoKeyVersion={cartoKeyVersion}
                   flyToKey={flyToKey}
                   heightClass="h-[13.5rem]"
                   onChangeCoordinates={handleMapCoordinatesChange}

@@ -15,6 +15,7 @@ import {
   type FrameGpsOverride,
   type GeocodingSearchResult,
   type ImageItem,
+  type MapStyleId,
   parseCoordinatePairInput,
 } from "../types/exif";
 import { FrameRangeSelector } from "./FrameRangeSelector";
@@ -25,6 +26,8 @@ interface ManualLocationModalProps {
   targetFrame: ImageItem | null;
   targetRollFrames: ImageItem[];
   selectedFrameIds: string[];
+  mapStyle: MapStyleId;
+  hasCartoApiKey: boolean;
   onClose: () => void;
   onApplyToFrame: (framePath: string, gps: FrameGpsOverride) => void;
   onApplyToSelectedFrames: (gps: FrameGpsOverride) => void;
@@ -48,6 +51,8 @@ export const ManualLocationModal: React.FC<ManualLocationModalProps> = ({
   targetFrame,
   targetRollFrames,
   selectedFrameIds,
+  mapStyle,
+  hasCartoApiKey,
   onClose,
   onApplyToFrame,
   onApplyToSelectedFrames,
@@ -513,6 +518,8 @@ export const ManualLocationModal: React.FC<ManualLocationModalProps> = ({
               latitude={latitude}
               longitude={longitude}
               headingDeg={headingDeg}
+              mapStyle={mapStyle}
+              hasCartoApiKey={hasCartoApiKey}
               initialCenter={initialMapCenter}
               flyToKey={flyToKey}
               heightClass="h-[15rem]"

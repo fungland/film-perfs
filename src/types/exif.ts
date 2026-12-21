@@ -388,8 +388,13 @@ export interface ExportPreferences {
   scannerExifMode: ScannerExifMode;
 }
 
+export type MapStyleId = "osm" | "carto_voyager" | "carto_positron";
+
+export type KeyringProviderId = EffectiveAiProviderId | "carto";
+
 export interface AppPreferences {
   themeMode: ThemeMode;
+  mapStyle: MapStyleId;
   revealInFinderAfterExport: boolean;
   importToApplePhotosAfterExport: boolean;
   applePhotosAlbumTemplate: string;
@@ -610,6 +615,7 @@ export const APP_PREFERENCES_STORAGE_KEY = "perfs_app_preferences_v1";
 
 export const DEFAULT_APP_PREFERENCES: AppPreferences = {
   themeMode: "dark",
+  mapStyle: "osm",
   revealInFinderAfterExport: false,
   importToApplePhotosAfterExport: false,
   applePhotosAlbumTemplate: "{roll}",
@@ -646,6 +652,11 @@ export function loadAppPreferences(): AppPreferences {
       parsed.themeMode === "system"
         ? parsed.themeMode
         : "dark";
+    const mapStyle: MapStyleId =
+      parsed.mapStyle === "carto_voyager" ||
+      parsed.mapStyle === "carto_positron"
+        ? parsed.mapStyle
+        : "osm";
     const scannerMode: ScannerExifMode =
       parsed.scannerExifMode === "keep" ? "keep" : "replace";
 
@@ -707,6 +718,7 @@ export function loadAppPreferences(): AppPreferences {
           : "",
       aiRedactFaces:
         typeof parsed.aiRedactFaces === "boolean" ? parsed.aiRedactFaces : true,
+      mapStyle,
     };
   } catch {
     return { ...DEFAULT_APP_PREFERENCES };

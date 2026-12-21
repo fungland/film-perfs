@@ -1074,6 +1074,17 @@ pub async fn search_location_places(
     crate::ai_location::search_location_places_async(&query, accept_language.as_deref()).await
 }
 
+#[tauri::command]
+pub async fn fetch_carto_tile(
+    style: String,
+    z: u8,
+    x: u32,
+    y: u32,
+    retina: bool,
+) -> Result<String, String> {
+    crate::ai_location::fetch_carto_tile_async(&style, z, x, y, retina).await
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

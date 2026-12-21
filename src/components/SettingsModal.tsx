@@ -16,6 +16,7 @@ import {
   Info,
   KeyRound,
   Loader2,
+  Map as MapIcon,
   Monitor,
   Moon,
   RefreshCw,
@@ -58,6 +59,7 @@ import {
   formatStepShortLabel,
   type GearCatalog,
   type GeminiBackendMode,
+  type MapStyleId,
   resolveEffectiveAiProvider,
   type ScannerExifMode,
   type ThemeMode,
@@ -108,6 +110,9 @@ interface SettingsModalProps {
   hasAiApiKey: boolean;
   aiApiKeyPreview: string | null;
   onAiKeyStateChanged: () => void;
+  hasCartoApiKey: boolean;
+  cartoApiKeyPreview: string | null;
+  onCartoKeyStateChanged: () => void;
 }
 
 const STEP_OPTIONS: TimeIncrementStepSeconds[] = [10, 30, 60, 120, 300];
@@ -183,6 +188,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   hasAiApiKey,
   aiApiKeyPreview,
   onAiKeyStateChanged,
+  hasCartoApiKey,
+  cartoApiKeyPreview,
+  onCartoKeyStateChanged,
 }) => {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<SettingsTabId>(initialTab);
@@ -194,6 +202,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [isSavingApiKey, setIsSavingApiKey] = useState<boolean>(false);
   const [isTestingApiKey, setIsTestingApiKey] = useState<boolean>(false);
   const [apiKeyFeedback, setApiKeyFeedback] = useState<{
+    ok: boolean;
+    message: string;
+  } | null>(null);
+  const [cartoKeyDraft, setCartoKeyDraft] = useState<string>("");
+  const [isSavingCartoKey, setIsSavingCartoKey] = useState<boolean>(false);
+  const [cartoKeyFeedback, setCartoKeyFeedback] = useState<{
     ok: boolean;
     message: string;
   } | null>(null);
@@ -564,6 +578,222 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         </select>
                       </div>
                     </div>
+                  </div>
+                </section>
+
+                {/* Map Style */}
+                <section
+                  data-testid="settings-map-style-section"
+                  className="space-y-2.5"
+                >
+                  <h3 className="text-[0.6875rem] font-semibold uppercase tracking-wider text-[#8B7355] dark:text-[#786D61]">
+                    {t("settings.general.mapStyleTitle")}
+                  </h3>
+
+                  <div className="rounded-xl bg-[#FAF7F2] dark:bg-[#1D1915]/80 divide-y divide-[#8B7355]/15 dark:divide-[#2C2621]">
+                    <div className="p-3.5 space-y-2.5">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="font-medium text-[#2C2218] dark:text-[#F4EFE6] inline-flex items-center gap-1.5">
+                            <MapIcon className="w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-400 shrink-0" />
+                            <span>{t("settings.general.mapStyleLabel")}</span>
+                          </div>
+                          <p className="text-[0.6875rem] text-[#6E563D] dark:text-[#A89C8E] mt-0.5">
+                            {preferences.mapStyle === "carto_voyager"
+                              ? t("settings.general.mapStyleDescVoyager")
+                              : preferences.mapStyle === "carto_positron"
+                                ? t("settings.general.mapStyleDescPositron")
+                                : t("settings.general.mapStyleDescOsm")}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div
+                        role="radiogroup"
+                        aria-label={t("settings.general.mapStyleLabel")}
+                        className="grid grid-cols-1 sm:grid-cols-3 gap-1 p-0.5 rounded-lg bg-[#EFE8DC]/80 dark:bg-[#120F0D]"
+                      >
+                        {(
+                          [
+                            {
+                              id: "osm" as MapStyleId,
+                              label: t("settings.general.mapStyleOsm"),
+                            },
+                            {
+                              id: "carto_voyager" as MapStyleId,
+                              label: t("settings.general.mapStyleCartoVoyager"),
+                            },
+                            {
+                              id: "carto_positron" as MapStyleId,
+                              label: t(
+                                "settings.general.mapStyleCartoPositron"
+                              ),
+                            },
+                          ] as const
+                        ).map((opt) => {
+                          const active = preferences.mapStyle === opt.id;
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              role="radio"
+                              aria-checked={active}
+                              data-testid={`map-style-option-${opt.id}`}
+                              onClick={() => {
+                                setCartoKeyFeedback(null);
+                                onUpdatePreferences({ mapStyle: opt.id });
+                              }}
+                              className={`px-2.5 py-1.5 rounded-md text-[0.6875rem] font-medium text-center transition-colors truncate ${
+                                active
+                                  ? "bg-white dark:bg-[#25201B] text-[#2C2218] dark:text-amber-300 shadow-[0_1px_2px_rgba(44,34,24,0.08)]"
+                                  : "text-[#6E563D] dark:text-[#A89C8E] hover:text-[#2C2218] dark:hover:text-[#F4EFE6]"
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {preferences.mapStyle !== "osm" && (
+                      <div className="p-3.5 space-y-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <label
+                            htmlFor="carto-api-key-input"
+                            className="font-medium text-[#2C2218] dark:text-[#F4EFE6] inline-flex items-center gap-1.5"
+                          >
+                            <KeyRound className="w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-400 shrink-0" />
+                            <span>{t("settings.general.cartoKeyLabel")}</span>
+                          </label>
+
+                          {hasCartoApiKey ? (
+                            <span
+                              data-testid="carto-key-saved-badge"
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[0.625rem] font-mono bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                            >
+                              <CheckCircle2 className="w-3 h-3 shrink-0" />
+                              <span>
+                                {t("settings.general.cartoKeySavedBadge", {
+                                  preview: cartoApiKeyPreview ?? "••••",
+                                })}
+                              </span>
+                            </span>
+                          ) : (
+                            <span
+                              data-testid="carto-key-fallback-badge"
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[0.625rem] font-medium bg-amber-500/15 text-[#8C5A1E] dark:text-amber-300"
+                            >
+                              {t("settings.general.cartoKeyFallbackBadge")}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            id="carto-api-key-input"
+                            type="password"
+                            autoComplete="off"
+                            spellCheck={false}
+                            data-testid="carto-api-key-input"
+                            value={cartoKeyDraft}
+                            onChange={(e) => {
+                              setCartoKeyDraft(e.target.value);
+                              setCartoKeyFeedback(null);
+                            }}
+                            placeholder={t(
+                              "settings.general.cartoKeyPlaceholder"
+                            )}
+                            className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#161310] border border-[#8B7355]/20 dark:border-[#2C2621] text-xs font-mono text-[#2C2218] dark:text-[#F4EFE6] placeholder:text-[#8B7355]/60 dark:placeholder:text-[#786D61] focus:outline-none focus:ring-1 focus:ring-amber-500"
+                          />
+                          <button
+                            type="button"
+                            data-testid="carto-save-key-btn"
+                            disabled={isSavingCartoKey || !cartoKeyDraft.trim()}
+                            onClick={async () => {
+                              const cleaned = cartoKeyDraft.trim();
+                              if (!cleaned) return;
+                              setIsSavingCartoKey(true);
+                              setCartoKeyFeedback(null);
+                              try {
+                                await setApiKeyCommand("carto", cleaned);
+                                setCartoKeyDraft("");
+                                onCartoKeyStateChanged();
+                                setCartoKeyFeedback({
+                                  ok: true,
+                                  message: t(
+                                    "settings.general.cartoKeySavedSuccess"
+                                  ),
+                                });
+                              } catch (err) {
+                                setCartoKeyFeedback({
+                                  ok: false,
+                                  message: String(err),
+                                });
+                              } finally {
+                                setIsSavingCartoKey(false);
+                              }
+                            }}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-[0.6875rem] font-semibold bg-amber-500 hover:bg-amber-400 text-zinc-950 disabled:opacity-45 disabled:cursor-not-allowed transition-colors shrink-0"
+                          >
+                            {isSavingCartoKey && (
+                              <Loader2 className="w-3 h-3 animate-spin" />
+                            )}
+                            <span>{t("settings.ai.saveKeyBtn")}</span>
+                          </button>
+                          {hasCartoApiKey && (
+                            <button
+                              type="button"
+                              data-testid="carto-remove-key-btn"
+                              onClick={async () => {
+                                setCartoKeyFeedback(null);
+                                try {
+                                  await deleteApiKeyCommand("carto");
+                                  setCartoKeyDraft("");
+                                  onCartoKeyStateChanged();
+                                  setCartoKeyFeedback({
+                                    ok: true,
+                                    message: t(
+                                      "settings.general.cartoKeyRemovedSuccess"
+                                    ),
+                                  });
+                                } catch (err) {
+                                  setCartoKeyFeedback({
+                                    ok: false,
+                                    message: String(err),
+                                  });
+                                }
+                              }}
+                              title={t(
+                                "settings.general.cartoKeyRemoveTooltip"
+                              )}
+                              aria-label={t(
+                                "settings.general.cartoKeyRemoveTooltip"
+                              )}
+                              className="p-1.5 rounded-lg text-[#8B7355] dark:text-[#A89C8E] hover:text-rose-500 hover:bg-rose-500/10 transition-colors shrink-0"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+
+                        <p className="text-[0.6875rem] text-[#6E563D] dark:text-[#A89C8E] leading-relaxed">
+                          {t("settings.general.cartoKeyHelper")}
+                        </p>
+
+                        {cartoKeyFeedback && (
+                          <p
+                            className={`text-[0.6875rem] ${
+                              cartoKeyFeedback.ok
+                                ? "text-emerald-700 dark:text-emerald-300"
+                                : "text-rose-600 dark:text-rose-300"
+                            }`}
+                          >
+                            {cartoKeyFeedback.message}
+                          </p>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </section>
 

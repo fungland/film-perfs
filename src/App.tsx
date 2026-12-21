@@ -167,6 +167,10 @@ export const App: React.FC = () => {
   const [isGDriveModalOpen, setIsGDriveModalOpen] = useState<boolean>(false);
   const [hasAiApiKey, setHasAiApiKey] = useState<boolean>(false);
   const [aiApiKeyPreview, setAiApiKeyPreview] = useState<string | null>(null);
+  const [hasCartoApiKey, setHasCartoApiKey] = useState<boolean>(false);
+  const [cartoApiKeyPreview, setCartoApiKeyPreview] = useState<string | null>(
+    null
+  );
   const [aiLookupFramePath, setAiLookupFramePath] = useState<string | null>(null);
   const [manualLocationFramePath, setManualLocationFramePath] = useState<string | null>(null);
   const [copiedMetadata, setCopiedMetadata] =
@@ -323,6 +327,24 @@ export const App: React.FC = () => {
   useEffect(() => {
     void refreshAiKeyStatus();
   }, [refreshAiKeyStatus]);
+
+  const refreshCartoKeyStatus = useCallback(async () => {
+    try {
+      const [hasKey, preview] = await Promise.all([
+        hasApiKeyCommand("carto"),
+        getApiKeyPreviewCommand("carto"),
+      ]);
+      setHasCartoApiKey(hasKey);
+      setCartoApiKeyPreview(preview);
+    } catch {
+      setHasCartoApiKey(false);
+      setCartoApiKeyPreview(null);
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshCartoKeyStatus();
+  }, [refreshCartoKeyStatus]);
 
   const openAiLocationSettings = useCallback(() => {
     setSettingsInitialTab("ai");
@@ -2062,6 +2084,9 @@ export const App: React.FC = () => {
         hasAiApiKey={hasAiApiKey}
         aiApiKeyPreview={aiApiKeyPreview}
         onAiKeyStateChanged={() => void refreshAiKeyStatus()}
+        hasCartoApiKey={hasCartoApiKey}
+        cartoApiKeyPreview={cartoApiKeyPreview}
+        onCartoKeyStateChanged={() => void refreshCartoKeyStatus()}
       />
 
       <AiLocationModal
@@ -2077,6 +2102,8 @@ export const App: React.FC = () => {
         vertexProjectId={preferences.aiVertexProjectId}
         vertexLocation={preferences.aiVertexLocation}
         redactFaces={preferences.aiRedactFaces}
+        mapStyle={preferences.mapStyle}
+        hasCartoApiKey={hasCartoApiKey}
         onClose={() => setAiLookupFramePath(null)}
         onOpenAiSettings={openAiLocationSettings}
         onApplyToFrame={handleApplyLocationToFrame}
@@ -2092,6 +2119,8 @@ export const App: React.FC = () => {
         }
         targetRollFrames={activeRoll?.frames ?? []}
         selectedFrameIds={activeRoll?.selectedFrameIds ?? []}
+        mapStyle={preferences.mapStyle}
+        hasCartoApiKey={hasCartoApiKey}
         onClose={() => setManualLocationFramePath(null)}
         onApplyToFrame={handleApplyLocationToFrame}
         onApplyToSelectedFrames={handleApplyLocationToSelectedFrames}

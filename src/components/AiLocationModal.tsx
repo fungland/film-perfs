@@ -24,6 +24,7 @@ import {
   formatHeadingCardinal,
   type FrameGpsOverride,
   type ImageItem,
+  type MapStyleId,
   type RedactedPreview,
 } from "../types/exif";
 import { FrameRangeSelector } from "./FrameRangeSelector";
@@ -40,6 +41,8 @@ interface AiLocationModalProps {
   vertexProjectId: string;
   vertexLocation: string;
   redactFaces: boolean;
+  mapStyle: MapStyleId;
+  hasCartoApiKey: boolean;
   onClose: () => void;
   onOpenAiSettings: () => void;
   onApplyToFrame: (framePath: string, gps: FrameGpsOverride) => void;
@@ -96,6 +99,8 @@ export const AiLocationModal: React.FC<AiLocationModalProps> = ({
   vertexProjectId,
   vertexLocation,
   redactFaces,
+  mapStyle,
+  hasCartoApiKey,
   onClose,
   onOpenAiSettings,
   onApplyToFrame,
@@ -607,6 +612,8 @@ export const AiLocationModal: React.FC<AiLocationModalProps> = ({
                   latitude={editedLat}
                   longitude={editedLng}
                   headingDeg={editedHeading}
+                  mapStyle={mapStyle}
+                  hasCartoApiKey={hasCartoApiKey}
                   flyToKey={flyToKey}
                   heightClass="h-[13.5rem]"
                   onChangeCoordinates={handleMapCoordinatesChange}

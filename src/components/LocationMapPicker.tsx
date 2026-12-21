@@ -3,11 +3,15 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { RefreshCw, WifiOff } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { fetchCartoTileCommand } from "../services/tauriBridge";
+import type { MapStyleId } from "../types/exif";
 
 interface LocationMapPickerProps {
   latitude: number | null;
   longitude: number | null;
   headingDeg: number | null;
+  mapStyle?: MapStyleId;
+  hasCartoApiKey?: boolean;
   initialCenter?: [number, number];
   flyToKey?: number;
   heightClass?: string;
@@ -61,10 +65,81 @@ function buildPinIcon(headingDeg: number | null): L.DivIcon {
   });
 }
 
+const TRANSPARENT_TILE_DATA_URL =
+  "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+
+function createCartoProxyTileLayer(
+  style: "carto_voyager" | "carto_positron",
+  isDisposedRef: { disposed: boolean },
+  onFallbackToOsm: () => void,
+  onTileLoaded: () => void,
+  onTileErrored: () => void
+): L.GridLayer {
+  const retina =
+    typeof window !== "undefined" && (window.devicePixelRatio || 1) >= 1.5;
+
+  const CartoLayer = L.GridLayer.extend({
+    createTile(coords: L.Coords, done: L.DoneCallback): HTMLElement {
+      const tile = document.createElement("img");
+      tile.alt = "";
+      tile.setAttribute("role", "presentation");
+      tile.width = 256;
+      tile.height = 256;
+
+      const maxTile = 1 << coords.z;
+      if (coords.z < 0 || coords.z > 20 || coords.y < 0 || coords.y >= maxTile) {
+        tile.src = TRANSPARENT_TILE_DATA_URL;
+        window.setTimeout(() => done(undefined, tile), 0);
+        return tile;
+      }
+
+      const wrappedX = ((coords.x % maxTile) + maxTile) % maxTile;
+
+      fetchCartoTileCommand(style, coords.z, wrappedX, coords.y, retina)
+        .then((dataUrl) => {
+          if (isDisposedRef.disposed) return;
+          tile.onload = () => {
+            if (!isDisposedRef.disposed) onTileLoaded();
+            done(undefined, tile);
+          };
+          tile.onerror = () => {
+            if (!isDisposedRef.disposed) onTileErrored();
+            done(new Error("CARTO_TILE_DECODE_ERROR"), tile);
+          };
+          tile.src = dataUrl;
+        })
+        .catch((err) => {
+          if (isDisposedRef.disposed) return;
+          const msg = String(err);
+          onTileErrored();
+          if (
+            msg.includes("CARTO_KEY_MISSING") ||
+            msg.includes("CARTO_KEY_INVALID")
+          ) {
+            onFallbackToOsm();
+          }
+          done(err instanceof Error ? err : new Error(msg), tile);
+        });
+
+      return tile;
+    },
+  });
+
+  return new (CartoLayer as unknown as new (
+    opts?: L.GridLayerOptions
+  ) => L.GridLayer)({
+    maxZoom: 20,
+    tileSize: 256,
+    attribution: "&copy; OpenStreetMap contributors &copy; CARTO",
+  });
+}
+
 export const LocationMapPicker: React.FC<LocationMapPickerProps> = ({
   latitude,
   longitude,
   headingDeg,
+  mapStyle = "osm",
+  hasCartoApiKey = false,
   initialCenter,
   flyToKey = 0,
   heightClass = "h-[13.5rem]",
@@ -74,7 +149,7 @@ export const LocationMapPicker: React.FC<LocationMapPickerProps> = ({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const markerRef = useRef<L.Marker | null>(null);
-  const tileLayerRef = useRef<L.TileLayer | null>(null);
+  const tileLayerRef = useRef<L.GridLayer | null>(null);
 
   const onChangeRef = useRef(onChangeCoordinates);
   const headingRef = useRef<number | null>(headingDeg);
@@ -84,12 +159,22 @@ export const LocationMapPicker: React.FC<LocationMapPickerProps> = ({
 
   const loadedTilesRef = useRef<number>(0);
   const erroredTilesRef = useRef<number>(0);
+  const [cartoFallbackActive, setCartoFallbackActive] = useState(false);
   const [tilesOffline, setTilesOffline] = useState<boolean>(
     typeof navigator !== "undefined" ? !navigator.onLine : false
   );
 
   onChangeRef.current = onChangeCoordinates;
   headingRef.current = headingDeg;
+
+  useEffect(() => {
+    setCartoFallbackActive(false);
+  }, [mapStyle, hasCartoApiKey]);
+
+  const useCarto =
+    (mapStyle === "carto_voyager" || mapStyle === "carto_positron") &&
+    hasCartoApiKey &&
+    !cartoFallbackActive;
 
   const hasValidCoords =
     typeof latitude === "number" &&
@@ -116,32 +201,12 @@ export const LocationMapPicker: React.FC<LocationMapPickerProps> = ({
       center: startCenter,
       zoom: startZoom,
       zoomControl: true,
+      attributionControl: false,
       scrollWheelZoom: true,
       worldCopyJump: true,
     });
 
-    const tileLayer = L.tileLayer(
-      "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-      {
-        maxZoom: 19,
-        attribution: "© OpenStreetMap",
-      }
-    );
-
-    tileLayer.on("tileload", () => {
-      loadedTilesRef.current += 1;
-      setTilesOffline(false);
-    });
-
-    tileLayer.on("tileerror", () => {
-      erroredTilesRef.current += 1;
-      if (loadedTilesRef.current === 0 && erroredTilesRef.current >= 1) {
-        setTilesOffline(true);
-      }
-    });
-
-    tileLayer.addTo(map);
-    tileLayerRef.current = tileLayer;
+    L.control.attribution({ prefix: false }).addTo(map);
     mapRef.current = map;
 
     const ensureMarker = (lat: number, lng: number) => {
@@ -198,7 +263,7 @@ export const LocationMapPicker: React.FC<LocationMapPickerProps> = ({
       loadedTilesRef.current = 0;
       erroredTilesRef.current = 0;
       setTilesOffline(false);
-      tileLayer.redraw();
+      tileLayerRef.current?.redraw();
     };
     const handleOffline = () => {
       setTilesOffline(true);
@@ -219,6 +284,71 @@ export const LocationMapPicker: React.FC<LocationMapPickerProps> = ({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Swap basemap tile layer cleanly whenever style, key status, or fallback changes
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    if (tileLayerRef.current) {
+      map.removeLayer(tileLayerRef.current);
+      tileLayerRef.current = null;
+    }
+
+    loadedTilesRef.current = 0;
+    erroredTilesRef.current = 0;
+    setTilesOffline(
+      typeof navigator !== "undefined" ? !navigator.onLine : false
+    );
+
+    const handleTileLoad = () => {
+      loadedTilesRef.current += 1;
+      setTilesOffline(false);
+    };
+
+    const disposedToken = { disposed: false };
+    let nextLayer: L.GridLayer;
+    if (
+      useCarto &&
+      (mapStyle === "carto_voyager" || mapStyle === "carto_positron")
+    ) {
+      nextLayer = createCartoProxyTileLayer(
+        mapStyle,
+        disposedToken,
+        () => setCartoFallbackActive(true),
+        handleTileLoad,
+        () => {
+          erroredTilesRef.current += 1;
+          if (loadedTilesRef.current === 0 && erroredTilesRef.current >= 3) {
+            setCartoFallbackActive(true);
+          }
+        }
+      );
+    } else {
+      nextLayer = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: "&copy; OpenStreetMap contributors",
+      });
+      nextLayer.on("tileload", handleTileLoad);
+      nextLayer.on("tileerror", () => {
+        erroredTilesRef.current += 1;
+        if (loadedTilesRef.current === 0 && erroredTilesRef.current >= 1) {
+          setTilesOffline(true);
+        }
+      });
+    }
+
+    nextLayer.addTo(map);
+    tileLayerRef.current = nextLayer;
+
+    return () => {
+      disposedToken.disposed = true;
+      if (tileLayerRef.current === nextLayer && mapRef.current) {
+        mapRef.current.removeLayer(nextLayer);
+        tileLayerRef.current = null;
+      }
+    };
+  }, [mapStyle, useCarto]);
 
   // Synchronize external coordinate changes to marker & view
   useEffect(() => {
@@ -282,12 +412,14 @@ export const LocationMapPicker: React.FC<LocationMapPickerProps> = ({
     loadedTilesRef.current = 0;
     erroredTilesRef.current = 0;
     setTilesOffline(false);
+    setCartoFallbackActive(false);
     tileLayerRef.current?.redraw();
   };
 
   return (
     <div
       data-testid="location-map-picker"
+      data-map-tile-mode={useCarto ? "carto" : "osm"}
       className={`perfs-leaflet-container relative w-full ${heightClass} rounded-xl overflow-hidden border border-[#8B7355]/20 dark:border-[#2C2621] bg-[#EAE2D6] dark:bg-[#120F0D]`}
     >
       <div ref={containerRef} className="w-full h-full" />

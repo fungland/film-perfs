@@ -1104,7 +1104,7 @@ function maskBrowserMockKey(key: string): string {
 }
 
 export async function setApiKeyCommand(
-  provider: import("../types/exif").EffectiveAiProviderId,
+  provider: import("../types/exif").KeyringProviderId,
   key: string
 ): Promise<void> {
   if (!isTauri()) {
@@ -1115,7 +1115,7 @@ export async function setApiKeyCommand(
 }
 
 export async function hasApiKeyCommand(
-  provider: import("../types/exif").EffectiveAiProviderId
+  provider: import("../types/exif").KeyringProviderId
 ): Promise<boolean> {
   if (!isTauri()) {
     return (browserEphemeralAiKeys.get(provider)?.length ?? 0) > 0;
@@ -1124,7 +1124,7 @@ export async function hasApiKeyCommand(
 }
 
 export async function deleteApiKeyCommand(
-  provider: import("../types/exif").EffectiveAiProviderId
+  provider: import("../types/exif").KeyringProviderId
 ): Promise<void> {
   if (!isTauri()) {
     browserEphemeralAiKeys.delete(provider);
@@ -1134,13 +1134,53 @@ export async function deleteApiKeyCommand(
 }
 
 export async function getApiKeyPreviewCommand(
-  provider: import("../types/exif").EffectiveAiProviderId
+  provider: import("../types/exif").KeyringProviderId
 ): Promise<string | null> {
   if (!isTauri()) {
     const val = browserEphemeralAiKeys.get(provider);
     return val ? maskBrowserMockKey(val) : null;
   }
   return invoke<string | null>("get_api_key_preview", { provider });
+}
+
+export async function fetchCartoTileCommand(
+  style: "carto_voyager" | "carto_positron",
+  z: number,
+  x: number,
+  y: number,
+  retina: boolean
+): Promise<string> {
+  if (!isTauri()) {
+    const key = browserEphemeralAiKeys.get("carto")?.trim();
+    if (!key) {
+      throw new Error("CARTO_KEY_MISSING: No CARTO API key configured.");
+    }
+    const layer =
+      style === "carto_positron" ? "light_all" : "rastertiles/voyager";
+    const scale = retina ? "@2x" : "";
+    let resp = await fetch(
+      `https://basemaps.cartocdn.com/${layer}/${z}/${x}/${y}${scale}.png?key=${encodeURIComponent(key)}`
+    );
+    if (retina && (resp.status === 400 || resp.status === 404)) {
+      resp = await fetch(
+        `https://basemaps.cartocdn.com/${layer}/${z}/${x}/${y}.png?key=${encodeURIComponent(key)}`
+      );
+    }
+    if (resp.status === 401 || resp.status === 403) {
+      throw new Error("CARTO_KEY_INVALID: CARTO rejected the API key.");
+    }
+    if (!resp.ok) {
+      throw new Error(`CARTO_TILE_FAILED: HTTP ${resp.status}`);
+    }
+    const blob = await resp.blob();
+    return new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(String(reader.result));
+      reader.onerror = () => reject(new Error("CARTO_TILE_FAILED"));
+      reader.readAsDataURL(blob);
+    });
+  }
+  return invoke<string>("fetch_carto_tile", { style, z, x, y, retina });
 }
 
 export async function testApiKeyCommand(

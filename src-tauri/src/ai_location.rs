@@ -177,8 +177,166 @@ pub fn mask_api_key(secret: &str) -> String {
     }
 }
 
+pub(crate) fn resolve_keyring_account(provider: &str) -> Result<&'static str, String> {
+    match provider.trim().to_ascii_lowercase().as_str() {
+        "carto" | "carto-basemaps" => Ok("carto_api_key"),
+        _ => normalize_provider(provider).map(|(_, account, _)| account),
+    }
+}
+
+pub(crate) fn build_carto_tile_url(
+    style: &str,
+    z: u8,
+    x: u32,
+    y: u32,
+    retina: bool,
+) -> Result<String, String> {
+    if z > 20 {
+        return Err(format!("CARTO_TILE_FAILED: Invalid zoom level {z}."));
+    }
+    let layer = match style.trim().to_ascii_lowercase().as_str() {
+        "carto_voyager" | "voyager" => "rastertiles/voyager",
+        "carto_positron" | "positron" | "light_all" => "light_all",
+        other => {
+            return Err(format!("CARTO_TILE_FAILED: Unsupported CARTO style: {other}"));
+        }
+    };
+    let scale = if retina { "@2x" } else { "" };
+    Ok(format!(
+        "https://basemaps.cartocdn.com/{layer}/{z}/{x}/{y}{scale}.png"
+    ))
+}
+
+fn carto_key_cache() -> &'static std::sync::Mutex<Option<Option<String>>> {
+    static CACHE: std::sync::OnceLock<std::sync::Mutex<Option<Option<String>>>> =
+        std::sync::OnceLock::new();
+    CACHE.get_or_init(|| std::sync::Mutex::new(None))
+}
+
+fn read_carto_api_key_cached() -> Result<String, String> {
+    {
+        let guard = carto_key_cache()
+            .lock()
+            .map_err(|_| "CARTO_TILE_FAILED: Key cache lock poisoned.".to_string())?;
+        if let Some(cached) = guard.as_ref() {
+            return cached
+                .clone()
+                .ok_or_else(|| "CARTO_KEY_MISSING: No CARTO API key configured.".to_string());
+        }
+    }
+
+    let entry = Entry::new(KEYRING_SERVICE, "carto_api_key")
+        .map_err(|e| format!("CARTO_TILE_FAILED: Keyring init failed: {e}"))?;
+    let loaded = match entry.get_password() {
+        Ok(val) => {
+            let cleaned = sanitize_api_key(&val);
+            if cleaned.is_empty() {
+                None
+            } else {
+                Some(cleaned)
+            }
+        }
+        Err(keyring::Error::NoEntry) => None,
+        Err(e) => {
+            return Err(format!("CARTO_TILE_FAILED: Keyring read failed: {e}"));
+        }
+    };
+
+    if let Ok(mut guard) = carto_key_cache().lock() {
+        *guard = Some(loaded.clone());
+    }
+
+    loaded.ok_or_else(|| "CARTO_KEY_MISSING: No CARTO API key configured.".to_string())
+}
+
+fn update_carto_key_cache(next: Option<String>) {
+    if let Ok(mut guard) = carto_key_cache().lock() {
+        *guard = Some(next);
+    }
+}
+
+fn shared_carto_http_client() -> Result<&'static reqwest::Client, String> {
+    static CLIENT: std::sync::OnceLock<Result<reqwest::Client, String>> =
+        std::sync::OnceLock::new();
+    CLIENT
+        .get_or_init(|| {
+            reqwest::Client::builder()
+                .timeout(Duration::from_secs(10))
+                .build()
+                .map_err(|e| format!("CARTO_TILE_FAILED: Failed to initialize HTTP client: {e}"))
+        })
+        .as_ref()
+        .map_err(Clone::clone)
+}
+
+async fn send_carto_tile_request(
+    client: &reqwest::Client,
+    url: &str,
+    secret: &str,
+) -> Result<reqwest::Response, String> {
+    client
+        .get(url)
+        .query(&[("key", secret)])
+        .header(
+            reqwest::header::USER_AGENT,
+            format!(
+                "Perfs/{} (+https://github.com/fungland/film-perfs)",
+                env!("PERFS_VERSION")
+            ),
+        )
+        .send()
+        .await
+        .map_err(|_| "CARTO_TILE_FAILED: Network error while loading CARTO tile.".to_string())
+}
+
+pub async fn fetch_carto_tile_async(
+    style: &str,
+    z: u8,
+    x: u32,
+    y: u32,
+    retina: bool,
+) -> Result<String, String> {
+    let secret = read_carto_api_key_cached()?;
+    let client = shared_carto_http_client()?;
+
+    let primary_url = build_carto_tile_url(style, z, x, y, retina)?;
+    let mut resp = send_carto_tile_request(client, &primary_url, &secret).await?;
+
+    // Fallback to standard 1x tile if @2x returns 400 or 404
+    if retina && (resp.status().as_u16() == 400 || resp.status().as_u16() == 404) {
+        let fallback_url = build_carto_tile_url(style, z, x, y, false)?;
+        resp = send_carto_tile_request(client, &fallback_url, &secret).await?;
+    }
+
+    let status = resp.status();
+    if status.as_u16() == 401 || status.as_u16() == 403 {
+        return Err("CARTO_KEY_INVALID: CARTO rejected the API key.".to_string());
+    }
+    if !status.is_success() {
+        return Err(format!("CARTO_TILE_FAILED: HTTP {}", status.as_u16()));
+    }
+
+    let content_type = resp
+        .headers()
+        .get(reqwest::header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .map(|s| s.split(';').next().unwrap_or("").trim().to_ascii_lowercase())
+        .unwrap_or_else(|| "image/png".to_string());
+
+    if !content_type.starts_with("image/") {
+        return Err("CARTO_TILE_FAILED: Unexpected non-image response from CARTO.".to_string());
+    }
+
+    let bytes = resp
+        .bytes()
+        .await
+        .map_err(|_| "CARTO_TILE_FAILED: Failed to read CARTO tile bytes.".to_string())?;
+    let encoded = BASE64_STANDARD.encode(&bytes);
+    Ok(format!("data:{content_type};base64,{encoded}"))
+}
+
 pub fn set_api_key_in_keyring(provider: &str, key: &str) -> Result<(), String> {
-    let (_, account, _) = normalize_provider(provider)?;
+    let account = resolve_keyring_account(provider)?;
     let cleaned = sanitize_api_key(key);
     if cleaned.is_empty() {
         return Err("API key cannot be empty.".to_string());
@@ -188,11 +346,14 @@ pub fn set_api_key_in_keyring(provider: &str, key: &str) -> Result<(), String> {
     entry
         .set_password(&cleaned)
         .map_err(|e| format!("Failed to save API key to OS keychain: {e}"))?;
+    if account == "carto_api_key" {
+        update_carto_key_cache(Some(cleaned));
+    }
     Ok(())
 }
 
 pub fn has_api_key_in_keyring(provider: &str) -> Result<bool, String> {
-    let (_, account, _) = normalize_provider(provider)?;
+    let account = resolve_keyring_account(provider)?;
     let entry =
         Entry::new(KEYRING_SERVICE, account).map_err(|e| format!("Keyring init failed: {e}"))?;
     match entry.get_password() {
@@ -203,17 +364,22 @@ pub fn has_api_key_in_keyring(provider: &str) -> Result<bool, String> {
 }
 
 pub fn delete_api_key_in_keyring(provider: &str) -> Result<(), String> {
-    let (_, account, _) = normalize_provider(provider)?;
+    let account = resolve_keyring_account(provider)?;
     let entry =
         Entry::new(KEYRING_SERVICE, account).map_err(|e| format!("Keyring init failed: {e}"))?;
     match entry.delete_credential() {
-        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+        Ok(()) | Err(keyring::Error::NoEntry) => {
+            if account == "carto_api_key" {
+                update_carto_key_cache(None);
+            }
+            Ok(())
+        }
         Err(e) => Err(format!("Failed to remove API key from OS keychain: {e}")),
     }
 }
 
 pub fn get_api_key_preview_from_keyring(provider: &str) -> Result<Option<String>, String> {
-    let (_, account, _) = normalize_provider(provider)?;
+    let account = resolve_keyring_account(provider)?;
     let entry =
         Entry::new(KEYRING_SERVICE, account).map_err(|e| format!("Keyring init failed: {e}"))?;
     match entry.get_password() {
@@ -1526,5 +1692,27 @@ mod tests {
         assert_eq!(parsed[1].region, "Shibuya, Tokyo, Japan");
         assert!((parsed[1].latitude - 35.659495).abs() < 1e-6);
         assert!((parsed[1].longitude - 139.700554).abs() < 1e-6);
+    }
+
+    #[test]
+    fn test_carto_keyring_account_and_tile_url() {
+        assert_eq!(resolve_keyring_account("carto").unwrap(), "carto_api_key");
+        assert_eq!(
+            resolve_keyring_account("carto-basemaps").unwrap(),
+            "carto_api_key"
+        );
+        // `carto` must NOT be accepted as an AI vision provider
+        assert!(normalize_provider("carto").is_err());
+
+        assert_eq!(
+            build_carto_tile_url("carto_voyager", 14, 13456, 7124, false).unwrap(),
+            "https://basemaps.cartocdn.com/rastertiles/voyager/14/13456/7124.png"
+        );
+        assert_eq!(
+            build_carto_tile_url("carto_positron", 15, 1, 2, true).unwrap(),
+            "https://basemaps.cartocdn.com/light_all/15/1/2@2x.png"
+        );
+        assert!(build_carto_tile_url("unknown_style", 10, 0, 0, false).is_err());
+        assert!(build_carto_tile_url("carto_voyager", 25, 0, 0, false).is_err());
     }
 }

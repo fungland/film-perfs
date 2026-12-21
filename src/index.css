@@ -127,8 +127,20 @@
   color: #8c5a1e !important;
 }
 
-.dark .perfs-leaflet-container .leaflet-tile-pane {
-  filter: brightness(0.86) contrast(1.06) saturate(0.85);
+.perfs-leaflet-container[data-map-tile-mode="osm"] .leaflet-tile-pane {
+  filter: saturate(0.55) sepia(0.16) brightness(1.02) contrast(0.95);
+}
+
+.dark .perfs-leaflet-container[data-map-tile-mode="osm"] .leaflet-tile-pane {
+  filter: brightness(0.8) contrast(1.05) saturate(0.55) sepia(0.18);
+}
+
+.perfs-leaflet-container[data-map-tile-mode="carto"] .leaflet-tile-pane {
+  filter: none;
+}
+
+.dark .perfs-leaflet-container[data-map-tile-mode="carto"] .leaflet-tile-pane {
+  filter: brightness(0.88) contrast(1.04);
 }
 
 .dark .perfs-leaflet-container .leaflet-control-zoom {

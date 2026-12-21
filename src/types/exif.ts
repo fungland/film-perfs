@@ -412,6 +412,7 @@ export interface AppPreferences {
   aiModel: string;
   aiCustomBaseUrl: string;
   aiRedactFaces: boolean;
+  hasSeenAiLocationTutorial: boolean;
 }
 
 export const APPLE_PHOTOS_AUTOMATION_SETTINGS_URL =
@@ -633,6 +634,7 @@ export const DEFAULT_APP_PREFERENCES: AppPreferences = {
   aiModel: "",
   aiCustomBaseUrl: "",
   aiRedactFaces: true,
+  hasSeenAiLocationTutorial: false,
 };
 
 export function loadAppPreferences(): AppPreferences {
@@ -718,6 +720,10 @@ export function loadAppPreferences(): AppPreferences {
           : "",
       aiRedactFaces:
         typeof parsed.aiRedactFaces === "boolean" ? parsed.aiRedactFaces : true,
+      hasSeenAiLocationTutorial:
+        typeof parsed.hasSeenAiLocationTutorial === "boolean"
+          ? parsed.hasSeenAiLocationTutorial
+          : false,
       mapStyle,
     };
   } catch {

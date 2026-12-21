@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { AlertTriangle, CheckCircle2, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { AiLocationModal } from "./components/AiLocationModal";
+import { AiLocationTutorialModal } from "./components/AiLocationTutorialModal";
 import { BatchInspector } from "./components/BatchInspector";
 import { BottomActionBar } from "./components/BottomActionBar";
 import { CompletionModal } from "./components/CompletionModal";
@@ -172,6 +173,9 @@ export const App: React.FC = () => {
     null
   );
   const [aiLookupFramePath, setAiLookupFramePath] = useState<string | null>(null);
+  const [pendingAiTutorialFramePath, setPendingAiTutorialFramePath] = useState<
+    string | null
+  >(null);
   const [manualLocationFramePath, setManualLocationFramePath] = useState<string | null>(null);
   const [copiedMetadata, setCopiedMetadata] =
     useState<CopiedMetadataEntry | null>(null);
@@ -404,8 +408,29 @@ export const App: React.FC = () => {
 
   const handleResetOnboardingAndTips = useCallback(() => {
     resetOnboardingAndTips();
+    handleUpdatePreferences({ hasSeenAiLocationTutorial: false });
     showTimedToast(t("settings.general.resetTipsToast"));
-  }, [showTimedToast, t]);
+  }, [handleUpdatePreferences, showTimedToast, t]);
+
+  const handleResetAiLocationTutorial = useCallback(() => {
+    handleUpdatePreferences({ hasSeenAiLocationTutorial: false });
+    showTimedToast(t("settings.ai.resetTutorialToast"));
+  }, [handleUpdatePreferences, showTimedToast, t]);
+
+  const handleRequestAiLocationLookup = useCallback(
+    (framePath: string) => {
+      if (!isAiLocationConfigured(preferences, hasAiApiKey)) {
+        openAiLocationSettings();
+        return;
+      }
+      if (!preferences.hasSeenAiLocationTutorial) {
+        setPendingAiTutorialFramePath(framePath);
+        return;
+      }
+      setAiLookupFramePath(framePath);
+    },
+    [hasAiApiKey, openAiLocationSettings, preferences]
+  );
 
   const refreshCustomGear = useCallback(async () => {
     try {
@@ -1646,6 +1671,7 @@ export const App: React.FC = () => {
         Boolean(whatsNewRelease) ||
         isPresetModalOpen ||
         isGDriveModalOpen ||
+        Boolean(pendingAiTutorialFramePath) ||
         Boolean(aiLookupFramePath) ||
         Boolean(manualLocationFramePath) ||
         isReportModalOpen ||
@@ -1936,13 +1962,7 @@ export const App: React.FC = () => {
                 onResetSession={handleDoneAndResetToEmpty}
                 onFrameClick={handleFrameClick}
                 onClearSelection={handleClearFrameSelection}
-                onOpenAiLocationLookup={(framePath) => {
-                  if (!isAiLocationConfigured(preferences, hasAiApiKey)) {
-                    openAiLocationSettings();
-                  } else {
-                    setAiLookupFramePath(framePath);
-                  }
-                }}
+                onOpenAiLocationLookup={handleRequestAiLocationLookup}
                 onOpenManualLocation={(framePath) =>
                   setManualLocationFramePath(framePath)
                 }
@@ -1976,9 +1996,7 @@ export const App: React.FC = () => {
                 dateImprintProgress={dateImprintProgress}
                 onDetectDateImprints={() => void handleDetectDateImprints()}
                 hasAiApiKey={isAiLocationConfigured(preferences, hasAiApiKey)}
-                onOpenAiLocationLookup={(framePath) =>
-                  setAiLookupFramePath(framePath)
-                }
+                onOpenAiLocationLookup={handleRequestAiLocationLookup}
                 onOpenManualLocation={(framePath) =>
                   setManualLocationFramePath(framePath)
                 }
@@ -2087,6 +2105,24 @@ export const App: React.FC = () => {
         hasCartoApiKey={hasCartoApiKey}
         cartoApiKeyPreview={cartoApiKeyPreview}
         onCartoKeyStateChanged={() => void refreshCartoKeyStatus()}
+        onResetAiLocationTutorial={handleResetAiLocationTutorial}
+      />
+
+      <AiLocationTutorialModal
+        isOpen={Boolean(pendingAiTutorialFramePath && activeRoll)}
+        onCancel={() => setPendingAiTutorialFramePath(null)}
+        onOpenAiSettings={() => {
+          setPendingAiTutorialFramePath(null);
+          openAiLocationSettings();
+        }}
+        onContinue={() => {
+          const nextPath = pendingAiTutorialFramePath;
+          handleUpdatePreferences({ hasSeenAiLocationTutorial: true });
+          setPendingAiTutorialFramePath(null);
+          if (nextPath) {
+            setAiLookupFramePath(nextPath);
+          }
+        }}
       />
 
       <AiLocationModal

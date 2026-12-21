@@ -313,7 +313,12 @@
       "disclosureOffline": "Perfs 預設 100% 離線運作；查詢時會直接使用您的個人 API Key 連線至所選供應商，完全不經過任何 Perfs 代理伺服器。",
       "disclosurePreview": "僅會上傳縮小至最長 1280px、完全清除 EXIF／GPS／檔名的臨時預覽圖，原始底片掃描檔絕對不會被修改。",
       "disclosureBackground": "畫面背景中的細節（如車牌、門牌或店內陳設）仍可能保留在預覽圖中，上傳前請仔細確認預覽。",
-      "disclosureSpending": "建議前往您的 AI 供應商主控台設定每月用量與費用上限。"
+      "disclosureSpending": "建議前往您的 AI 供應商主控台設定每月用量與費用上限。",
+      "resetTutorialLabel": "AI 地點首次使用教學",
+      "resetTutorialDesc": "重設後，下次點擊「以 AI 推測拍攝地點」時會再次顯示流程與隱私教學。",
+      "resetTutorialBtn": "重設教學提示",
+      "resetTutorialDone": "已重設！",
+      "resetTutorialToast": "下次點擊「以 AI 推測拍攝地點」時將再次顯示教學"
     },
     "about": {
       "tagline": "專為底片沖洗掃描打造的極簡暗房索引紙與批次 EXIF 工作流程。",
@@ -529,5 +534,29 @@
     "copiedAll": "已複製全部中繼資料摘要",
     "copiedJson": "已複製中繼資料 JSON",
     "copyFailed": "複製至剪貼簿失敗"
+  },
+  "aiLocationTutorial": {
+    "headerTitle": "以 AI 推測拍攝地點",
+    "skip": "略過",
+    "back": "上一步",
+    "next": "下一步",
+    "stepCounter": "第 {{current}} 步，共 {{total}} 步",
+    "openSettingsBtn": "查看 AI 設定",
+    "continueBtn": "了解，開始使用",
+    "slide1Title": "運作流程",
+    "slide1Subtitle": "將底片掃描照片的視覺線索轉換為可微調的 GPS 座標。",
+    "slide1Bullet1": "依所選照片建立暫存 1280px JPEG 縮小預覽圖",
+    "slide1Bullet2": "傳送至您選用的 AI 供應商，推測地點名稱、經緯度與拍攝朝向",
+    "slide1Bullet3": "儲存前一律由您在地圖上覆核並微調標記位置",
+    "slide2Title": "隱私保護",
+    "slide2Subtitle": "Perfs 預設完全離線，未經您同意不會上傳任何照片。",
+    "slide2Bullet1": "自動移除 EXIF、GPS 與檔名，並於本機模糊人臉（macOS Vision）",
+    "slide2Bullet2": "您的原始底片掃描檔案絕不會被修改",
+    "slide2Bullet3": "自備金鑰（系統鑰匙圈／認證管理員），不經過任何 Perfs 中轉伺服器",
+    "slide3Title": "小提醒",
+    "slide3Subtitle": "隨時掌握準確度與每次上傳的預覽內容。",
+    "slide3Bullet1": "招牌與車牌等背景細節仍會顯示，傳送前請先檢查預覽影像",
+    "slide3Bullet2": "確認座標後可使用範圍滑桿批次套用至相鄰照片",
+    "slide3Bullet3": "隨時可切換至「手動設定」搜尋地名或直接在地圖選位"
   }
 }

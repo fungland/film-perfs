@@ -113,6 +113,7 @@ interface SettingsModalProps {
   hasCartoApiKey: boolean;
   cartoApiKeyPreview: string | null;
   onCartoKeyStateChanged: () => void;
+  onResetAiLocationTutorial: () => void;
 }
 
 const STEP_OPTIONS: TimeIncrementStepSeconds[] = [10, 30, 60, 120, 300];
@@ -191,6 +192,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   hasCartoApiKey,
   cartoApiKeyPreview,
   onCartoKeyStateChanged,
+  onResetAiLocationTutorial,
 }) => {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<SettingsTabId>(initialTab);
@@ -198,6 +200,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     getCurrentLocalePreference()
   );
   const [tipsResetConfirm, setTipsResetConfirm] = useState<boolean>(false);
+  const [aiTutorialResetConfirm, setAiTutorialResetConfirm] =
+    useState<boolean>(false);
   const [apiKeyDraft, setApiKeyDraft] = useState<string>("");
   const [isSavingApiKey, setIsSavingApiKey] = useState<boolean>(false);
   const [isTestingApiKey, setIsTestingApiKey] = useState<boolean>(false);
@@ -213,11 +217,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   } | null>(null);
   const jsonInputRef = useRef<HTMLInputElement | null>(null);
   const tipsResetTimerRef = useRef<number | null>(null);
+  const aiTutorialResetTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     return () => {
       if (tipsResetTimerRef.current != null) {
         window.clearTimeout(tipsResetTimerRef.current);
+      }
+      if (aiTutorialResetTimerRef.current != null) {
+        window.clearTimeout(aiTutorialResetTimerRef.current);
       }
     };
   }, []);
@@ -1998,6 +2006,44 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         <li>{t("settings.ai.disclosureBackground")}</li>
                         <li>{t("settings.ai.disclosureSpending")}</li>
                       </ul>
+                    </div>
+
+                    <div className="pt-3 border-t border-[#8B7355]/15 dark:border-[#2C2621] flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="font-medium text-[#2C2218] dark:text-[#F4EFE6]">
+                          {t("settings.ai.resetTutorialLabel")}
+                        </div>
+                        <p className="text-[0.6875rem] text-[#6E563D] dark:text-[#A89C8E] mt-0.5">
+                          {aiTutorialResetConfirm
+                            ? t("settings.ai.resetTutorialToast")
+                            : t("settings.ai.resetTutorialDesc")}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        data-testid="reset-ai-tutorial-btn"
+                        onClick={() => {
+                          onResetAiLocationTutorial();
+                          setAiTutorialResetConfirm(true);
+                          if (aiTutorialResetTimerRef.current != null) {
+                            window.clearTimeout(
+                              aiTutorialResetTimerRef.current
+                            );
+                          }
+                          aiTutorialResetTimerRef.current = window.setTimeout(
+                            () => setAiTutorialResetConfirm(false),
+                            2800
+                          );
+                        }}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[0.6875rem] font-medium bg-white dark:bg-[#25201B] border border-[#8B7355]/20 dark:border-[#2C2621] text-[#5C4934] dark:text-[#D5C9BA] hover:bg-[#EFE8DC] dark:hover:bg-[#302922] hover:text-[#2C2218] dark:hover:text-[#F4EFE6] transition-colors shrink-0"
+                      >
+                        <RotateCcw className="w-3 h-3 shrink-0" />
+                        <span className="whitespace-nowrap">
+                          {aiTutorialResetConfirm
+                            ? t("settings.ai.resetTutorialDone")
+                            : t("settings.ai.resetTutorialBtn")}
+                        </span>
+                      </button>
                     </div>
                   </div>
                 </section>

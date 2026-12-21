@@ -313,7 +313,12 @@
       "disclosureOffline": "Perfs は標準で 100% オフライン動作です。この機能を有効にした場合のみ、ご自身の API キーで選択したプロバイダへ直接通信します（Perfs の中継サーバーはありません）。",
       "disclosurePreview": "長辺最大 1280px・EXIF/GPS/ファイル名完全削除済みの一時 JPEG のみが送信され、元のスキャン画像は一切変更されません。",
       "disclosureBackground": "車のナンバープレートや店舗の内観など、背景の細部がプレビューに映り込む場合があります。送信前のプレビューで必ずご確認ください。",
-      "disclosureSpending": "ご利用のプロバイダ管理画面にて月間の利用上限・予算アラートを設定することをおすすめします。"
+      "disclosureSpending": "ご利用のプロバイダ管理画面にて月間の利用上限・予算アラートを設定することをおすすめします。",
+      "resetTutorialLabel": "AI 場所推測の初回チュートリアル",
+      "resetTutorialDesc": "次回「AI で撮影場所を推測」をクリックした際に、手順とプライバシー案内を再表示します。",
+      "resetTutorialBtn": "チュートリアルをリセット",
+      "resetTutorialDone": "リセット済み",
+      "resetTutorialToast": "次回「AI で撮影場所を推測」をクリックした際にチュートリアルを再表示します"
     },
     "about": {
       "tagline": "フィルムスキャンのためのミニマルな暗室コンタクトシート＆一括EXIFワークフロー。",
@@ -529,5 +534,29 @@
     "copiedAll": "メタデータ概要をコピーしました",
     "copiedJson": "メタデータ JSON をコピーしました",
     "copyFailed": "クリップボードへのコピーに失敗しました"
+  },
+  "aiLocationTutorial": {
+    "headerTitle": "AI 場所推測",
+    "skip": "スキップ",
+    "back": "戻る",
+    "next": "次へ",
+    "stepCounter": "ステップ {{current}} / {{total}}",
+    "openSettingsBtn": "AI 設定を開く",
+    "continueBtn": "了解して続ける",
+    "slide1Title": "動作の仕組み",
+    "slide1Subtitle": "スキャン画像の手がかりから編集可能な GPS 座標を推測します。",
+    "slide1Bullet1": "選択したコマから一時的な 1280px JPEG プレビューを作成",
+    "slide1Bullet2": "指定した AI プロバイダへ送信し、場所・座標・方角を提案",
+    "slide1Bullet3": "保存前に必ず地図上でピンを確認・微調整できます",
+    "slide2Title": "プライバシー保護",
+    "slide2Subtitle": "標準ではオフライン動作。承認なしに画像が送信されることはありません。",
+    "slide2Bullet1": "EXIF・GPS・ファイル名を除去し、macOS Vision で端末内の顔をぼかし",
+    "slide2Bullet2": "元のフィルムスキャン画像は一切変更されません",
+    "slide2Bullet3": "BYOK（OS キーチェーン／資格情報マネージャー）で中継サーバー不要",
+    "slide3Title": "ご利用のヒント",
+    "slide3Subtitle": "精度と送信されるプレビュー内容を常にコントロールできます。",
+    "slide3Bullet1": "看板やナンバープレートは残るため、送信前にプレビューをご確認ください",
+    "slide3Bullet2": "確定した座標は範囲スライダーで連続するコマに一括適用できます",
+    "slide3Bullet3": "いつでも「手動設定」の検索・地図ピッカーへ切り替えられます"
   }
 }

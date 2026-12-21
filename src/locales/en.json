@@ -313,7 +313,12 @@
       "disclosureOffline": "Perfs runs 100% offline by default. Requests go directly to your chosen provider using your own key—no Perfs proxy server.",
       "disclosurePreview": "Only a resized (1280px max), metadata-stripped temporary JPEG preview is uploaded. Original scan files are never altered.",
       "disclosureBackground": "Background details such as license plates, house numbers, or shop interiors may still appear in the uploaded preview.",
-      "disclosureSpending": "Configure monthly usage and spending caps in your AI provider dashboard."
+      "disclosureSpending": "Configure monthly usage and spending caps in your AI provider dashboard.",
+      "resetTutorialLabel": "First-Time AI Location Tutorial",
+      "resetTutorialDesc": "Show the privacy and workflow introduction again next time you use AI Location Lookup.",
+      "resetTutorialBtn": "Reset tutorial",
+      "resetTutorialDone": "Reset!",
+      "resetTutorialToast": "The tutorial will appear again the next time you click \"Guess Location with AI\"."
     },
     "about": {
       "tagline": "Minimalist darkroom contact sheet & batch EXIF workflow for analog film scans.",
@@ -529,5 +534,29 @@
     "copiedAll": "Copied metadata summary",
     "copiedJson": "Copied metadata JSON",
     "copyFailed": "Failed to copy to clipboard"
+  },
+  "aiLocationTutorial": {
+    "headerTitle": "AI Location Lookup",
+    "skip": "Skip",
+    "back": "Back",
+    "next": "Next",
+    "stepCounter": "Step {{current}} of {{total}}",
+    "openSettingsBtn": "Open AI Settings",
+    "continueBtn": "Got it, Continue",
+    "slide1Title": "How It Works",
+    "slide1Subtitle": "Turn visual clues in your film scans into editable GPS coordinates.",
+    "slide1Bullet1": "Creates a temporary 1280px JPEG preview from your selected frame",
+    "slide1Bullet2": "Sends it to your chosen AI provider to suggest location, lat/lng & heading",
+    "slide1Bullet3": "You always review and fine-tune the pin on the map before saving",
+    "slide2Title": "Privacy First",
+    "slide2Subtitle": "Perfs stays offline by default — nothing leaves your device without approval.",
+    "slide2Bullet1": "EXIF, GPS & filenames are stripped; faces are blurred locally (macOS Vision)",
+    "slide2Bullet2": "Your original film scan files are never modified",
+    "slide2Bullet3": "Bring Your Own Key (OS Keychain / Credential Manager) — no Perfs proxy server",
+    "slide3Title": "Good to Know",
+    "slide3Subtitle": "Keep control over accuracy and what gets sent in every lookup.",
+    "slide3Bullet1": "Shop signs & license plates remain visible — double-check the preview first",
+    "slide3Bullet2": "Apply confirmed coordinates across frames using the Range Slider",
+    "slide3Bullet3": "Switch to Manual Location search & map picker anytime"
   }
 }

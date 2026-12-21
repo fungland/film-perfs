@@ -313,7 +313,12 @@
       "disclosureOffline": "Perfs 預設 100% 離線運作；使用時會直接以你嘅個人 API Key 連線至所選 AI 供應商，不經任何 Perfs 中轉伺服器。",
       "disclosurePreview": "只會上傳縮細至最長 1280px、已完全清除 EXIF／GPS／檔名嘅臨時預覽圖，原始菲林掃描檔絕不改動。",
       "disclosureBackground": "預覽畫面入面嘅背景細節（例如車牌、門牌或店舖內部）仍有機會被 AI 睇見，請先喺預覽步驟核對清楚。",
-      "disclosureSpending": "建議喺你嘅 AI 供應商後台設定每月用量與消費上限。"
+      "disclosureSpending": "建議喺你嘅 AI 供應商後台設定每月用量與消費上限。",
+      "resetTutorialLabel": "AI 地點首次使用教學",
+      "resetTutorialDesc": "重設後，下次點擊「以 AI 推測拍攝地點」時會再次顯示流程與私隱教學。",
+      "resetTutorialBtn": "重設教學提示",
+      "resetTutorialDone": "已重設！",
+      "resetTutorialToast": "下次點擊「以 AI 推測拍攝地點」時將再次顯示教學"
     },
     "about": {
       "tagline": "專為菲林沖曬掃描打造嘅極簡黑房索引紙與批次 EXIF 工作流程。",
@@ -529,5 +534,29 @@
     "copiedAll": "已複製全部中繼資料摘要",
     "copiedJson": "已複製中繼資料 JSON",
     "copyFailed": "複製至剪貼簿失敗"
+  },
+  "aiLocationTutorial": {
+    "headerTitle": "以 AI 推測拍攝地點",
+    "skip": "略過",
+    "back": "上一步",
+    "next": "下一步",
+    "stepCounter": "第 {{current}} 步，共 {{total}} 步",
+    "openSettingsBtn": "查看 AI 設定",
+    "continueBtn": "明白，開始使用",
+    "slide1Title": "運作流程",
+    "slide1Subtitle": "將菲林掃描相片嘅視覺線索轉化為可微調嘅 GPS 座標。",
+    "slide1Bullet1": "由所選相片建立臨時 1280px JPEG 縮小預覽圖",
+    "slide1Bullet2": "傳送至你揀選嘅 AI 供應商，推測地點名稱、經緯度與拍攝朝向",
+    "slide1Bullet3": "儲存前一定會由你喺地圖上覆核及微調大頭針位置",
+    "slide2Title": "私隱保護",
+    "slide2Subtitle": "Perfs 預設完全離線，未經你確認唔會上傳任何相片。",
+    "slide2Bullet1": "自動移除 EXIF、GPS 及檔名，並喺本機模糊人臉（macOS Vision）",
+    "slide2Bullet2": "你嘅原始菲林掃描檔案絕唔會被修改",
+    "slide2Bullet3": "自備金鑰（系統鑰匙圈／認證管理員），唔經任何 Perfs 中轉伺服器",
+    "slide3Title": "小貼士",
+    "slide3Subtitle": "隨時掌控準確度同每次上傳嘅預覽內容。",
+    "slide3Bullet1": "招牌同車牌等背景細節仍會顯示，傳送前請先檢查預覽圖",
+    "slide3Bullet2": "確認座標後可用範圍滑桿批次套用至相鄰相片",
+    "slide3Bullet3": "隨時可以轉用「手動設定」搜尋地名或直接喺地圖選位"
   }
 }

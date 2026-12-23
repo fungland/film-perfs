@@ -50,6 +50,13 @@ Perfs lets film photographers batch-assign real film cameras, manual lenses, fil
 2. Because the release does not use a commercial EV code-signing certificate, Windows Defender SmartScreen may show "Windows protected your PC" on first run: click **More info** and then **Run anyway**.
 3. Note that Apple Photos album auto-import is macOS-exclusive; on Windows, exported folders open in File Explorer.
 
+## Guides
+
+- [How to Add Camera, Lens and Film EXIF to Film Scans (English)](https://fungland.github.io/film-perfs/guides/add-exif-to-film-scans/): Lab scans show your scanner in EXIF, not your camera. Perfs batch-writes camera, lens and film EXIF back onto film scans — free and open-source for macOS and Windows.
+- [如何為菲林掃描相片批次寫入相機、鏡頭與菲林 EXIF (繁體中文（香港）)](https://fungland.github.io/film-perfs/zh-hk/guides/add-exif-to-film-scans/): 沖曬舖掃描檔的 EXIF 通常只會顯示掃描器型號，而非你的菲林相機。Perfs 免費開源支援 macOS 與 Windows，助你一次過為整筒菲林補回相機、鏡頭、菲林型號與過片時間。
+- [如何為底片掃描照片批次寫入相機、鏡頭與底片 EXIF (繁體中文（台灣）)](https://fungland.github.io/film-perfs/zh-tw/guides/add-exif-to-film-scans/): 沖印店掃描檔的 EXIF 通常只會顯示掃描器型號，而非你的底片相機。Perfs 免費開源支援 macOS 與 Windows，助你一次為整捲底片補回相機、鏡頭、底片型號與過片時間。
+- [フィルムスキャン画像にカメラ・レンズ・フィルムの EXIF を一括で書き込む方法 (日本語)](https://fungland.github.io/film-perfs/ja/guides/add-exif-to-film-scans/): 現像所のスキャン画像の EXIF には、愛機ではなくスキャナー名が記録されがちです。macOS・Windows 対応の無料オープンソースアプリ Perfs で、ロール単位でカメラ・レンズ・フィルム情報と連番タイムスタンプを一括記録できます。
+
 ## Links & Documentation
 
 - [GitHub Repository](https://github.com/fungland/film-perfs)

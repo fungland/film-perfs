@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>Guides | Perfs</title>
+    <meta name="description" content="Practical guides for tagging analog cameras, manual lenses, film stocks, and sequential timestamps onto film scans with Perfs on macOS and Windows." />
+    <link rel="canonical" href="https://fungland.github.io/film-perfs/guides/" />
+    <link rel="alternate" hreflang="en" href="https://fungland.github.io/film-perfs/guides/" />
+    <link rel="alternate" hreflang="zh-HK" href="https://fungland.github.io/film-perfs/zh-hk/guides/" />
+    <link rel="alternate" hreflang="zh-TW" href="https://fungland.github.io/film-perfs/zh-tw/guides/" />
+    <link rel="alternate" hreflang="ja" href="https://fungland.github.io/film-perfs/ja/guides/" />
+    <link rel="alternate" hreflang="x-default" href="https://fungland.github.io/film-perfs/guides/" />
+    <link rel="alternate" type="text/markdown" href="https://fungland.github.io/film-perfs/llms.md" title="Perfs LLM Documentation" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Perfs" />
+    <meta property="og:url" content="https://fungland.github.io/film-perfs/guides/" />
+    <meta property="og:title" content="Guides | Perfs" />
+    <meta property="og:description" content="Practical guides for tagging analog cameras, manual lenses, film stocks, and sequential timestamps onto film scans with Perfs on macOS and Windows." />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="zh_HK" />
+    <meta property="og:locale:alternate" content="zh_TW" />
+    <meta property="og:locale:alternate" content="ja_JP" />
+    <meta property="og:image" content="https://fungland.github.io/film-perfs/assets/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Guides | Perfs" />
+    <meta name="twitter:description" content="Practical guides for tagging analog cameras, manual lenses, film stocks, and sequential timestamps onto film scans with Perfs on macOS and Windows." />
+    <meta name="twitter:image" content="https://fungland.github.io/film-perfs/assets/og-image.png" />
+    <link rel="icon" type="image/png" href="../assets/app-icon.png" />
+    <link rel="apple-touch-icon" href="../assets/app-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../styles.css" />
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "CollectionPage",
+  "name": "Guides | Perfs",
+  "description": "Practical guides for tagging analog cameras, manual lenses, film stocks, and sequential timestamps onto film scans with Perfs on macOS and Windows.",
+  "url": "https://fungland.github.io/film-perfs/guides/",
+  "inLanguage": "en",
+  "hasPart": [
+    {
+      "@type": "Article",
+      "headline": "How to Add Camera, Lens and Film EXIF to Film Scans",
+      "description": "Lab scans show your scanner in EXIF, not your camera. Perfs batch-writes camera, lens and film EXIF back onto film scans — free and open-source for macOS and Windows.",
+      "url": "https://fungland.github.io/film-perfs/guides/add-exif-to-film-scans/"
+    }
+  ]
+}
+    </script>
+  </head>
+  <body>
+    <header class="site-header" id="site-header">
+      <div class="header-inner">
+        <a class="brand" href="../" aria-label="Perfs home">
+          <svg
+            class="brand-mark"
+            width="24"
+            height="24"
+            viewBox="0 0 64 64"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="perfsBg" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#593800" />
+                <stop offset="100%" stop-color="#362100" />
+              </linearGradient>
+            </defs>
+            <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#perfsBg)" />
+            <rect
+              x="2.75"
+              y="2.75"
+              width="58.5"
+              height="58.5"
+              rx="13.25"
+              fill="none"
+              stroke="rgba(255, 210, 130, 0.2)"
+              stroke-width="1.5"
+            />
+            <rect x="13" y="26" width="16" height="24" rx="4" fill="#FFFFFF" />
+          </svg>
+          <span class="brand-name">Perfs</span>
+        </a>
+
+        <nav class="header-nav" aria-label="Primary navigation">
+          <a class="nav-link is-active nav-hide-mobile" href="./" aria-current="page">Guides</a>
+          <a class="nav-link nav-hide-mobile" href="../#compare">Before &amp; After</a>
+          <a class="nav-link nav-hide-mobile" href="../#install">Install</a>
+          <a
+            class="nav-link"
+            href="https://github.com/fungland/film-perfs"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub
+          </a>
+          <div class="lang-control">
+            <svg
+              class="lang-icon"
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+              <path d="M2 12h20" />
+            </svg>
+            <select id="guide-lang-select" aria-label="Language">
+              <option value="../zh-hk/guides/">繁體中文（香港）</option>
+              <option value="../zh-tw/guides/">繁體中文（台灣）</option>
+              <option value="./" selected>English</option>
+              <option value="../ja/guides/">日本語</option>
+            </select>
+          </div>
+        </nav>
+      </div>
+    </header>
+
+    <main class="guide-main">
+      <div class="container">
+        <div class="guides-index-header">
+          <h1 class="guide-title">Guides</h1>
+          <p class="guides-index-lead">
+            Practical tutorials for restoring accurate camera, lens, film stock, and timestamp metadata to scanned rolls.
+          </p>
+        </div>
+
+        <ul class="guides-list">
+          <li class="guides-item">
+            <a href="./add-exif-to-film-scans/">
+              <h2 class="guides-item-title">How to Add Camera, Lens and Film EXIF to Film Scans</h2>
+              <p class="guides-item-desc">Lab scans show your scanner in EXIF, not your camera. Perfs batch-writes camera, lens and film EXIF back onto film scans — free and open-source for macOS and Windows.</p>
+              <p class="guides-item-meta">2026-12-24</p>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span class="footer-brand">
+          Perfs · Open-source MIT License
+        </span>
+        <nav class="footer-locales" aria-label="Languages">
+          <a href="./" hreflang="en" class="is-current" aria-current="page">English</a>
+          <a href="../zh-hk/guides/" hreflang="zh-HK">繁體中文（香港）</a>
+          <a href="../zh-tw/guides/" hreflang="zh-TW">繁體中文（台灣）</a>
+          <a href="../ja/guides/" hreflang="ja">日本語</a>
+        </nav>
+        <div class="footer-links">
+          <a href="./">Guides</a>
+          <a
+            href="https://github.com/fungland/film-perfs"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub
+          </a>
+          <a
+            href="https://github.com/fungland/film-perfs/releases"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Releases
+          </a>
+          <a
+            href="https://github.com/fungland/film-perfs/issues"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Report an Issue
+          </a>
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      (() => {
+        const header = document.getElementById("site-header");
+        if (header) {
+          const onScroll = () => header.classList.toggle("is-scrolled", window.scrollY > 12);
+          onScroll();
+          window.addEventListener("scroll", onScroll, { passive: true });
+        }
+        const langSelect = document.getElementById("guide-lang-select");
+        if (langSelect) {
+          langSelect.addEventListener("change", (e) => {
+            const target = e.target.value;
+            if (target && target !== "./") {
+              window.location.assign(target + window.location.hash);
+            }
+          });
+        }
+      })();
+    </script>
+  </body>
+</html>

@@ -81,6 +81,7 @@ const CONTENT = {
       compare: "Before & After",
       workflow: "How It Works",
       install: "Install",
+      guides: "Guides",
     },
     hero: {
       title: "Your film camera belongs in every scan.",
@@ -187,6 +188,7 @@ const CONTENT = {
     },
     footer: {
       license: "Open-source MIT License",
+      guides: "Guides",
       releases: "Releases",
       issues: "Report an Issue",
     },
@@ -212,6 +214,7 @@ const CONTENT = {
       compare: "前後對比",
       workflow: "使用步驟",
       install: "安裝指南",
+      guides: "教學指南",
     },
     hero: {
       title: "為每格菲林保留機鏡記錄。",
@@ -318,6 +321,7 @@ const CONTENT = {
     },
     footer: {
       license: "MIT 開源授權",
+      guides: "教學指南",
       releases: "版本發佈",
       issues: "回報問題",
     },
@@ -343,6 +347,7 @@ const CONTENT = {
       compare: "前後對比",
       workflow: "使用步驟",
       install: "安裝指南",
+      guides: "教學指南",
     },
     hero: {
       title: "為每張底片保留機鏡紀錄。",
@@ -449,6 +454,7 @@ const CONTENT = {
     },
     footer: {
       license: "MIT 開源授權",
+      guides: "教學指南",
       releases: "版本發布",
       issues: "回報問題",
     },
@@ -476,6 +482,7 @@ const CONTENT = {
       compare: "整理前・後",
       workflow: "使い方",
       install: "導入手順",
+      guides: "ガイド",
     },
     hero: {
       title: "フィルムに愛機の記録を。",
@@ -582,6 +589,7 @@ const CONTENT = {
     },
     footer: {
       license: "MIT オープンソースライセンス",
+      guides: "ガイド",
       releases: "リリース一覧",
       issues: "問題を報告",
     },
@@ -599,6 +607,10 @@ function escapeHtml(value) {
 function getRelativeLocaleHref(assetBase, targetLocale) {
   const slug = LOCALE_META[targetLocale].slug;
   return slug ? `${assetBase}${slug}/` : assetBase;
+}
+
+function getLandingGuidesHref(localeCode, assetBase) {
+  return localeCode === "en" ? `${assetBase}guides/` : "./guides/";
 }
 
 function buildJsonLd(localeCode, copy) {
@@ -761,6 +773,7 @@ ${buildJsonLd(localeCode, copy)}
           <a class="nav-link nav-hide-mobile" href="#compare" data-i18n="nav.compare">${escapeHtml(copy.nav.compare)}</a>
           <a class="nav-link nav-hide-mobile" href="#workflow" data-i18n="nav.workflow">${escapeHtml(copy.nav.workflow)}</a>
           <a class="nav-link nav-hide-mobile" href="#install" data-i18n="nav.install">${escapeHtml(copy.nav.install)}</a>
+          <a class="nav-link nav-hide-mobile" href="${getLandingGuidesHref(localeCode, base)}" data-i18n="nav.guides">${escapeHtml(copy.nav.guides)}</a>
           <a
             class="nav-link"
             href="${REPO_URL}"
@@ -1296,6 +1309,7 @@ ${presetOptions}
 ${footerLocaleLinks}
         </nav>
         <div class="footer-links">
+          <a href="${getLandingGuidesHref(localeCode, base)}" data-i18n="footer.guides">${escapeHtml(copy.footer.guides)}</a>
           <a
             href="${REPO_URL}"
             target="_blank"
@@ -1329,6 +1343,1022 @@ ${footerLocaleLinks}
 `;
 }
 
+const GUIDE_LOCALE_ORDER = ["en", "zh-HK", "zh-TW", "ja"];
+
+const GUIDE_LOCALES = {
+  en: {
+    code: "en",
+    prefix: "",
+    ogLocale: "en_US",
+    switcherLabel: "English",
+    langAria: "Language",
+    homeHrefFromIndex: "../",
+    homeHrefFromArticle: "../../",
+    assetBaseFromIndex: "../",
+    assetBaseFromArticle: "../../",
+    homeCanonical: SITE_ORIGIN,
+    navGuides: "Guides",
+    navCompare: "Before & After",
+    navInstall: "Install",
+    homeAria: "Perfs home",
+    navAria: "Primary navigation",
+    tocTitle: "On this page",
+    tocBack: "All guides",
+    footerLicense: "Open-source MIT License",
+    footerReleases: "Releases",
+    footerIssues: "Report an Issue",
+    indexTitle: "Guides",
+    indexPageTitle: "Guides | Perfs",
+    indexDescription:
+      "Practical guides for tagging analog cameras, manual lenses, film stocks, and sequential timestamps onto film scans with Perfs on macOS and Windows.",
+    indexLead:
+      "Practical tutorials for restoring accurate camera, lens, film stock, and timestamp metadata to scanned rolls.",
+  },
+  "zh-HK": {
+    code: "zh-HK",
+    prefix: "zh-hk/",
+    ogLocale: "zh_HK",
+    switcherLabel: "繁體中文（香港）",
+    langAria: "語言",
+    homeHrefFromIndex: "../",
+    homeHrefFromArticle: "../../",
+    assetBaseFromIndex: "../../",
+    assetBaseFromArticle: "../../../",
+    homeCanonical: `${SITE_ORIGIN}zh-hk/`,
+    navGuides: "教學指南",
+    navCompare: "前後對比",
+    navInstall: "安裝指南",
+    homeAria: "Perfs 主頁",
+    navAria: "主要導覽",
+    tocTitle: "本頁目錄",
+    tocBack: "全部教學",
+    footerLicense: "MIT 開源授權",
+    footerReleases: "版本發佈",
+    footerIssues: "回報問題",
+    indexTitle: "教學指南",
+    indexPageTitle: "教學指南 | Perfs",
+    indexDescription:
+      "專為菲林掃描相片而設的實用教學：批次寫入菲林相機、手動鏡頭、菲林型號與過片時間，支援 macOS 與 Windows。",
+    indexLead:
+      "為菲林掃描相片補回真實相機、鏡頭、菲林型號與過片時間的實用教學。",
+  },
+  "zh-TW": {
+    code: "zh-TW",
+    prefix: "zh-tw/",
+    ogLocale: "zh_TW",
+    switcherLabel: "繁體中文（台灣）",
+    langAria: "語言",
+    homeHrefFromIndex: "../",
+    homeHrefFromArticle: "../../",
+    assetBaseFromIndex: "../../",
+    assetBaseFromArticle: "../../../",
+    homeCanonical: `${SITE_ORIGIN}zh-tw/`,
+    navGuides: "教學指南",
+    navCompare: "前後對比",
+    navInstall: "安裝指南",
+    homeAria: "Perfs 首頁",
+    navAria: "主要導覽",
+    tocTitle: "本頁目錄",
+    tocBack: "全部教學",
+    footerLicense: "MIT 開源授權",
+    footerReleases: "版本發布",
+    footerIssues: "回報問題",
+    indexTitle: "教學指南",
+    indexPageTitle: "教學指南 | Perfs",
+    indexDescription:
+      "專為底片掃描照片打造的實用教學：批次寫入底片相機、手動鏡頭、底片型號與過片時間，支援 macOS 與 Windows。",
+    indexLead:
+      "為底片掃描照片補回真實相機、鏡頭、底片型號與過片時間的實用教學。",
+  },
+  ja: {
+    code: "ja",
+    prefix: "ja/",
+    ogLocale: "ja_JP",
+    switcherLabel: "日本語",
+    langAria: "言語",
+    homeHrefFromIndex: "../",
+    homeHrefFromArticle: "../../",
+    assetBaseFromIndex: "../../",
+    assetBaseFromArticle: "../../../",
+    homeCanonical: `${SITE_ORIGIN}ja/`,
+    navGuides: "ガイド",
+    navCompare: "整理前・後",
+    navInstall: "導入手順",
+    homeAria: "Perfs ホーム",
+    navAria: "メインナビゲーション",
+    tocTitle: "目次",
+    tocBack: "ガイド一覧へ",
+    footerLicense: "MIT オープンソースライセンス",
+    footerReleases: "リリース一覧",
+    footerIssues: "問題を報告",
+    indexTitle: "ガイド",
+    indexPageTitle: "ガイド | Perfs",
+    indexDescription:
+      "フィルムスキャン画像に正しいカメラ・レンズ・フィルム銘柄・連番の撮影日時を記録するための実践ガイド（macOS・Windows 対応）。",
+    indexLead:
+      "フィルムスキャン画像に正しいカメラ・レンズ・フィルム銘柄・撮影日時を記録するための実践ガイド。",
+  },
+};
+
+const GUIDES = [
+  {
+    slug: "add-exif-to-film-scans",
+    publishedDate: "2026-12-24",
+    modifiedDate: todayIso,
+    locales: {
+      en: {
+        title: "How to Add Camera, Lens and Film EXIF to Film Scans",
+        description:
+          "Lab scans show your scanner in EXIF, not your camera. Perfs batch-writes camera, lens and film EXIF back onto film scans — free and open-source for macOS and Windows.",
+        introParagraphs: [
+          "Your film scans probably say the wrong thing about themselves. Open one in Apple Photos, Lightroom or Capture One and the EXIF names the lab scanner — a Noritsu, a Fujifilm Frontier, a Pakon — instead of the camera, lens and film you actually used. Worse, every frame from a roll often shares the same export timestamp, so your library sorts a whole roll as if it were one moment.",
+          "You can fix this by hand, one frame at a time. Or you can do the whole roll at once.",
+        ],
+        brandLead: "Perfs",
+        brandRest:
+          " is a free, open-source desktop app for macOS and Windows built for exactly this job: batch-writing camera, lens and film EXIF back onto film scans.",
+        howItWorksTitle: "How it works",
+        howToSteps: [
+          {
+            name: "Drop in your scans",
+            text: "Drag a folder or zip of lab scans into Perfs. Frames are grouped by roll automatically.",
+          },
+          {
+            name: "Pick your gear",
+            text: "Choose the camera, lens and film stock from the built-in analogue catalogue — or override lens, focal length, aperture and shutter speed frame by frame.",
+          },
+          {
+            name: "Export",
+            text: "Perfs writes the EXIF and gives each frame its own sequential timestamp, so the roll sorts in shooting order in Apple Photos, Lightroom and Capture One.",
+          },
+        ],
+        figureAlt: "Perfs film scan EXIF batch editor contact sheet workspace",
+        figureCaption:
+          "The Perfs contact sheet workspace with roll-level defaults and frame-by-frame overrides.",
+        whyNotTitle: "Why not just use a generic EXIF editor?",
+        whyNotBody:
+          "Generic editors treat every photo as a one-off. Film arrives in rolls: same camera, same film, 24 or 36 frames that need the same treatment with small per-frame differences. Perfs is built around that shape — roll-level defaults, per-frame overrides, and timestamps that preserve frame order instead of collapsing it.",
+        specimenHeaders: ["Field", "Lab scan EXIF", "Tagged with Perfs"],
+        specimenRows: [
+          {
+            field: "Camera",
+            before: "NORITSU KOKI EZ Controller",
+            after: "Leica M6 TTL",
+            kind: "after",
+          },
+          {
+            field: "Lens",
+            before: "Not recorded",
+            after: "Summicron-M 35mm f/2 ASPH",
+            kind: "after",
+          },
+          {
+            field: "Film & ISO",
+            before: "Not recorded",
+            after: "Kodak Portra 400 · ISO 400",
+            kind: "accent",
+          },
+          {
+            field: "Date taken",
+            before: "2026:12:15 18:12:00 (same for all frames)",
+            after: "2026:12:15 10:00:00 (+1m per frame)",
+            kind: "after",
+          },
+        ],
+        privacyTitle: "Private by design",
+        privacyBody:
+          "Your photos are processed locally on your computer. Nothing is uploaded, there is no account, and there is no telemetry. Your original scans are not overwritten.",
+        downloadTitle: "Download",
+        downloadPrefix:
+          "Perfs is free and open-source (MIT) for macOS and Windows: ",
+        downloadCta: "Download Perfs",
+      },
+      "zh-HK": {
+        title: "如何為菲林掃描相片批次寫入相機、鏡頭與菲林 EXIF",
+        description:
+          "沖曬舖掃描檔的 EXIF 通常只會顯示掃描器型號，而非你的菲林相機。Perfs 免費開源支援 macOS 與 Windows，助你一次過為整筒菲林補回相機、鏡頭、菲林型號與過片時間。",
+        introParagraphs: [
+          "你手上的菲林掃描相片，裡面的拍攝資訊很可能都是錯的。在 Apple 相片、Lightroom 或 Capture One 打開一看，EXIF 顯示的往往是沖曬舖的掃描器（例如 Noritsu、Fujifilm Frontier 或 Pakon），而不是你實際使用的菲林相機、鏡頭與菲林型號。更麻煩的是，整筒相片經常共用同一個匯出時間，令相簿將整筒菲林當成同一秒拍下的畫面來排序。",
+          "你可以逐張相片手動修改，亦可以一次過整理整筒菲林。",
+        ],
+        brandLead: "Perfs",
+        brandRest:
+          " 是一款專為這個流程而設的免費開源桌面軟件，支援 macOS 與 Windows，讓你批次將相機、鏡頭與菲林 EXIF 寫回掃描相片。",
+        howItWorksTitle: "使用步驟",
+        howToSteps: [
+          {
+            name: "放入掃描相片",
+            text: "將沖曬舖的資料夾或 ZIP 壓縮檔直接拖入 Perfs，系統會自動按菲林筒分組。",
+          },
+          {
+            name: "揀選你的器材",
+            text: "從內建的菲林器材庫揀選相機、鏡頭與菲林型號；如需中段換鏡，亦可逐格或批次覆寫鏡頭、焦距、光圈與快門速度。",
+          },
+          {
+            name: "一鍵匯出",
+            text: "Perfs 會寫入標準 EXIF，並按過片順序為每張相片分配遞增時間，讓整筒菲林在 Apple 相片、Lightroom 及 Capture One 都能依拍攝次序正確排列。",
+          },
+        ],
+        figureAlt: "Perfs 菲林掃描 EXIF 批次編輯工作區介面",
+        figureCaption:
+          "Perfs 的 Contact Sheet 工作區，支援整筒預設與單格／多選覆寫。",
+        whyNotTitle: "點解唔直接用一般 EXIF 編輯器？",
+        whyNotBody:
+          "一般 EXIF 工具把每張相片都當作獨立檔案處理，但菲林攝影是以「一筒」為單位：同一部相機、同一筒菲林，24 或 36 張相片大部分資訊相同，只在部分格數有微調。Perfs 正是圍繞這個結構設計，提供整筒預設、單格覆寫，以及保留過片順序的遞增時間戳記，不再令整筒相片時間重疊。",
+        specimenHeaders: ["欄位", "沖曬原檔 EXIF", "經 Perfs 整理"],
+        specimenRows: [
+          {
+            field: "菲林相機",
+            before: "NORITSU KOKI EZ Controller",
+            after: "Leica M6 TTL",
+            kind: "after",
+          },
+          {
+            field: "鏡頭",
+            before: "未有記錄",
+            after: "Summicron-M 35mm f/2 ASPH",
+            kind: "after",
+          },
+          {
+            field: "菲林與 ISO",
+            before: "未有記錄",
+            after: "Kodak Portra 400 · ISO 400",
+            kind: "accent",
+          },
+          {
+            field: "拍攝日期時間",
+            before: "2026:12:15 18:12:00（全筒時間相同）",
+            after: "2026:12:15 10:00:00（每張 +1m）",
+            kind: "after",
+          },
+        ],
+        privacyTitle: "預設離線，私隱優先",
+        privacyBody:
+          "所有相片均於你的電腦本機處理。不會上傳任何檔案，毋須註冊帳號，亦零遙測追蹤；你的沖曬原檔絕不會被覆寫。",
+        downloadTitle: "下載",
+        downloadPrefix:
+          "Perfs 採用 MIT 開源授權，免費提供 macOS 與 Windows 版本：",
+        downloadCta: "下載 Perfs",
+      },
+      "zh-TW": {
+        title: "如何為底片掃描照片批次寫入相機、鏡頭與底片 EXIF",
+        description:
+          "沖印店掃描檔的 EXIF 通常只會顯示掃描器型號，而非你的底片相機。Perfs 免費開源支援 macOS 與 Windows，助你一次為整捲底片補回相機、鏡頭、底片型號與過片時間。",
+        introParagraphs: [
+          "你手上的底片掃描照片，裡面的拍攝資訊很可能都是錯的。在 Apple 照片、Lightroom 或 Capture One 打開一看，EXIF 顯示的往往是沖印店的掃描器（例如 Noritsu、Fujifilm Frontier 或 Pakon），而不是你實際使用的底片相機、鏡頭與底片型號。更麻煩的是，整捲照片經常共用同一個匯出時間，讓相簿把整捲底片當成同一秒拍下的畫面來排序。",
+          "你可以逐張照片手動修改，也可以一次整理整捲底片。",
+        ],
+        brandLead: "Perfs",
+        brandRest:
+          " 是一款專為這個流程打造的免費開源桌面軟體，支援 macOS 與 Windows，讓你批次將相機、鏡頭與底片 EXIF 寫回掃描照片。",
+        howItWorksTitle: "使用步驟",
+        howToSteps: [
+          {
+            name: "放入掃描照片",
+            text: "將沖印店的資料夾或 ZIP 壓縮檔直接拖入 Perfs，系統會自動依底片捲分組。",
+          },
+          {
+            name: "選擇你的器材",
+            text: "從內建的底片器材庫選擇相機、鏡頭與底片型號；若中途換鏡，也可逐張或多選覆寫鏡頭、焦距、光圈與快門速度。",
+          },
+          {
+            name: "一鍵匯出",
+            text: "Perfs 會寫入標準 EXIF，並依過片順序為每張照片分配遞增時間，讓整捲底片在 Apple 照片、Lightroom 及 Capture One 都能依照拍攝順序正確排列。",
+          },
+        ],
+        figureAlt: "Perfs 底片掃描 EXIF 批次編輯工作區介面",
+        figureCaption:
+          "Perfs 的 Contact Sheet 工作區，支援整捲預設與單張／多選覆寫。",
+        whyNotTitle: "為什麼不直接用一般的 EXIF 編輯器？",
+        whyNotBody:
+          "一般 EXIF 工具將每張照片都當成獨立檔案處理，但底片攝影是以「一捲」為單位：同一台相機、同一捲底片，24 或 36 張照片大部分資訊相同，只在部分張數有微調。Perfs 正是圍繞這個結構設計，提供整捲預設、單張覆寫，以及保留過片順序的遞增時間戳記，不再讓整捲照片時間重疊。",
+        specimenHeaders: ["欄位", "掃描原檔 EXIF", "經 Perfs 整理"],
+        specimenRows: [
+          {
+            field: "底片相機",
+            before: "NORITSU KOKI EZ Controller",
+            after: "Leica M6 TTL",
+            kind: "after",
+          },
+          {
+            field: "鏡頭",
+            before: "未紀錄",
+            after: "Summicron-M 35mm f/2 ASPH",
+            kind: "after",
+          },
+          {
+            field: "底片與 ISO",
+            before: "未紀錄",
+            after: "Kodak Portra 400 · ISO 400",
+            kind: "accent",
+          },
+          {
+            field: "拍攝日期時間",
+            before: "2026:12:15 18:12:00（整捲時間相同）",
+            after: "2026:12:15 10:00:00（每張 +1m）",
+            kind: "after",
+          },
+        ],
+        privacyTitle: "預設離線，隱私優先",
+        privacyBody:
+          "所有照片都在你的電腦本機處理。不會上傳任何檔案，無需註冊帳號，也零遙測追蹤；你的沖印店原始檔案絕不會被覆寫。",
+        downloadTitle: "下載",
+        downloadPrefix:
+          "Perfs 採用 MIT 開源授權，免費提供 macOS 與 Windows 版本：",
+        downloadCta: "下載 Perfs",
+      },
+      ja: {
+        title: "フィルムスキャン画像にカメラ・レンズ・フィルムの EXIF を一括で書き込む方法",
+        description:
+          "現像所のスキャン画像の EXIF には、愛機ではなくスキャナー名が記録されがちです。macOS・Windows 対応の無料オープンソースアプリ Perfs で、ロール単位でカメラ・レンズ・フィルム情報と連番タイムスタンプを一括記録できます。",
+        introParagraphs: [
+          "現像所から受け取ったフィルムのスキャン画像は、そのままでは本来の撮影情報を持っていません。Apple 写真、Lightroom、Capture One で開くと、実際に使ったカメラやレンズ、フィルム銘柄ではなく、Noritsu・Fujifilm Frontier・Pakon といったラボスキャナー名が EXIF に記録されています。さらに厄介なことに、1 本分の全コマが同じ書き出し日時になっていることも多く、写真ライブラリ上で 1 ロール全体が同じ瞬間の写真としてまとまってしまいます。",
+          "1 コマずつ手作業で書き換えることもできますが、ロール単位でまとめて整理するほうがずっと確実です。",
+        ],
+        brandLead: "Perfs",
+        brandRest:
+          " は、まさにこの作業のために作られた macOS・Windows 対応の無料オープンソース・デスクトップアプリです。フィルムスキャン画像にカメラ・レンズ・フィルムの EXIF を一括で書き込めます。",
+        howItWorksTitle: "使い方",
+        howToSteps: [
+          {
+            name: "スキャン画像を読み込む",
+            text: "現像所データのフォルダや ZIP ファイルを Perfs にドラッグ＆ドロップすると、ロールごとに自動でまとまります。",
+          },
+          {
+            name: "機材とフィルムを選ぶ",
+            text: "内蔵のフィルム機材カタログからカメラ・レンズ・フィルム銘柄を選択します。ロール途中でレンズを交換した場合も、コマごとにレンズ・焦点距離・絞り・シャッタースピードを個別に上書きできます。",
+          },
+          {
+            name: "書き出す",
+            text: "Perfs が標準 EXIF を書き込み、各コマに連番の撮影日時を付与します。これにより Apple 写真、Lightroom、Capture One でも撮影順に正しく並びます。",
+          },
+        ],
+        figureAlt: "Perfs フィルムスキャン EXIF 一括編集コンタクトシート画面",
+        figureCaption:
+          "ロール共通設定とコマ単位の上書きをひと目で管理できる Perfs のコンタクトシート画面。",
+        whyNotTitle: "一般的な EXIF エディターとの違い",
+        whyNotBody:
+          "一般的な EXIF エディターは 1 枚ごとの個別編集を前提としています。しかしフィルム写真はロール単位で生まれます。同じカメラ・同じフィルムで撮った 24 枚や 36 枚に共通の情報を入れつつ、特定のコマだけ細かく変える必要があります。Perfs はその構造に合わせて設計されており、ロール共通のデフォルト設定、コマごとの個別上書き、そしてコマ順を崩さない連番タイムスタンプを備えています。",
+        specimenHeaders: ["項目", "ラボスキャン（整理前）", "Perfs で整理後"],
+        specimenRows: [
+          {
+            field: "カメラ",
+            before: "NORITSU KOKI EZ Controller",
+            after: "Leica M6 TTL",
+            kind: "after",
+          },
+          {
+            field: "レンズ",
+            before: "記録なし",
+            after: "Summicron-M 35mm f/2 ASPH",
+            kind: "after",
+          },
+          {
+            field: "フィルム & ISO",
+            before: "記録なし",
+            after: "Kodak Portra 400 · ISO 400",
+            kind: "accent",
+          },
+          {
+            field: "撮影日時",
+            before: "2026:12:15 18:12:00（全コマ同一日時）",
+            after: "2026:12:15 10:00:00（コマごとに +1m）",
+            kind: "after",
+          },
+        ],
+        privacyTitle: "プライバシー重視のオフライン設計",
+        privacyBody:
+          "写真はすべてお使いのパソコン内でローカル処理されます。外部へのアップロード、アカウント登録、テレメトリ送信は一切ありません。元のスキャン画像が上書きされることもありません。",
+        downloadTitle: "ダウンロード",
+        downloadPrefix:
+          "Perfs は MIT ライセンスの無料オープンソースアプリ（macOS・Windows 対応）です：",
+        downloadCta: "Perfs をダウンロード",
+      },
+    },
+  },
+];
+
+function getGuideIndexCanonical(localeCode) {
+  return `${SITE_ORIGIN}${GUIDE_LOCALES[localeCode].prefix}guides/`;
+}
+
+function getGuideCanonical(localeCode, slug) {
+  return `${SITE_ORIGIN}${GUIDE_LOCALES[localeCode].prefix}guides/${slug}/`;
+}
+
+function renderGuideHreflangTags(urlBuilder) {
+  return [
+    ...GUIDE_LOCALE_ORDER.map(
+      (code) =>
+        `    <link rel="alternate" hreflang="${code}" href="${urlBuilder(code)}" />`
+    ),
+    `    <link rel="alternate" hreflang="x-default" href="${urlBuilder("en")}" />`,
+  ].join("\n");
+}
+
+function renderGuideOgLocaleAlternates(localeCode) {
+  return GUIDE_LOCALE_ORDER.filter((code) => code !== localeCode)
+    .map(
+      (code) =>
+        `    <meta property="og:locale:alternate" content="${GUIDE_LOCALES[code].ogLocale}" />`
+    )
+    .join("\n");
+}
+
+function renderGuideLangControl(activeLocale, assetBase, slug) {
+  const loc = GUIDE_LOCALES[activeLocale];
+  const dropdownOrder = ["zh-HK", "zh-TW", "en", "ja"];
+  const options = dropdownOrder
+    .map((code) => {
+      const target = GUIDE_LOCALES[code];
+      const isCurrent = code === activeLocale;
+      const href = isCurrent
+        ? "./"
+        : `${assetBase}${target.prefix}guides/${slug ? `${slug}/` : ""}`;
+      const selected = isCurrent ? " selected" : "";
+      return `              <option value="${href}"${selected}>${escapeHtml(target.switcherLabel)}</option>`;
+    })
+    .join("\n");
+
+  return `<div class="lang-control">
+            <svg
+              class="lang-icon"
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+              <path d="M2 12h20" />
+            </svg>
+            <select id="guide-lang-select" aria-label="${escapeHtml(loc.langAria)}">
+${options}
+            </select>
+          </div>`;
+}
+
+function renderBrandSvg() {
+  return `<svg
+            class="brand-mark"
+            width="24"
+            height="24"
+            viewBox="0 0 64 64"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="perfsBg" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#593800" />
+                <stop offset="100%" stop-color="#362100" />
+              </linearGradient>
+            </defs>
+            <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#perfsBg)" />
+            <rect
+              x="2.75"
+              y="2.75"
+              width="58.5"
+              height="58.5"
+              rx="13.25"
+              fill="none"
+              stroke="rgba(255, 210, 130, 0.2)"
+              stroke-width="1.5"
+            />
+            <rect x="13" y="26" width="16" height="24" rx="4" fill="#FFFFFF" />
+          </svg>`;
+}
+
+function renderGuidesFooter(localeCode, assetBase, guidesHref, slug) {
+  const loc = GUIDE_LOCALES[localeCode];
+  const footerLocaleLinks = GUIDE_LOCALE_ORDER.map((code) => {
+    const target = GUIDE_LOCALES[code];
+    const isCurrent = code === localeCode;
+    const href = isCurrent
+      ? "./"
+      : `${assetBase}${target.prefix}guides/${slug ? `${slug}/` : ""}`;
+    const currentAttrs = isCurrent ? ' class="is-current" aria-current="page"' : "";
+    return `          <a href="${href}" hreflang="${target.code}"${currentAttrs}>${escapeHtml(target.switcherLabel)}</a>`;
+  }).join("\n");
+
+  return `    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span class="footer-brand">
+          Perfs · ${escapeHtml(loc.footerLicense)}
+        </span>
+        <nav class="footer-locales" aria-label="Languages">
+${footerLocaleLinks}
+        </nav>
+        <div class="footer-links">
+          <a href="${guidesHref}">${escapeHtml(loc.navGuides)}</a>
+          <a
+            href="${REPO_URL}"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub
+          </a>
+          <a
+            href="${RELEASES_URL}"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            ${escapeHtml(loc.footerReleases)}
+          </a>
+          <a
+            href="${ISSUES_URL}"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            ${escapeHtml(loc.footerIssues)}
+          </a>
+        </div>
+      </div>
+    </footer>`;
+}
+
+function renderGuideHtml(guide, localeCode) {
+  const loc = GUIDE_LOCALES[localeCode];
+  const content = guide.locales[localeCode];
+  const base = loc.assetBaseFromArticle;
+  const homeHref = loc.homeHrefFromArticle;
+  const canonical = getGuideCanonical(localeCode, guide.slug);
+  const indexCanonical = getGuideIndexCanonical(localeCode);
+  const ogImageUrl = `${SITE_ORIGIN}assets/og-image.png`;
+  const hreflangTags = renderGuideHreflangTags((code) =>
+    getGuideCanonical(code, guide.slug)
+  );
+  const ogLocaleAlternates = renderGuideOgLocaleAlternates(localeCode);
+
+  const toc = [
+    { id: "how-it-works", label: content.howItWorksTitle },
+    { id: "why-not-generic", label: content.whyNotTitle },
+    { id: "private-by-design", label: content.privacyTitle },
+    { id: "download", label: content.downloadTitle },
+  ];
+
+  const jsonLd = JSON.stringify(
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Article",
+          headline: content.title,
+          description: content.description,
+          url: canonical,
+          datePublished: guide.publishedDate,
+          dateModified: guide.modifiedDate,
+          inLanguage: loc.code,
+          image: ogImageUrl,
+          author: {
+            "@type": "Person",
+            name: "fungland",
+            url: "https://github.com/fungland",
+          },
+          publisher: {
+            "@type": "Organization",
+            name: "Perfs",
+            url: SITE_ORIGIN,
+          },
+          mainEntityOfPage: {
+            "@type": "WebPage",
+            "@id": canonical,
+          },
+        },
+        {
+          "@type": "HowTo",
+          name: content.title,
+          description: content.description,
+          inLanguage: loc.code,
+          tool: [
+            {
+              "@type": "HowToTool",
+              name: "Perfs",
+            },
+          ],
+          step: content.howToSteps.map((step, index) => ({
+            "@type": "HowToStep",
+            position: index + 1,
+            name: step.name,
+            text: step.text,
+            url: `${canonical}#how-it-works`,
+          })),
+        },
+        {
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            {
+              "@type": "ListItem",
+              position: 1,
+              name: "Perfs",
+              item: loc.homeCanonical,
+            },
+            {
+              "@type": "ListItem",
+              position: 2,
+              name: loc.navGuides,
+              item: indexCanonical,
+            },
+            {
+              "@type": "ListItem",
+              position: 3,
+              name: content.title,
+              item: canonical,
+            },
+          ],
+        },
+      ],
+    },
+    null,
+    2
+  ).replaceAll("<", "\\u003c");
+
+  const tocItems = toc
+    .map(
+      (item, index) =>
+        `              <li><a href="#${item.id}"${index === 0 ? ' class="is-active"' : ""}>${escapeHtml(item.label)}</a></li>`
+    )
+    .join("\n");
+
+  const introHtml = content.introParagraphs
+    .map((p) => `            <p>\n              ${escapeHtml(p)}\n            </p>`)
+    .join("\n");
+
+  const stepItems = content.howToSteps
+    .map(
+      (step) =>
+        `                <li><span><strong>${escapeHtml(step.name)}.</strong> ${escapeHtml(step.text)}</span></li>`
+    )
+    .join("\n");
+
+  const specimenRowsHtml = content.specimenRows
+    .map((row) => {
+      const afterClass = row.kind === "accent" ? "specimen-accent" : "specimen-after";
+      return `                  <tr>
+                    <td>${escapeHtml(row.field)}</td>
+                    <td class="specimen-before">${escapeHtml(row.before)}</td>
+                    <td class="${afterClass}">${escapeHtml(row.after)}</td>
+                  </tr>`;
+    })
+    .join("\n");
+
+  return `<!DOCTYPE html>
+<html lang="${loc.code}">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>${escapeHtml(content.title)} | Perfs</title>
+    <meta name="description" content="${escapeHtml(content.description)}" />
+    <link rel="canonical" href="${canonical}" />
+${hreflangTags}
+    <link rel="alternate" type="text/markdown" href="${SITE_ORIGIN}llms.md" title="Perfs LLM Documentation" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Perfs" />
+    <meta property="og:url" content="${canonical}" />
+    <meta property="og:title" content="${escapeHtml(content.title)}" />
+    <meta property="og:description" content="${escapeHtml(content.description)}" />
+    <meta property="og:locale" content="${loc.ogLocale}" />
+${ogLocaleAlternates}
+    <meta property="og:image" content="${ogImageUrl}" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="${escapeHtml(content.figureAlt)}" />
+    <meta property="article:published_time" content="${guide.publishedDate}" />
+    <meta property="article:modified_time" content="${guide.modifiedDate}" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="${escapeHtml(content.title)}" />
+    <meta name="twitter:description" content="${escapeHtml(content.description)}" />
+    <meta name="twitter:image" content="${ogImageUrl}" />
+    <link rel="icon" type="image/png" href="${base}assets/app-icon.png" />
+    <link rel="apple-touch-icon" href="${base}assets/app-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="${base}styles.css" />
+    <script type="application/ld+json">
+${jsonLd}
+    </script>
+  </head>
+  <body>
+    <header class="site-header" id="site-header">
+      <div class="header-inner">
+        <a class="brand" href="${homeHref}" aria-label="${escapeHtml(loc.homeAria)}">
+          ${renderBrandSvg()}
+          <span class="brand-name">Perfs</span>
+        </a>
+
+        <nav class="header-nav" aria-label="${escapeHtml(loc.navAria)}">
+          <a class="nav-link is-active nav-hide-mobile" href="../" aria-current="page">${escapeHtml(loc.navGuides)}</a>
+          <a class="nav-link nav-hide-mobile" href="${homeHref}#compare">${escapeHtml(loc.navCompare)}</a>
+          <a class="nav-link nav-hide-mobile" href="${homeHref}#install">${escapeHtml(loc.navInstall)}</a>
+          <a
+            class="nav-link"
+            href="${REPO_URL}"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub
+          </a>
+          ${renderGuideLangControl(localeCode, base, guide.slug)}
+        </nav>
+      </div>
+    </header>
+
+    <main class="guide-main">
+      <div class="container guide-layout">
+        <article class="guide-article">
+          <h1 class="guide-title">${escapeHtml(content.title)}</h1>
+
+          <div class="guide-intro">
+${introHtml}
+            <p>
+              <strong>${escapeHtml(content.brandLead)}</strong>${escapeHtml(content.brandRest)}
+            </p>
+          </div>
+
+          <section class="guide-section" id="how-it-works">
+            <h2>${escapeHtml(content.howItWorksTitle)}</h2>
+            <ol class="guide-steps">
+${stepItems}
+            </ol>
+            <figure class="guide-figure">
+              <div class="guide-figure-frame">
+                <img
+                  src="${base}assets/preview-dark.png"
+                  alt="${escapeHtml(content.figureAlt)}"
+                  width="1280"
+                  height="800"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
+              <figcaption>
+                ${escapeHtml(content.figureCaption)}
+              </figcaption>
+            </figure>
+          </section>
+
+          <section class="guide-section" id="why-not-generic">
+            <h2>${escapeHtml(content.whyNotTitle)}</h2>
+            <p>
+              ${escapeHtml(content.whyNotBody)}
+            </p>
+            <div class="guide-table-wrap">
+              <table class="guide-specimen">
+                <thead>
+                  <tr>
+                    <th scope="col">${escapeHtml(content.specimenHeaders[0])}</th>
+                    <th scope="col">${escapeHtml(content.specimenHeaders[1])}</th>
+                    <th scope="col">${escapeHtml(content.specimenHeaders[2])}</th>
+                  </tr>
+                </thead>
+                <tbody>
+${specimenRowsHtml}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="guide-section" id="private-by-design">
+            <h2>${escapeHtml(content.privacyTitle)}</h2>
+            <p>
+              ${escapeHtml(content.privacyBody)}
+            </p>
+          </section>
+
+          <section class="guide-download-box" id="download">
+            <h2>${escapeHtml(content.downloadTitle)}</h2>
+            <p>
+              ${escapeHtml(content.downloadPrefix)}<a href="${SITE_ORIGIN}">${SITE_ORIGIN}</a>
+            </p>
+            <a class="cta-primary" href="${homeHref}">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              <span>${escapeHtml(content.downloadCta)}</span>
+            </a>
+          </section>
+        </article>
+
+        <aside class="guide-toc" aria-label="${escapeHtml(loc.tocTitle)}">
+          <p class="guide-toc-title">${escapeHtml(loc.tocTitle)}</p>
+          <ul class="guide-toc-list">
+${tocItems}
+          </ul>
+          <a class="guide-toc-back" href="../">${escapeHtml(loc.tocBack)}</a>
+        </aside>
+      </div>
+    </main>
+
+${renderGuidesFooter(localeCode, base, "../", guide.slug)}
+
+    <script>
+      (() => {
+        const header = document.getElementById("site-header");
+        if (header) {
+          const onScroll = () => header.classList.toggle("is-scrolled", window.scrollY > 12);
+          onScroll();
+          window.addEventListener("scroll", onScroll, { passive: true });
+        }
+        const langSelect = document.getElementById("guide-lang-select");
+        if (langSelect) {
+          langSelect.addEventListener("change", (e) => {
+            const target = e.target.value;
+            if (target && target !== "./") {
+              window.location.assign(target + window.location.hash);
+            }
+          });
+        }
+        const tocLinks = Array.from(document.querySelectorAll(".guide-toc-list a"));
+        const sections = tocLinks
+          .map((link) => document.querySelector(link.getAttribute("href")))
+          .filter(Boolean);
+        if ("IntersectionObserver" in window && sections.length > 0) {
+          const setActive = (id) => {
+            tocLinks.forEach((link) => {
+              link.classList.toggle("is-active", link.getAttribute("href") === "#" + id);
+            });
+          };
+          const observer = new IntersectionObserver(
+            (entries) => {
+              const visible = entries.find((e) => e.isIntersecting);
+              if (visible) setActive(visible.target.id);
+            },
+            { rootMargin: "-90px 0px -65% 0px", threshold: 0 }
+          );
+          sections.forEach((section) => observer.observe(section));
+        }
+      })();
+    </script>
+  </body>
+</html>
+`;
+}
+
+function renderGuidesIndexHtml(localeCode) {
+  const loc = GUIDE_LOCALES[localeCode];
+  const base = loc.assetBaseFromIndex;
+  const homeHref = loc.homeHrefFromIndex;
+  const canonical = getGuideIndexCanonical(localeCode);
+  const ogImageUrl = `${SITE_ORIGIN}assets/og-image.png`;
+  const hreflangTags = renderGuideHreflangTags((code) =>
+    getGuideIndexCanonical(code)
+  );
+  const ogLocaleAlternates = renderGuideOgLocaleAlternates(localeCode);
+
+  const jsonLd = JSON.stringify(
+    {
+      "@context": "https://schema.org",
+      "@type": "CollectionPage",
+      name: loc.indexPageTitle,
+      description: loc.indexDescription,
+      url: canonical,
+      inLanguage: loc.code,
+      hasPart: GUIDES.map((guide) => ({
+        "@type": "Article",
+        headline: guide.locales[localeCode].title,
+        description: guide.locales[localeCode].description,
+        url: getGuideCanonical(localeCode, guide.slug),
+      })),
+    },
+    null,
+    2
+  ).replaceAll("<", "\\u003c");
+
+  const listItems = GUIDES.map((guide) => {
+    const content = guide.locales[localeCode];
+    return `          <li class="guides-item">
+            <a href="./${guide.slug}/">
+              <h2 class="guides-item-title">${escapeHtml(content.title)}</h2>
+              <p class="guides-item-desc">${escapeHtml(content.description)}</p>
+              <p class="guides-item-meta">${escapeHtml(guide.publishedDate)}</p>
+            </a>
+          </li>`;
+  }).join("\n");
+
+  return `<!DOCTYPE html>
+<html lang="${loc.code}">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>${escapeHtml(loc.indexPageTitle)}</title>
+    <meta name="description" content="${escapeHtml(loc.indexDescription)}" />
+    <link rel="canonical" href="${canonical}" />
+${hreflangTags}
+    <link rel="alternate" type="text/markdown" href="${SITE_ORIGIN}llms.md" title="Perfs LLM Documentation" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Perfs" />
+    <meta property="og:url" content="${canonical}" />
+    <meta property="og:title" content="${escapeHtml(loc.indexPageTitle)}" />
+    <meta property="og:description" content="${escapeHtml(loc.indexDescription)}" />
+    <meta property="og:locale" content="${loc.ogLocale}" />
+${ogLocaleAlternates}
+    <meta property="og:image" content="${ogImageUrl}" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="${escapeHtml(loc.indexPageTitle)}" />
+    <meta name="twitter:description" content="${escapeHtml(loc.indexDescription)}" />
+    <meta name="twitter:image" content="${ogImageUrl}" />
+    <link rel="icon" type="image/png" href="${base}assets/app-icon.png" />
+    <link rel="apple-touch-icon" href="${base}assets/app-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="${base}styles.css" />
+    <script type="application/ld+json">
+${jsonLd}
+    </script>
+  </head>
+  <body>
+    <header class="site-header" id="site-header">
+      <div class="header-inner">
+        <a class="brand" href="${homeHref}" aria-label="${escapeHtml(loc.homeAria)}">
+          ${renderBrandSvg()}
+          <span class="brand-name">Perfs</span>
+        </a>
+
+        <nav class="header-nav" aria-label="${escapeHtml(loc.navAria)}">
+          <a class="nav-link is-active nav-hide-mobile" href="./" aria-current="page">${escapeHtml(loc.navGuides)}</a>
+          <a class="nav-link nav-hide-mobile" href="${homeHref}#compare">${escapeHtml(loc.navCompare)}</a>
+          <a class="nav-link nav-hide-mobile" href="${homeHref}#install">${escapeHtml(loc.navInstall)}</a>
+          <a
+            class="nav-link"
+            href="${REPO_URL}"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub
+          </a>
+          ${renderGuideLangControl(localeCode, base, null)}
+        </nav>
+      </div>
+    </header>
+
+    <main class="guide-main">
+      <div class="container">
+        <div class="guides-index-header">
+          <h1 class="guide-title">${escapeHtml(loc.indexTitle)}</h1>
+          <p class="guides-index-lead">
+            ${escapeHtml(loc.indexLead)}
+          </p>
+        </div>
+
+        <ul class="guides-list">
+${listItems}
+        </ul>
+      </div>
+    </main>
+
+${renderGuidesFooter(localeCode, base, "./", null)}
+
+    <script>
+      (() => {
+        const header = document.getElementById("site-header");
+        if (header) {
+          const onScroll = () => header.classList.toggle("is-scrolled", window.scrollY > 12);
+          onScroll();
+          window.addEventListener("scroll", onScroll, { passive: true });
+        }
+        const langSelect = document.getElementById("guide-lang-select");
+        if (langSelect) {
+          langSelect.addEventListener("change", (e) => {
+            const target = e.target.value;
+            if (target && target !== "./") {
+              window.location.assign(target + window.location.hash);
+            }
+          });
+        }
+      })();
+    </script>
+  </body>
+</html>
+`;
+}
+
 function renderRobotsTxt() {
   return `User-agent: *\nAllow: /\n\nSitemap: ${SITE_ORIGIN}sitemap.xml\n`;
 }
@@ -1353,12 +2383,47 @@ ${alternateBlock}
     )
     .join("\n");
 
+  const guideIndexAltBlock = [
+    ...GUIDE_LOCALE_ORDER.map(
+      (code) =>
+        `    <xhtml:link rel="alternate" hreflang="${code}" href="${getGuideIndexCanonical(code)}" />`
+    ),
+    `    <xhtml:link rel="alternate" hreflang="x-default" href="${getGuideIndexCanonical("en")}" />`,
+  ].join("\n");
+
+  const guideUrls = [
+    ...GUIDE_LOCALE_ORDER.map(
+      (code) => `  <url>
+    <loc>${getGuideIndexCanonical(code)}</loc>
+    <lastmod>${todayIso}</lastmod>
+${guideIndexAltBlock}
+  </url>`
+    ),
+    ...GUIDES.flatMap((guide) => {
+      const articleAltBlock = [
+        ...GUIDE_LOCALE_ORDER.map(
+          (code) =>
+            `    <xhtml:link rel="alternate" hreflang="${code}" href="${getGuideCanonical(code, guide.slug)}" />`
+        ),
+        `    <xhtml:link rel="alternate" hreflang="x-default" href="${getGuideCanonical("en", guide.slug)}" />`,
+      ].join("\n");
+      return GUIDE_LOCALE_ORDER.map(
+        (code) => `  <url>
+    <loc>${getGuideCanonical(code, guide.slug)}</loc>
+    <lastmod>${guide.modifiedDate}</lastmod>
+${articleAltBlock}
+  </url>`
+      );
+    }),
+  ].join("\n");
+
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset
   xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
   xmlns:xhtml="http://www.w3.org/1999/xhtml"
 >
 ${urls}
+${guideUrls}
 </urlset>
 `;
 }
@@ -1416,6 +2481,15 @@ Perfs lets film photographers batch-assign real film cameras, manual lenses, fil
 2. Because the release does not use a commercial EV code-signing certificate, Windows Defender SmartScreen may show "Windows protected your PC" on first run: click **More info** and then **Run anyway**.
 3. Note that Apple Photos album auto-import is macOS-exclusive; on Windows, exported folders open in File Explorer.
 
+## Guides
+
+${GUIDES.flatMap((guide) =>
+  GUIDE_LOCALE_ORDER.map((code) => {
+    const content = guide.locales[code];
+    return `- [${content.title} (${GUIDE_LOCALES[code].switcherLabel})](${getGuideCanonical(code, guide.slug)}): ${content.description}`;
+  })
+).join("\n")}
+
 ## Links & Documentation
 
 - [GitHub Repository](${REPO_URL})
@@ -1437,6 +2511,23 @@ for (const localeCode of Object.keys(LOCALE_META)) {
   const outPath = path.join(outDir, "index.html");
   fs.writeFileSync(outPath, renderHtml(localeCode), "utf8");
   console.log(`Generated ${path.relative(ROOT_DIR, outPath)}`);
+}
+
+for (const localeCode of GUIDE_LOCALE_ORDER) {
+  const loc = GUIDE_LOCALES[localeCode];
+  const guidesIndexDir = path.join(DOCS_DIR, loc.prefix, "guides");
+  fs.mkdirSync(guidesIndexDir, { recursive: true });
+  const indexOutPath = path.join(guidesIndexDir, "index.html");
+  fs.writeFileSync(indexOutPath, renderGuidesIndexHtml(localeCode), "utf8");
+  console.log(`Generated ${path.relative(ROOT_DIR, indexOutPath)}`);
+
+  for (const guide of GUIDES) {
+    const guideDir = path.join(guidesIndexDir, guide.slug);
+    fs.mkdirSync(guideDir, { recursive: true });
+    const guideOutPath = path.join(guideDir, "index.html");
+    fs.writeFileSync(guideOutPath, renderGuideHtml(guide, localeCode), "utf8");
+    console.log(`Generated ${path.relative(ROOT_DIR, guideOutPath)}`);
+  }
 }
 
 fs.writeFileSync(path.join(DOCS_DIR, "robots.txt"), renderRobotsTxt(), "utf8");

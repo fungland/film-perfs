@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>如何為菲林掃描相片批次寫入相機、鏡頭與菲林 EXIF | Perfs</title>
+    <meta name="description" content="沖曬舖掃描檔的 EXIF 通常只會顯示掃描器型號，而非你的菲林相機。Perfs 免費開源支援 macOS 與 Windows，助你一次過為整筒菲林補回相機、鏡頭、菲林型號與過片時間。" />
+    <link rel="canonical" href="https://fungland.github.io/film-perfs/zh-hk/guides/add-exif-to-film-scans/" />
+    <link rel="alternate" hreflang="en" href="https://fungland.github.io/film-perfs/guides/add-exif-to-film-scans/" />
+    <link rel="alternate" hreflang="zh-HK" href="https://fungland.github.io/film-perfs/zh-hk/guides/add-exif-to-film-scans/" />
+    <link rel="alternate" hreflang="zh-TW" href="https://fungland.github.io/film-perfs/zh-tw/guides/add-exif-to-film-scans/" />
+    <link rel="alternate" hreflang="ja" href="https://fungland.github.io/film-perfs/ja/guides/add-exif-to-film-scans/" />
+    <link rel="alternate" hreflang="x-default" href="https://fungland.github.io/film-perfs/guides/add-exif-to-film-scans/" />
+    <link rel="alternate" type="text/markdown" href="https://fungland.github.io/film-perfs/llms.md" title="Perfs LLM Documentation" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Perfs" />
+    <meta property="og:url" content="https://fungland.github.io/film-perfs/zh-hk/guides/add-exif-to-film-scans/" />
+    <meta property="og:title" content="如何為菲林掃描相片批次寫入相機、鏡頭與菲林 EXIF" />
+    <meta property="og:description" content="沖曬舖掃描檔的 EXIF 通常只會顯示掃描器型號，而非你的菲林相機。Perfs 免費開源支援 macOS 與 Windows，助你一次過為整筒菲林補回相機、鏡頭、菲林型號與過片時間。" />
+    <meta property="og:locale" content="zh_HK" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta property="og:locale:alternate" content="zh_TW" />
+    <meta property="og:locale:alternate" content="ja_JP" />
+    <meta property="og:image" content="https://fungland.github.io/film-perfs/assets/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Perfs 菲林掃描 EXIF 批次編輯工作區介面" />
+    <meta property="article:published_time" content="2026-12-24" />
+    <meta property="article:modified_time" content="2026-12-23" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="如何為菲林掃描相片批次寫入相機、鏡頭與菲林 EXIF" />
+    <meta name="twitter:description" content="沖曬舖掃描檔的 EXIF 通常只會顯示掃描器型號，而非你的菲林相機。Perfs 免費開源支援 macOS 與 Windows，助你一次過為整筒菲林補回相機、鏡頭、菲林型號與過片時間。" />
+    <meta name="twitter:image" content="https://fungland.github.io/film-perfs/assets/og-image.png" />
+    <link rel="icon" type="image/png" href="../../../assets/app-icon.png" />
+    <link rel="apple-touch-icon" href="../../../assets/app-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../../../styles.css" />
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "如何為菲林掃描相片批次寫入相機、鏡頭與菲林 EXIF",
+      "description": "沖曬舖掃描檔的 EXIF 通常只會顯示掃描器型號，而非你的菲林相機。Perfs 免費開源支援 macOS 與 Windows，助你一次過為整筒菲林補回相機、鏡頭、菲林型號與過片時間。",
+      "url": "https://fungland.github.io/film-perfs/zh-hk/guides/add-exif-to-film-scans/",
+      "datePublished": "2026-12-24",
+      "dateModified": "2026-12-23",
+      "inLanguage": "zh-HK",
+      "image": "https://fungland.github.io/film-perfs/assets/og-image.png",
+      "author": {
+        "@type": "Person",
+        "name": "fungland",
+        "url": "https://github.com/fungland"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Perfs",
+        "url": "https://fungland.github.io/film-perfs/"
+      },
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://fungland.github.io/film-perfs/zh-hk/guides/add-exif-to-film-scans/"
+      }
+    },
+    {
+      "@type": "HowTo",
+      "name": "如何為菲林掃描相片批次寫入相機、鏡頭與菲林 EXIF",
+      "description": "沖曬舖掃描檔的 EXIF 通常只會顯示掃描器型號，而非你的菲林相機。Perfs 免費開源支援 macOS 與 Windows，助你一次過為整筒菲林補回相機、鏡頭、菲林型號與過片時間。",
+      "inLanguage": "zh-HK",
+      "tool": [
+        {
+          "@type": "HowToTool",
+          "name": "Perfs"
+        }
+      ],
+      "step": [
+        {
+          "@type": "HowToStep",
+          "position": 1,
+          "name": "放入掃描相片",
+          "text": "將沖曬舖的資料夾或 ZIP 壓縮檔直接拖入 Perfs，系統會自動按菲林筒分組。",
+          "url": "https://fungland.github.io/film-perfs/zh-hk/guides/add-exif-to-film-scans/#how-it-works"
+        },
+        {
+          "@type": "HowToStep",
+          "position": 2,
+          "name": "揀選你的器材",
+          "text": "從內建的菲林器材庫揀選相機、鏡頭與菲林型號；如需中段換鏡，亦可逐格或批次覆寫鏡頭、焦距、光圈與快門速度。",
+          "url": "https://fungland.github.io/film-perfs/zh-hk/guides/add-exif-to-film-scans/#how-it-works"
+        },
+        {
+          "@type": "HowToStep",
+          "position": 3,
+          "name": "一鍵匯出",
+          "text": "Perfs 會寫入標準 EXIF，並按過片順序為每張相片分配遞增時間，讓整筒菲林在 Apple 相片、Lightroom 及 Capture One 都能依拍攝次序正確排列。",
+          "url": "https://fungland.github.io/film-perfs/zh-hk/guides/add-exif-to-film-scans/#how-it-works"
+        }
+      ]
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Perfs",
+          "item": "https://fungland.github.io/film-perfs/zh-hk/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "教學指南",
+          "item": "https://fungland.github.io/film-perfs/zh-hk/guides/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "如何為菲林掃描相片批次寫入相機、鏡頭與菲林 EXIF",
+          "item": "https://fungland.github.io/film-perfs/zh-hk/guides/add-exif-to-film-scans/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+  </head>
+  <body>
+    <header class="site-header" id="site-header">
+      <div class="header-inner">
+        <a class="brand" href="../../" aria-label="Perfs 主頁">
+          <svg
+            class="brand-mark"
+            width="24"
+            height="24"
+            viewBox="0 0 64 64"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="perfsBg" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#593800" />
+                <stop offset="100%" stop-color="#362100" />
+              </linearGradient>
+            </defs>
+            <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#perfsBg)" />
+            <rect
+              x="2.75"
+              y="2.75"
+              width="58.5"
+              height="58.5"
+              rx="13.25"
+              fill="none"
+              stroke="rgba(255, 210, 130, 0.2)"
+              stroke-width="1.5"
+            />
+            <rect x="13" y="26" width="16" height="24" rx="4" fill="#FFFFFF" />
+          </svg>
+          <span class="brand-name">Perfs</span>
+        </a>
+
+        <nav class="header-nav" aria-label="主要導覽">
+          <a class="nav-link is-active nav-hide-mobile" href="../" aria-current="page">教學指南</a>
+          <a class="nav-link nav-hide-mobile" href="../../#compare">前後對比</a>
+          <a class="nav-link nav-hide-mobile" href="../../#install">安裝指南</a>
+          <a
+            class="nav-link"
+            href="https://github.com/fungland/film-perfs"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub
+          </a>
+          <div class="lang-control">
+            <svg
+              class="lang-icon"
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+              <path d="M2 12h20" />
+            </svg>
+            <select id="guide-lang-select" aria-label="語言">
+              <option value="./" selected>繁體中文（香港）</option>
+              <option value="../../../zh-tw/guides/add-exif-to-film-scans/">繁體中文（台灣）</option>
+              <option value="../../../guides/add-exif-to-film-scans/">English</option>
+              <option value="../../../ja/guides/add-exif-to-film-scans/">日本語</option>
+            </select>
+          </div>
+        </nav>
+      </div>
+    </header>
+
+    <main class="guide-main">
+      <div class="container guide-layout">
+        <article class="guide-article">
+          <h1 class="guide-title">如何為菲林掃描相片批次寫入相機、鏡頭與菲林 EXIF</h1>
+
+          <div class="guide-intro">
+            <p>
+              你手上的菲林掃描相片，裡面的拍攝資訊很可能都是錯的。在 Apple 相片、Lightroom 或 Capture One 打開一看，EXIF 顯示的往往是沖曬舖的掃描器（例如 Noritsu、Fujifilm Frontier 或 Pakon），而不是你實際使用的菲林相機、鏡頭與菲林型號。更麻煩的是，整筒相片經常共用同一個匯出時間，令相簿將整筒菲林當成同一秒拍下的畫面來排序。
+            </p>
+            <p>
+              你可以逐張相片手動修改，亦可以一次過整理整筒菲林。
+            </p>
+            <p>
+              <strong>Perfs</strong> 是一款專為這個流程而設的免費開源桌面軟件，支援 macOS 與 Windows，讓你批次將相機、鏡頭與菲林 EXIF 寫回掃描相片。
+            </p>
+          </div>
+
+          <section class="guide-section" id="how-it-works">
+            <h2>使用步驟</h2>
+            <ol class="guide-steps">
+                <li><span><strong>放入掃描相片.</strong> 將沖曬舖的資料夾或 ZIP 壓縮檔直接拖入 Perfs，系統會自動按菲林筒分組。</span></li>
+                <li><span><strong>揀選你的器材.</strong> 從內建的菲林器材庫揀選相機、鏡頭與菲林型號；如需中段換鏡，亦可逐格或批次覆寫鏡頭、焦距、光圈與快門速度。</span></li>
+                <li><span><strong>一鍵匯出.</strong> Perfs 會寫入標準 EXIF，並按過片順序為每張相片分配遞增時間，讓整筒菲林在 Apple 相片、Lightroom 及 Capture One 都能依拍攝次序正確排列。</span></li>
+            </ol>
+            <figure class="guide-figure">
+              <div class="guide-figure-frame">
+                <img
+                  src="../../../assets/preview-dark.png"
+                  alt="Perfs 菲林掃描 EXIF 批次編輯工作區介面"
+                  width="1280"
+                  height="800"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
+              <figcaption>
+                Perfs 的 Contact Sheet 工作區，支援整筒預設與單格／多選覆寫。
+              </figcaption>
+            </figure>
+          </section>
+
+          <section class="guide-section" id="why-not-generic">
+            <h2>點解唔直接用一般 EXIF 編輯器？</h2>
+            <p>
+              一般 EXIF 工具把每張相片都當作獨立檔案處理，但菲林攝影是以「一筒」為單位：同一部相機、同一筒菲林，24 或 36 張相片大部分資訊相同，只在部分格數有微調。Perfs 正是圍繞這個結構設計，提供整筒預設、單格覆寫，以及保留過片順序的遞增時間戳記，不再令整筒相片時間重疊。
+            </p>
+            <div class="guide-table-wrap">
+              <table class="guide-specimen">
+                <thead>
+                  <tr>
+                    <th scope="col">欄位</th>
+                    <th scope="col">沖曬原檔 EXIF</th>
+                    <th scope="col">經 Perfs 整理</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>菲林相機</td>
+                    <td class="specimen-before">NORITSU KOKI EZ Controller</td>
+                    <td class="specimen-after">Leica M6 TTL</td>
+                  </tr>
+                  <tr>
+                    <td>鏡頭</td>
+                    <td class="specimen-before">未有記錄</td>
+                    <td class="specimen-after">Summicron-M 35mm f/2 ASPH</td>
+                  </tr>
+                  <tr>
+                    <td>菲林與 ISO</td>
+                    <td class="specimen-before">未有記錄</td>
+                    <td class="specimen-accent">Kodak Portra 400 · ISO 400</td>
+                  </tr>
+                  <tr>
+                    <td>拍攝日期時間</td>
+                    <td class="specimen-before">2026:12:15 18:12:00（全筒時間相同）</td>
+                    <td class="specimen-after">2026:12:15 10:00:00（每張 +1m）</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="guide-section" id="private-by-design">
+            <h2>預設離線，私隱優先</h2>
+            <p>
+              所有相片均於你的電腦本機處理。不會上傳任何檔案，毋須註冊帳號，亦零遙測追蹤；你的沖曬原檔絕不會被覆寫。
+            </p>
+          </section>
+
+          <section class="guide-download-box" id="download">
+            <h2>下載</h2>
+            <p>
+              Perfs 採用 MIT 開源授權，免費提供 macOS 與 Windows 版本：<a href="https://fungland.github.io/film-perfs/">https://fungland.github.io/film-perfs/</a>
+            </p>
+            <a class="cta-primary" href="../../">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              <span>下載 Perfs</span>
+            </a>
+          </section>
+        </article>
+
+        <aside class="guide-toc" aria-label="本頁目錄">
+          <p class="guide-toc-title">本頁目錄</p>
+          <ul class="guide-toc-list">
+              <li><a href="#how-it-works" class="is-active">使用步驟</a></li>
+              <li><a href="#why-not-generic">點解唔直接用一般 EXIF 編輯器？</a></li>
+              <li><a href="#private-by-design">預設離線，私隱優先</a></li>
+              <li><a href="#download">下載</a></li>
+          </ul>
+          <a class="guide-toc-back" href="../">全部教學</a>
+        </aside>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span class="footer-brand">
+          Perfs · MIT 開源授權
+        </span>
+        <nav class="footer-locales" aria-label="Languages">
+          <a href="../../../guides/add-exif-to-film-scans/" hreflang="en">English</a>
+          <a href="./" hreflang="zh-HK" class="is-current" aria-current="page">繁體中文（香港）</a>
+          <a href="../../../zh-tw/guides/add-exif-to-film-scans/" hreflang="zh-TW">繁體中文（台灣）</a>
+          <a href="../../../ja/guides/add-exif-to-film-scans/" hreflang="ja">日本語</a>
+        </nav>
+        <div class="footer-links">
+          <a href="../">教學指南</a>
+          <a
+            href="https://github.com/fungland/film-perfs"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub
+          </a>
+          <a
+            href="https://github.com/fungland/film-perfs/releases"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            版本發佈
+          </a>
+          <a
+            href="https://github.com/fungland/film-perfs/issues"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            回報問題
+          </a>
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      (() => {
+        const header = document.getElementById("site-header");
+        if (header) {
+          const onScroll = () => header.classList.toggle("is-scrolled", window.scrollY > 12);
+          onScroll();
+          window.addEventListener("scroll", onScroll, { passive: true });
+        }
+        const langSelect = document.getElementById("guide-lang-select");
+        if (langSelect) {
+          langSelect.addEventListener("change", (e) => {
+            const target = e.target.value;
+            if (target && target !== "./") {
+              window.location.assign(target + window.location.hash);
+            }
+          });
+        }
+        const tocLinks = Array.from(document.querySelectorAll(".guide-toc-list a"));
+        const sections = tocLinks
+          .map((link) => document.querySelector(link.getAttribute("href")))
+          .filter(Boolean);
+        if ("IntersectionObserver" in window && sections.length > 0) {
+          const setActive = (id) => {
+            tocLinks.forEach((link) => {
+              link.classList.toggle("is-active", link.getAttribute("href") === "#" + id);
+            });
+          };
+          const observer = new IntersectionObserver(
+            (entries) => {
+              const visible = entries.find((e) => e.isIntersecting);
+              if (visible) setActive(visible.target.id);
+            },
+            { rootMargin: "-90px 0px -65% 0px", threshold: 0 }
+          );
+          sections.forEach((section) => observer.observe(section));
+        }
+      })();
+    </script>
+  </body>
+</html>

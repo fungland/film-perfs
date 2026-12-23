@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>How to Add Camera, Lens and Film EXIF to Film Scans | Perfs</title>
+    <meta name="description" content="Lab scans show your scanner in EXIF, not your camera. Perfs batch-writes camera, lens and film EXIF back onto film scans — free and open-source for macOS and Windows." />
+    <link rel="canonical" href="https://fungland.github.io/film-perfs/guides/add-exif-to-film-scans/" />
+    <link rel="alternate" hreflang="en" href="https://fungland.github.io/film-perfs/guides/add-exif-to-film-scans/" />
+    <link rel="alternate" hreflang="zh-HK" href="https://fungland.github.io/film-perfs/zh-hk/guides/add-exif-to-film-scans/" />
+    <link rel="alternate" hreflang="zh-TW" href="https://fungland.github.io/film-perfs/zh-tw/guides/add-exif-to-film-scans/" />
+    <link rel="alternate" hreflang="ja" href="https://fungland.github.io/film-perfs/ja/guides/add-exif-to-film-scans/" />
+    <link rel="alternate" hreflang="x-default" href="https://fungland.github.io/film-perfs/guides/add-exif-to-film-scans/" />
+    <link rel="alternate" type="text/markdown" href="https://fungland.github.io/film-perfs/llms.md" title="Perfs LLM Documentation" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Perfs" />
+    <meta property="og:url" content="https://fungland.github.io/film-perfs/guides/add-exif-to-film-scans/" />
+    <meta property="og:title" content="How to Add Camera, Lens and Film EXIF to Film Scans" />
+    <meta property="og:description" content="Lab scans show your scanner in EXIF, not your camera. Perfs batch-writes camera, lens and film EXIF back onto film scans — free and open-source for macOS and Windows." />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="zh_HK" />
+    <meta property="og:locale:alternate" content="zh_TW" />
+    <meta property="og:locale:alternate" content="ja_JP" />
+    <meta property="og:image" content="https://fungland.github.io/film-perfs/assets/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Perfs film scan EXIF batch editor contact sheet workspace" />
+    <meta property="article:published_time" content="2026-12-24" />
+    <meta property="article:modified_time" content="2026-12-23" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="How to Add Camera, Lens and Film EXIF to Film Scans" />
+    <meta name="twitter:description" content="Lab scans show your scanner in EXIF, not your camera. Perfs batch-writes camera, lens and film EXIF back onto film scans — free and open-source for macOS and Windows." />
+    <meta name="twitter:image" content="https://fungland.github.io/film-perfs/assets/og-image.png" />
+    <link rel="icon" type="image/png" href="../../assets/app-icon.png" />
+    <link rel="apple-touch-icon" href="../../assets/app-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../../styles.css" />
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "How to Add Camera, Lens and Film EXIF to Film Scans",
+      "description": "Lab scans show your scanner in EXIF, not your camera. Perfs batch-writes camera, lens and film EXIF back onto film scans — free and open-source for macOS and Windows.",
+      "url": "https://fungland.github.io/film-perfs/guides/add-exif-to-film-scans/",
+      "datePublished": "2026-12-24",
+      "dateModified": "2026-12-23",
+      "inLanguage": "en",
+      "image": "https://fungland.github.io/film-perfs/assets/og-image.png",
+      "author": {
+        "@type": "Person",
+        "name": "fungland",
+        "url": "https://github.com/fungland"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Perfs",
+        "url": "https://fungland.github.io/film-perfs/"
+      },
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://fungland.github.io/film-perfs/guides/add-exif-to-film-scans/"
+      }
+    },
+    {
+      "@type": "HowTo",
+      "name": "How to Add Camera, Lens and Film EXIF to Film Scans",
+      "description": "Lab scans show your scanner in EXIF, not your camera. Perfs batch-writes camera, lens and film EXIF back onto film scans — free and open-source for macOS and Windows.",
+      "inLanguage": "en",
+      "tool": [
+        {
+          "@type": "HowToTool",
+          "name": "Perfs"
+        }
+      ],
+      "step": [
+        {
+          "@type": "HowToStep",
+          "position": 1,
+          "name": "Drop in your scans",
+          "text": "Drag a folder or zip of lab scans into Perfs. Frames are grouped by roll automatically.",
+          "url": "https://fungland.github.io/film-perfs/guides/add-exif-to-film-scans/#how-it-works"
+        },
+        {
+          "@type": "HowToStep",
+          "position": 2,
+          "name": "Pick your gear",
+          "text": "Choose the camera, lens and film stock from the built-in analogue catalogue — or override lens, focal length, aperture and shutter speed frame by frame.",
+          "url": "https://fungland.github.io/film-perfs/guides/add-exif-to-film-scans/#how-it-works"
+        },
+        {
+          "@type": "HowToStep",
+          "position": 3,
+          "name": "Export",
+          "text": "Perfs writes the EXIF and gives each frame its own sequential timestamp, so the roll sorts in shooting order in Apple Photos, Lightroom and Capture One.",
+          "url": "https://fungland.github.io/film-perfs/guides/add-exif-to-film-scans/#how-it-works"
+        }
+      ]
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Perfs",
+          "item": "https://fungland.github.io/film-perfs/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guides",
+          "item": "https://fungland.github.io/film-perfs/guides/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "How to Add Camera, Lens and Film EXIF to Film Scans",
+          "item": "https://fungland.github.io/film-perfs/guides/add-exif-to-film-scans/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+  </head>
+  <body>
+    <header class="site-header" id="site-header">
+      <div class="header-inner">
+        <a class="brand" href="../../" aria-label="Perfs home">
+          <svg
+            class="brand-mark"
+            width="24"
+            height="24"
+            viewBox="0 0 64 64"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="perfsBg" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#593800" />
+                <stop offset="100%" stop-color="#362100" />
+              </linearGradient>
+            </defs>
+            <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#perfsBg)" />
+            <rect
+              x="2.75"
+              y="2.75"
+              width="58.5"
+              height="58.5"
+              rx="13.25"
+              fill="none"
+              stroke="rgba(255, 210, 130, 0.2)"
+              stroke-width="1.5"
+            />
+            <rect x="13" y="26" width="16" height="24" rx="4" fill="#FFFFFF" />
+          </svg>
+          <span class="brand-name">Perfs</span>
+        </a>
+
+        <nav class="header-nav" aria-label="Primary navigation">
+          <a class="nav-link is-active nav-hide-mobile" href="../" aria-current="page">Guides</a>
+          <a class="nav-link nav-hide-mobile" href="../../#compare">Before &amp; After</a>
+          <a class="nav-link nav-hide-mobile" href="../../#install">Install</a>
+          <a
+            class="nav-link"
+            href="https://github.com/fungland/film-perfs"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub
+          </a>
+          <div class="lang-control">
+            <svg
+              class="lang-icon"
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+              <path d="M2 12h20" />
+            </svg>
+            <select id="guide-lang-select" aria-label="Language">
+              <option value="../../zh-hk/guides/add-exif-to-film-scans/">繁體中文（香港）</option>
+              <option value="../../zh-tw/guides/add-exif-to-film-scans/">繁體中文（台灣）</option>
+              <option value="./" selected>English</option>
+              <option value="../../ja/guides/add-exif-to-film-scans/">日本語</option>
+            </select>
+          </div>
+        </nav>
+      </div>
+    </header>
+
+    <main class="guide-main">
+      <div class="container guide-layout">
+        <article class="guide-article">
+          <h1 class="guide-title">How to Add Camera, Lens and Film EXIF to Film Scans</h1>
+
+          <div class="guide-intro">
+            <p>
+              Your film scans probably say the wrong thing about themselves. Open one in Apple Photos, Lightroom or Capture One and the EXIF names the lab scanner — a Noritsu, a Fujifilm Frontier, a Pakon — instead of the camera, lens and film you actually used. Worse, every frame from a roll often shares the same export timestamp, so your library sorts a whole roll as if it were one moment.
+            </p>
+            <p>
+              You can fix this by hand, one frame at a time. Or you can do the whole roll at once.
+            </p>
+            <p>
+              <strong>Perfs</strong> is a free, open-source desktop app for macOS and Windows built for exactly this job: batch-writing camera, lens and film EXIF back onto film scans.
+            </p>
+          </div>
+
+          <section class="guide-section" id="how-it-works">
+            <h2>How it works</h2>
+            <ol class="guide-steps">
+                <li><span><strong>Drop in your scans.</strong> Drag a folder or zip of lab scans into Perfs. Frames are grouped by roll automatically.</span></li>
+                <li><span><strong>Pick your gear.</strong> Choose the camera, lens and film stock from the built-in analogue catalogue — or override lens, focal length, aperture and shutter speed frame by frame.</span></li>
+                <li><span><strong>Export.</strong> Perfs writes the EXIF and gives each frame its own sequential timestamp, so the roll sorts in shooting order in Apple Photos, Lightroom and Capture One.</span></li>
+            </ol>
+            <figure class="guide-figure">
+              <div class="guide-figure-frame">
+                <img
+                  src="../../assets/preview-dark.png"
+                  alt="Perfs film scan EXIF batch editor contact sheet workspace"
+                  width="1280"
+                  height="800"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
+              <figcaption>
+                The Perfs contact sheet workspace with roll-level defaults and frame-by-frame overrides.
+              </figcaption>
+            </figure>
+          </section>
+
+          <section class="guide-section" id="why-not-generic">
+            <h2>Why not just use a generic EXIF editor?</h2>
+            <p>
+              Generic editors treat every photo as a one-off. Film arrives in rolls: same camera, same film, 24 or 36 frames that need the same treatment with small per-frame differences. Perfs is built around that shape — roll-level defaults, per-frame overrides, and timestamps that preserve frame order instead of collapsing it.
+            </p>
+            <div class="guide-table-wrap">
+              <table class="guide-specimen">
+                <thead>
+                  <tr>
+                    <th scope="col">Field</th>
+                    <th scope="col">Lab scan EXIF</th>
+                    <th scope="col">Tagged with Perfs</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Camera</td>
+                    <td class="specimen-before">NORITSU KOKI EZ Controller</td>
+                    <td class="specimen-after">Leica M6 TTL</td>
+                  </tr>
+                  <tr>
+                    <td>Lens</td>
+                    <td class="specimen-before">Not recorded</td>
+                    <td class="specimen-after">Summicron-M 35mm f/2 ASPH</td>
+                  </tr>
+                  <tr>
+                    <td>Film &amp; ISO</td>
+                    <td class="specimen-before">Not recorded</td>
+                    <td class="specimen-accent">Kodak Portra 400 · ISO 400</td>
+                  </tr>
+                  <tr>
+                    <td>Date taken</td>
+                    <td class="specimen-before">2026:12:15 18:12:00 (same for all frames)</td>
+                    <td class="specimen-after">2026:12:15 10:00:00 (+1m per frame)</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="guide-section" id="private-by-design">
+            <h2>Private by design</h2>
+            <p>
+              Your photos are processed locally on your computer. Nothing is uploaded, there is no account, and there is no telemetry. Your original scans are not overwritten.
+            </p>
+          </section>
+
+          <section class="guide-download-box" id="download">
+            <h2>Download</h2>
+            <p>
+              Perfs is free and open-source (MIT) for macOS and Windows: <a href="https://fungland.github.io/film-perfs/">https://fungland.github.io/film-perfs/</a>
+            </p>
+            <a class="cta-primary" href="../../">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              <span>Download Perfs</span>
+            </a>
+          </section>
+        </article>
+
+        <aside class="guide-toc" aria-label="On this page">
+          <p class="guide-toc-title">On this page</p>
+          <ul class="guide-toc-list">
+              <li><a href="#how-it-works" class="is-active">How it works</a></li>
+              <li><a href="#why-not-generic">Why not just use a generic EXIF editor?</a></li>
+              <li><a href="#private-by-design">Private by design</a></li>
+              <li><a href="#download">Download</a></li>
+          </ul>
+          <a class="guide-toc-back" href="../">All guides</a>
+        </aside>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span class="footer-brand">
+          Perfs · Open-source MIT License
+        </span>
+        <nav class="footer-locales" aria-label="Languages">
+          <a href="./" hreflang="en" class="is-current" aria-current="page">English</a>
+          <a href="../../zh-hk/guides/add-exif-to-film-scans/" hreflang="zh-HK">繁體中文（香港）</a>
+          <a href="../../zh-tw/guides/add-exif-to-film-scans/" hreflang="zh-TW">繁體中文（台灣）</a>
+          <a href="../../ja/guides/add-exif-to-film-scans/" hreflang="ja">日本語</a>
+        </nav>
+        <div class="footer-links">
+          <a href="../">Guides</a>
+          <a
+            href="https://github.com/fungland/film-perfs"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub
+          </a>
+          <a
+            href="https://github.com/fungland/film-perfs/releases"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Releases
+          </a>
+          <a
+            href="https://github.com/fungland/film-perfs/issues"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Report an Issue
+          </a>
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      (() => {
+        const header = document.getElementById("site-header");
+        if (header) {
+          const onScroll = () => header.classList.toggle("is-scrolled", window.scrollY > 12);
+          onScroll();
+          window.addEventListener("scroll", onScroll, { passive: true });
+        }
+        const langSelect = document.getElementById("guide-lang-select");
+        if (langSelect) {
+          langSelect.addEventListener("change", (e) => {
+            const target = e.target.value;
+            if (target && target !== "./") {
+              window.location.assign(target + window.location.hash);
+            }
+          });
+        }
+        const tocLinks = Array.from(document.querySelectorAll(".guide-toc-list a"));
+        const sections = tocLinks
+          .map((link) => document.querySelector(link.getAttribute("href")))
+          .filter(Boolean);
+        if ("IntersectionObserver" in window && sections.length > 0) {
+          const setActive = (id) => {
+            tocLinks.forEach((link) => {
+              link.classList.toggle("is-active", link.getAttribute("href") === "#" + id);
+            });
+          };
+          const observer = new IntersectionObserver(
+            (entries) => {
+              const visible = entries.find((e) => e.isIntersecting);
+              if (visible) setActive(visible.target.id);
+            },
+            { rootMargin: "-90px 0px -65% 0px", threshold: 0 }
+          );
+          sections.forEach((section) => observer.observe(section));
+        }
+      })();
+    </script>
+  </body>
+</html>

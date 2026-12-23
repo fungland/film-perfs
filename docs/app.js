@@ -17,6 +17,7 @@
         compare: "Before & After",
         workflow: "How It Works",
         install: "Install",
+        guides: "Guides",
       },
       hero: {
         title: "Your film camera belongs in every scan.",
@@ -146,6 +147,7 @@
       },
       footer: {
         license: "Open-source MIT License",
+        guides: "Guides",
         releases: "Releases",
         issues: "Report an Issue",
       },
@@ -158,6 +160,7 @@
         compare: "前後對比",
         workflow: "使用步驟",
         install: "安裝指南",
+        guides: "教學指南",
       },
       hero: {
         title: "為每格菲林保留機鏡記錄。",
@@ -287,6 +290,7 @@
       },
       footer: {
         license: "MIT 開源授權",
+        guides: "教學指南",
         releases: "版本發佈",
         issues: "回報問題",
       },
@@ -299,6 +303,7 @@
         compare: "前後對比",
         workflow: "使用步驟",
         install: "安裝指南",
+        guides: "教學指南",
       },
       hero: {
         title: "為每張底片保留機鏡紀錄。",
@@ -428,6 +433,7 @@
       },
       footer: {
         license: "MIT 開源授權",
+        guides: "教學指南",
         releases: "版本發布",
         issues: "回報問題",
       },
@@ -440,6 +446,7 @@
         compare: "整理前・後",
         workflow: "使い方",
         install: "導入手順",
+        guides: "ガイド",
       },
       hero: {
         title: "フィルムに愛機の記録を。",
@@ -569,6 +576,7 @@
       },
       footer: {
         license: "MIT オープンソースライセンス",
+        guides: "ガイド",
         releases: "リリース一覧",
         issues: "問題を報告",
       },

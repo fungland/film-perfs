@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>フィルムスキャン画像にカメラ・レンズ・フィルムの EXIF を一括で書き込む方法 | Perfs</title>
+    <meta name="description" content="現像所のスキャン画像の EXIF には、愛機ではなくスキャナー名が記録されがちです。macOS・Windows 対応の無料オープンソースアプリ Perfs で、ロール単位でカメラ・レンズ・フィルム情報と連番タイムスタンプを一括記録できます。" />
+    <link rel="canonical" href="https://fungland.github.io/film-perfs/ja/guides/add-exif-to-film-scans/" />
+    <link rel="alternate" hreflang="en" href="https://fungland.github.io/film-perfs/guides/add-exif-to-film-scans/" />
+    <link rel="alternate" hreflang="zh-HK" href="https://fungland.github.io/film-perfs/zh-hk/guides/add-exif-to-film-scans/" />
+    <link rel="alternate" hreflang="zh-TW" href="https://fungland.github.io/film-perfs/zh-tw/guides/add-exif-to-film-scans/" />
+    <link rel="alternate" hreflang="ja" href="https://fungland.github.io/film-perfs/ja/guides/add-exif-to-film-scans/" />
+    <link rel="alternate" hreflang="x-default" href="https://fungland.github.io/film-perfs/guides/add-exif-to-film-scans/" />
+    <link rel="alternate" type="text/markdown" href="https://fungland.github.io/film-perfs/llms.md" title="Perfs LLM Documentation" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Perfs" />
+    <meta property="og:url" content="https://fungland.github.io/film-perfs/ja/guides/add-exif-to-film-scans/" />
+    <meta property="og:title" content="フィルムスキャン画像にカメラ・レンズ・フィルムの EXIF を一括で書き込む方法" />
+    <meta property="og:description" content="現像所のスキャン画像の EXIF には、愛機ではなくスキャナー名が記録されがちです。macOS・Windows 対応の無料オープンソースアプリ Perfs で、ロール単位でカメラ・レンズ・フィルム情報と連番タイムスタンプを一括記録できます。" />
+    <meta property="og:locale" content="ja_JP" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta property="og:locale:alternate" content="zh_HK" />
+    <meta property="og:locale:alternate" content="zh_TW" />
+    <meta property="og:image" content="https://fungland.github.io/film-perfs/assets/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Perfs フィルムスキャン EXIF 一括編集コンタクトシート画面" />
+    <meta property="article:published_time" content="2026-12-24" />
+    <meta property="article:modified_time" content="2026-12-23" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="フィルムスキャン画像にカメラ・レンズ・フィルムの EXIF を一括で書き込む方法" />
+    <meta name="twitter:description" content="現像所のスキャン画像の EXIF には、愛機ではなくスキャナー名が記録されがちです。macOS・Windows 対応の無料オープンソースアプリ Perfs で、ロール単位でカメラ・レンズ・フィルム情報と連番タイムスタンプを一括記録できます。" />
+    <meta name="twitter:image" content="https://fungland.github.io/film-perfs/assets/og-image.png" />
+    <link rel="icon" type="image/png" href="../../../assets/app-icon.png" />
+    <link rel="apple-touch-icon" href="../../../assets/app-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../../../styles.css" />
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "フィルムスキャン画像にカメラ・レンズ・フィルムの EXIF を一括で書き込む方法",
+      "description": "現像所のスキャン画像の EXIF には、愛機ではなくスキャナー名が記録されがちです。macOS・Windows 対応の無料オープンソースアプリ Perfs で、ロール単位でカメラ・レンズ・フィルム情報と連番タイムスタンプを一括記録できます。",
+      "url": "https://fungland.github.io/film-perfs/ja/guides/add-exif-to-film-scans/",
+      "datePublished": "2026-12-24",
+      "dateModified": "2026-12-23",
+      "inLanguage": "ja",
+      "image": "https://fungland.github.io/film-perfs/assets/og-image.png",
+      "author": {
+        "@type": "Person",
+        "name": "fungland",
+        "url": "https://github.com/fungland"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Perfs",
+        "url": "https://fungland.github.io/film-perfs/"
+      },
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://fungland.github.io/film-perfs/ja/guides/add-exif-to-film-scans/"
+      }
+    },
+    {
+      "@type": "HowTo",
+      "name": "フィルムスキャン画像にカメラ・レンズ・フィルムの EXIF を一括で書き込む方法",
+      "description": "現像所のスキャン画像の EXIF には、愛機ではなくスキャナー名が記録されがちです。macOS・Windows 対応の無料オープンソースアプリ Perfs で、ロール単位でカメラ・レンズ・フィルム情報と連番タイムスタンプを一括記録できます。",
+      "inLanguage": "ja",
+      "tool": [
+        {
+          "@type": "HowToTool",
+          "name": "Perfs"
+        }
+      ],
+      "step": [
+        {
+          "@type": "HowToStep",
+          "position": 1,
+          "name": "スキャン画像を読み込む",
+          "text": "現像所データのフォルダや ZIP ファイルを Perfs にドラッグ＆ドロップすると、ロールごとに自動でまとまります。",
+          "url": "https://fungland.github.io/film-perfs/ja/guides/add-exif-to-film-scans/#how-it-works"
+        },
+        {
+          "@type": "HowToStep",
+          "position": 2,
+          "name": "機材とフィルムを選ぶ",
+          "text": "内蔵のフィルム機材カタログからカメラ・レンズ・フィルム銘柄を選択します。ロール途中でレンズを交換した場合も、コマごとにレンズ・焦点距離・絞り・シャッタースピードを個別に上書きできます。",
+          "url": "https://fungland.github.io/film-perfs/ja/guides/add-exif-to-film-scans/#how-it-works"
+        },
+        {
+          "@type": "HowToStep",
+          "position": 3,
+          "name": "書き出す",
+          "text": "Perfs が標準 EXIF を書き込み、各コマに連番の撮影日時を付与します。これにより Apple 写真、Lightroom、Capture One でも撮影順に正しく並びます。",
+          "url": "https://fungland.github.io/film-perfs/ja/guides/add-exif-to-film-scans/#how-it-works"
+        }
+      ]
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Perfs",
+          "item": "https://fungland.github.io/film-perfs/ja/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "ガイド",
+          "item": "https://fungland.github.io/film-perfs/ja/guides/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "フィルムスキャン画像にカメラ・レンズ・フィルムの EXIF を一括で書き込む方法",
+          "item": "https://fungland.github.io/film-perfs/ja/guides/add-exif-to-film-scans/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+  </head>
+  <body>
+    <header class="site-header" id="site-header">
+      <div class="header-inner">
+        <a class="brand" href="../../" aria-label="Perfs ホーム">
+          <svg
+            class="brand-mark"
+            width="24"
+            height="24"
+            viewBox="0 0 64 64"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="perfsBg" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#593800" />
+                <stop offset="100%" stop-color="#362100" />
+              </linearGradient>
+            </defs>
+            <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#perfsBg)" />
+            <rect
+              x="2.75"
+              y="2.75"
+              width="58.5"
+              height="58.5"
+              rx="13.25"
+              fill="none"
+              stroke="rgba(255, 210, 130, 0.2)"
+              stroke-width="1.5"
+            />
+            <rect x="13" y="26" width="16" height="24" rx="4" fill="#FFFFFF" />
+          </svg>
+          <span class="brand-name">Perfs</span>
+        </a>
+
+        <nav class="header-nav" aria-label="メインナビゲーション">
+          <a class="nav-link is-active nav-hide-mobile" href="../" aria-current="page">ガイド</a>
+          <a class="nav-link nav-hide-mobile" href="../../#compare">整理前・後</a>
+          <a class="nav-link nav-hide-mobile" href="../../#install">導入手順</a>
+          <a
+            class="nav-link"
+            href="https://github.com/fungland/film-perfs"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub
+          </a>
+          <div class="lang-control">
+            <svg
+              class="lang-icon"
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+              <path d="M2 12h20" />
+            </svg>
+            <select id="guide-lang-select" aria-label="言語">
+              <option value="../../../zh-hk/guides/add-exif-to-film-scans/">繁體中文（香港）</option>
+              <option value="../../../zh-tw/guides/add-exif-to-film-scans/">繁體中文（台灣）</option>
+              <option value="../../../guides/add-exif-to-film-scans/">English</option>
+              <option value="./" selected>日本語</option>
+            </select>
+          </div>
+        </nav>
+      </div>
+    </header>
+
+    <main class="guide-main">
+      <div class="container guide-layout">
+        <article class="guide-article">
+          <h1 class="guide-title">フィルムスキャン画像にカメラ・レンズ・フィルムの EXIF を一括で書き込む方法</h1>
+
+          <div class="guide-intro">
+            <p>
+              現像所から受け取ったフィルムのスキャン画像は、そのままでは本来の撮影情報を持っていません。Apple 写真、Lightroom、Capture One で開くと、実際に使ったカメラやレンズ、フィルム銘柄ではなく、Noritsu・Fujifilm Frontier・Pakon といったラボスキャナー名が EXIF に記録されています。さらに厄介なことに、1 本分の全コマが同じ書き出し日時になっていることも多く、写真ライブラリ上で 1 ロール全体が同じ瞬間の写真としてまとまってしまいます。
+            </p>
+            <p>
+              1 コマずつ手作業で書き換えることもできますが、ロール単位でまとめて整理するほうがずっと確実です。
+            </p>
+            <p>
+              <strong>Perfs</strong> は、まさにこの作業のために作られた macOS・Windows 対応の無料オープンソース・デスクトップアプリです。フィルムスキャン画像にカメラ・レンズ・フィルムの EXIF を一括で書き込めます。
+            </p>
+          </div>
+
+          <section class="guide-section" id="how-it-works">
+            <h2>使い方</h2>
+            <ol class="guide-steps">
+                <li><span><strong>スキャン画像を読み込む.</strong> 現像所データのフォルダや ZIP ファイルを Perfs にドラッグ＆ドロップすると、ロールごとに自動でまとまります。</span></li>
+                <li><span><strong>機材とフィルムを選ぶ.</strong> 内蔵のフィルム機材カタログからカメラ・レンズ・フィルム銘柄を選択します。ロール途中でレンズを交換した場合も、コマごとにレンズ・焦点距離・絞り・シャッタースピードを個別に上書きできます。</span></li>
+                <li><span><strong>書き出す.</strong> Perfs が標準 EXIF を書き込み、各コマに連番の撮影日時を付与します。これにより Apple 写真、Lightroom、Capture One でも撮影順に正しく並びます。</span></li>
+            </ol>
+            <figure class="guide-figure">
+              <div class="guide-figure-frame">
+                <img
+                  src="../../../assets/preview-dark.png"
+                  alt="Perfs フィルムスキャン EXIF 一括編集コンタクトシート画面"
+                  width="1280"
+                  height="800"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
+              <figcaption>
+                ロール共通設定とコマ単位の上書きをひと目で管理できる Perfs のコンタクトシート画面。
+              </figcaption>
+            </figure>
+          </section>
+
+          <section class="guide-section" id="why-not-generic">
+            <h2>一般的な EXIF エディターとの違い</h2>
+            <p>
+              一般的な EXIF エディターは 1 枚ごとの個別編集を前提としています。しかしフィルム写真はロール単位で生まれます。同じカメラ・同じフィルムで撮った 24 枚や 36 枚に共通の情報を入れつつ、特定のコマだけ細かく変える必要があります。Perfs はその構造に合わせて設計されており、ロール共通のデフォルト設定、コマごとの個別上書き、そしてコマ順を崩さない連番タイムスタンプを備えています。
+            </p>
+            <div class="guide-table-wrap">
+              <table class="guide-specimen">
+                <thead>
+                  <tr>
+                    <th scope="col">項目</th>
+                    <th scope="col">ラボスキャン（整理前）</th>
+                    <th scope="col">Perfs で整理後</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>カメラ</td>
+                    <td class="specimen-before">NORITSU KOKI EZ Controller</td>
+                    <td class="specimen-after">Leica M6 TTL</td>
+                  </tr>
+                  <tr>
+                    <td>レンズ</td>
+                    <td class="specimen-before">記録なし</td>
+                    <td class="specimen-after">Summicron-M 35mm f/2 ASPH</td>
+                  </tr>
+                  <tr>
+                    <td>フィルム &amp; ISO</td>
+                    <td class="specimen-before">記録なし</td>
+                    <td class="specimen-accent">Kodak Portra 400 · ISO 400</td>
+                  </tr>
+                  <tr>
+                    <td>撮影日時</td>
+                    <td class="specimen-before">2026:12:15 18:12:00（全コマ同一日時）</td>
+                    <td class="specimen-after">2026:12:15 10:00:00（コマごとに +1m）</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="guide-section" id="private-by-design">
+            <h2>プライバシー重視のオフライン設計</h2>
+            <p>
+              写真はすべてお使いのパソコン内でローカル処理されます。外部へのアップロード、アカウント登録、テレメトリ送信は一切ありません。元のスキャン画像が上書きされることもありません。
+            </p>
+          </section>
+
+          <section class="guide-download-box" id="download">
+            <h2>ダウンロード</h2>
+            <p>
+              Perfs は MIT ライセンスの無料オープンソースアプリ（macOS・Windows 対応）です：<a href="https://fungland.github.io/film-perfs/">https://fungland.github.io/film-perfs/</a>
+            </p>
+            <a class="cta-primary" href="../../">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              <span>Perfs をダウンロード</span>
+            </a>
+          </section>
+        </article>
+
+        <aside class="guide-toc" aria-label="目次">
+          <p class="guide-toc-title">目次</p>
+          <ul class="guide-toc-list">
+              <li><a href="#how-it-works" class="is-active">使い方</a></li>
+              <li><a href="#why-not-generic">一般的な EXIF エディターとの違い</a></li>
+              <li><a href="#private-by-design">プライバシー重視のオフライン設計</a></li>
+              <li><a href="#download">ダウンロード</a></li>
+          </ul>
+          <a class="guide-toc-back" href="../">ガイド一覧へ</a>
+        </aside>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span class="footer-brand">
+          Perfs · MIT オープンソースライセンス
+        </span>
+        <nav class="footer-locales" aria-label="Languages">
+          <a href="../../../guides/add-exif-to-film-scans/" hreflang="en">English</a>
+          <a href="../../../zh-hk/guides/add-exif-to-film-scans/" hreflang="zh-HK">繁體中文（香港）</a>
+          <a href="../../../zh-tw/guides/add-exif-to-film-scans/" hreflang="zh-TW">繁體中文（台灣）</a>
+          <a href="./" hreflang="ja" class="is-current" aria-current="page">日本語</a>
+        </nav>
+        <div class="footer-links">
+          <a href="../">ガイド</a>
+          <a
+            href="https://github.com/fungland/film-perfs"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub
+          </a>
+          <a
+            href="https://github.com/fungland/film-perfs/releases"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            リリース一覧
+          </a>
+          <a
+            href="https://github.com/fungland/film-perfs/issues"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            問題を報告
+          </a>
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      (() => {
+        const header = document.getElementById("site-header");
+        if (header) {
+          const onScroll = () => header.classList.toggle("is-scrolled", window.scrollY > 12);
+          onScroll();
+          window.addEventListener("scroll", onScroll, { passive: true });
+        }
+        const langSelect = document.getElementById("guide-lang-select");
+        if (langSelect) {
+          langSelect.addEventListener("change", (e) => {
+            const target = e.target.value;
+            if (target && target !== "./") {
+              window.location.assign(target + window.location.hash);
+            }
+          });
+        }
+        const tocLinks = Array.from(document.querySelectorAll(".guide-toc-list a"));
+        const sections = tocLinks
+          .map((link) => document.querySelector(link.getAttribute("href")))
+          .filter(Boolean);
+        if ("IntersectionObserver" in window && sections.length > 0) {
+          const setActive = (id) => {
+            tocLinks.forEach((link) => {
+              link.classList.toggle("is-active", link.getAttribute("href") === "#" + id);
+            });
+          };
+          const observer = new IntersectionObserver(
+            (entries) => {
+              const visible = entries.find((e) => e.isIntersecting);
+              if (visible) setActive(visible.target.id);
+            },
+            { rootMargin: "-90px 0px -65% 0px", threshold: 0 }
+          );
+          sections.forEach((section) => observer.observe(section));
+        }
+      })();
+    </script>
+  </body>
+</html>

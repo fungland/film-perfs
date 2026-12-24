@@ -563,5 +563,29 @@
     "slide3Bullet1": "招牌與車牌等背景細節仍會顯示，傳送前請先檢查預覽影像",
     "slide3Bullet2": "確認座標後可使用範圍滑桿批次套用至相鄰照片",
     "slide3Bullet3": "隨時可切換至「手動設定」搜尋地名或直接在地圖選位"
+  },
+  "negativePreview": {
+    "promptMessage_one": "偵測到 1 張疑似未反轉的負片掃描照片。要開啟反轉預覽嗎？（僅供預覽，原始掃描檔案絕不會被修改）",
+    "promptMessage_other": "偵測到 {{count}} 張疑似未反轉的負片掃描照片。要開啟反轉預覽嗎？（僅供預覽，原始掃描檔案絕不會被修改）",
+    "showInvertedBtn": "顯示反轉預覽",
+    "keepOriginalBtn": "維持原狀",
+    "badgePreviewOnly": "僅供預覽 · 不改原檔",
+    "badgePreviewOnlyTooltip": "CSS 反轉濾鏡僅套用於縮圖預覽，原始掃描檔與匯出檔案絕不會被修改。",
+    "sectionTitle": "負片預覽",
+    "modeAuto": "自動",
+    "modeOriginal": "原圖",
+    "modeInverted": "反轉預覽",
+    "resetFrameOverride": "重設",
+    "helperNote": "僅供縮圖預覽，原始檔案與匯出結果絕不會被修改。",
+    "contextInvert": "顯示反轉預覽（僅供預覽）",
+    "contextOriginal": "維持原圖預覽",
+    "enabledToast": "已開啟反轉預覽（僅供預覽，不改原檔）",
+    "restoredToast": "已還原原圖預覽",
+    "colorModeAria": "負片色彩類型",
+    "colorModeAuto": "自動",
+    "colorModeColor": "彩色",
+    "colorModeMono": "黑白",
+    "restoreOriginalBtn": "還原原圖",
+    "restoreOriginalTooltip": "關閉反轉預覽並將整捲縮圖還原為原圖顯示"
   }
 }

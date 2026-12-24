@@ -30,6 +30,29 @@ pub struct ExifMetadata {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct NegativeChannelStats {
+    pub r_low: f32,
+    pub r_high: f32,
+    pub g_low: f32,
+    pub g_high: f32,
+    pub b_low: f32,
+    pub b_high: f32,
+    pub l_low: f32,
+    pub l_high: f32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NegativeHint {
+    pub is_likely_negative: bool,
+    pub confidence: f32,
+    pub kind: String,
+    #[serde(default)]
+    pub channel_stats: Option<NegativeChannelStats>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ImageItem {
     pub path: String,
     pub file_name: String,
@@ -38,6 +61,8 @@ pub struct ImageItem {
     pub thumbnail: Option<String>,
     pub exif: ExifMetadata,
     pub error: Option<String>,
+    #[serde(default)]
+    pub negative_hint: Option<NegativeHint>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]

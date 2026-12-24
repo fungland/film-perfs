@@ -563,5 +563,29 @@
     "slide3Bullet1": "Shop signs & license plates remain visible — double-check the preview first",
     "slide3Bullet2": "Apply confirmed coordinates across frames using the Range Slider",
     "slide3Bullet3": "Switch to Manual Location search & map picker anytime"
+  },
+  "negativePreview": {
+    "promptMessage_one": "1 frame looks like an uninverted negative scan. Enable inverted preview? Original scan files are never modified (preview-only).",
+    "promptMessage_other": "{{count}} frames look like uninverted negative scans. Enable inverted preview? Original scan files are never modified (preview-only).",
+    "showInvertedBtn": "Show Inverted Preview",
+    "keepOriginalBtn": "Keep Original",
+    "badgePreviewOnly": "Preview only · Original untouched",
+    "badgePreviewOnlyTooltip": "CSS preview filter applied to thumbnails only. Original scan files and exports are never modified.",
+    "sectionTitle": "Negative Preview",
+    "modeAuto": "Auto",
+    "modeOriginal": "Original",
+    "modeInverted": "Inverted",
+    "resetFrameOverride": "Reset",
+    "helperNote": "Preview only — original files and exports are never modified.",
+    "contextInvert": "Show Inverted Preview (Preview Only)",
+    "contextOriginal": "Keep Original Preview",
+    "enabledToast": "Inverted preview enabled (preview-only · original untouched)",
+    "restoredToast": "Original preview restored",
+    "colorModeAria": "Negative color mode",
+    "colorModeAuto": "Auto",
+    "colorModeColor": "Color",
+    "colorModeMono": "B&W",
+    "restoreOriginalBtn": "Restore Original",
+    "restoreOriginalTooltip": "Turn off inverted preview and restore original thumbnails for this roll"
   }
 }

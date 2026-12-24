@@ -563,5 +563,29 @@
     "slide3Bullet1": "看板やナンバープレートは残るため、送信前にプレビューをご確認ください",
     "slide3Bullet2": "確定した座標は範囲スライダーで連続するコマに一括適用できます",
     "slide3Bullet3": "いつでも「手動設定」の検索・地図ピッカーへ切り替えられます"
+  },
+  "negativePreview": {
+    "promptMessage_one": "未反転のネガらしいスキャン画像が 1 枚見つかりました。反転プレビューを表示しますか？（プレビュー専用・元ファイルは一切変更されません）",
+    "promptMessage_other": "未反転のネガらしいスキャン画像が {{count}} 枚見つかりました。反転プレビューを表示しますか？（プレビュー専用・元ファイルは一切変更されません）",
+    "showInvertedBtn": "反転プレビューを表示",
+    "keepOriginalBtn": "そのままにする",
+    "badgePreviewOnly": "プレビュー専用・元ファイル不変",
+    "badgePreviewOnlyTooltip": "CSS フィルターはサムネイル表示にのみ適用されます。元ファイルおよび書き出し画像は一切変更されません。",
+    "sectionTitle": "ネガプレビュー",
+    "modeAuto": "自動",
+    "modeOriginal": "オリジナル",
+    "modeInverted": "反転",
+    "resetFrameOverride": "リセット",
+    "helperNote": "プレビュー専用です。元ファイルや書き出し画像は変更されません。",
+    "contextInvert": "反転プレビューを表示（プレビュー専用）",
+    "contextOriginal": "オリジナル表示に戻す",
+    "enabledToast": "反転プレビューを表示中（プレビュー専用・元ファイル不変）",
+    "restoredToast": "オリジナル表示に戻しました",
+    "colorModeAria": "ネガの種別",
+    "colorModeAuto": "自動",
+    "colorModeColor": "カラー",
+    "colorModeMono": "モノクロ",
+    "restoreOriginalBtn": "元に戻す",
+    "restoreOriginalTooltip": "反転プレビューをオフにしてロール全体のサムネイルをオリジナル表示に戻す"
   }
 }

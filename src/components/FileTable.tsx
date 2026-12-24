@@ -6,6 +6,7 @@ import {
   Camera,
   Check,
   Clock,
+  Contrast,
   Film,
   Image as ImageIcon,
   ImagePlus,
@@ -22,11 +23,18 @@ import {
   PERFS_TIPS_RESET_EVENT,
 } from "../data/whatsNew";
 import {
+  type CatalogFilm,
+  computeRollNegativeBaseStats,
+  computeSvgNegativeFilterSpec,
   type CopiedMetadataEntry,
   type FilmRoll,
   formatFrameOffsetBadge,
   formatLensOverridePill,
+  type NegativePreviewMode,
+  resolveFrameNegativePreview,
   type RollTimestampResolution,
+  summarizeRollNegativeDetection,
+  type SvgNegativeFilterSpec,
   type TimeIncrementStepSeconds,
 } from "../types/exif";
 import {
@@ -60,6 +68,14 @@ interface FileTableProps {
     targetFramePaths: string[],
     entry: CopiedMetadataEntry
   ) => void;
+  catalogFilms: CatalogFilm[];
+  onAcceptNegativePrompt: () => void;
+  onDismissNegativePrompt: () => void;
+  onSetFramesNegativePreviewOverride: (
+    targetFramePaths: string[],
+    mode: NegativePreviewMode
+  ) => void;
+  onRestoreOriginalNegativePreview: () => void;
 }
 
 function renderTipWithKeycaps(text: string, isMac: boolean): React.ReactNode {
@@ -140,6 +156,11 @@ export const FileTable: React.FC<FileTableProps> = ({
   copiedMetadata,
   onStoreCopiedMetadata,
   onPasteMetadata,
+  catalogFilms,
+  onAcceptNegativePrompt,
+  onDismissNegativePrompt,
+  onSetFramesNegativePreviewOverride,
+  onRestoreOriginalNegativePreview,
 }) => {
   const { t } = useTranslation();
   const { frames, config, selectedFrameIds } = roll;
@@ -185,6 +206,30 @@ export const FileTable: React.FC<FileTableProps> = ({
     () => new Set(selectedFrameIds),
     [selectedFrameIds]
   );
+
+  const negativeSummary = useMemo(
+    () => summarizeRollNegativeDetection(roll, catalogFilms),
+    [roll, catalogFilms]
+  );
+
+  const negativeFilterMap = useMemo(() => {
+    const map = new Map<string, SvgNegativeFilterSpec>();
+    if (negativeSummary.activeInvertedCount === 0) return map;
+    const rollMedianStats = computeRollNegativeBaseStats(roll);
+    const safeRollId = roll.id.replace(/[^a-zA-Z0-9_-]/g, "");
+    roll.frames.forEach((item, idx) => {
+      const preview = resolveFrameNegativePreview(item, roll, catalogFilms);
+      if (!preview.isInverted) return;
+      const spec = computeSvgNegativeFilterSpec(
+        `perfs-neg-${safeRollId}-${idx}`,
+        preview.kind,
+        item.negativeHint?.channelStats,
+        rollMedianStats
+      );
+      map.set(item.path, spec);
+    });
+    return map;
+  }, [roll, catalogFilms, negativeSummary.activeInvertedCount]);
 
   const cameraSummary = [config.make.value.trim(), config.model.value.trim()]
     .filter(Boolean)
@@ -245,6 +290,45 @@ export const FileTable: React.FC<FileTableProps> = ({
       }}
       className="relative flex-1 min-h-0 flex flex-col bg-[#F7F2E9] dark:bg-[#0F0D0B] overflow-hidden"
     >
+      {/* Hidden inline SVG filter definitions for adaptive negative inversion (never display:none for WKWebView compat) */}
+      {negativeFilterMap.size > 0 && (
+        <svg
+          aria-hidden="true"
+          focusable="false"
+          className="absolute w-0 h-0 overflow-hidden pointer-events-none"
+        >
+          <defs>
+            {Array.from(negativeFilterMap.values()).map((spec) => (
+              <filter
+                key={spec.id}
+                id={spec.id}
+                colorInterpolationFilters="sRGB"
+              >
+                {spec.kind === "monochrome" && (
+                  <feColorMatrix type="saturate" values="0" />
+                )}
+                <feComponentTransfer>
+                  <feFuncR
+                    type="linear"
+                    slope={spec.rSlope.toFixed(4)}
+                    intercept={spec.rIntercept.toFixed(4)}
+                  />
+                  <feFuncG
+                    type="linear"
+                    slope={spec.gSlope.toFixed(4)}
+                    intercept={spec.gIntercept.toFixed(4)}
+                  />
+                  <feFuncB
+                    type="linear"
+                    slope={spec.bSlope.toFixed(4)}
+                    intercept={spec.bIntercept.toFixed(4)}
+                  />
+                </feComponentTransfer>
+              </filter>
+            ))}
+          </defs>
+        </svg>
+      )}
       {isDragHovering && (
         <div className="absolute inset-4 z-30 rounded-2xl bg-[#F7F2E9]/85 dark:bg-[#0F0D0B]/85 backdrop-blur-sm flex flex-col items-center justify-center pointer-events-none">
           <span aria-hidden="true" className="absolute top-3 left-3 w-7 h-7 border-t-2 border-l-2 border-amber-500 rounded-tl-md" />
@@ -340,6 +424,54 @@ export const FileTable: React.FC<FileTableProps> = ({
 
         {/* Right: Minimal Utility Icons (Add Loose Photos / Clear Session) */}
         <div className="flex items-center gap-1.5 shrink-0">
+          {negativeSummary.activeInvertedCount > 0 ? (
+            <span
+              data-testid="preview-only-invert-badge"
+              title={t("negativePreview.badgePreviewOnlyTooltip")}
+              className="inline-flex items-center gap-1.5 pl-2 pr-1 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-[0.625rem] font-medium text-[#8C5A1E] dark:text-amber-300 whitespace-nowrap"
+            >
+              <Contrast className="w-3 h-3 shrink-0" />
+              <span className="hidden sm:inline">
+                {t("negativePreview.badgePreviewOnly")}
+              </span>
+              <span
+                aria-hidden="true"
+                className="hidden sm:inline h-3 w-px bg-amber-500/30"
+              />
+              <button
+                type="button"
+                data-testid="restore-negative-preview-btn"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onRestoreOriginalNegativePreview();
+                }}
+                title={t("negativePreview.restoreOriginalTooltip")}
+                aria-label={t("negativePreview.restoreOriginalTooltip")}
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[0.625rem] font-semibold text-[#6E4514] hover:text-[#2C2218] hover:bg-amber-500/20 dark:text-amber-200 dark:hover:text-white dark:hover:bg-amber-500/25 transition-colors whitespace-nowrap"
+              >
+                <RotateCcw className="w-2.5 h-2.5 shrink-0" />
+                <span>{t("negativePreview.restoreOriginalBtn")}</span>
+              </button>
+            </span>
+          ) : (
+            !negativeSummary.shouldShowPrompt &&
+            (negativeSummary.isRollFlagged ||
+              Boolean(roll.negativePromptDismissed)) && (
+              <button
+                type="button"
+                data-testid="enable-negative-preview-btn"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onAcceptNegativePrompt();
+                }}
+                title={t("negativePreview.badgePreviewOnlyTooltip")}
+                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#EFE8DC]/80 hover:bg-[#E5DAC8] dark:bg-[#221D18] dark:hover:bg-[#2C2620] border border-[#8B7355]/25 dark:border-white/[0.08] text-[0.625rem] font-medium text-[#5C4934] hover:text-[#2C2218] dark:text-[#D5C9BA] dark:hover:text-amber-200 transition-colors whitespace-nowrap"
+              >
+                <Contrast className="w-3 h-3 text-[#8C5A1E] dark:text-amber-400 shrink-0" />
+                <span>{t("negativePreview.showInvertedBtn")}</span>
+              </button>
+            )
+          )}
           <span className="text-[0.6875rem] font-mono tabular-nums text-[#8B7355] dark:text-[#786D61] px-1.5">
             {t("contactSheet.framesBadge", { count: frames.length })}
           </span>
@@ -363,6 +495,43 @@ export const FileTable: React.FC<FileTableProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Detection-Gated Opt-In Negative Preview Banner (Never Auto-Inverts) */}
+      {negativeSummary.shouldShowPrompt && (
+        <div
+          data-testid="negative-detect-prompt"
+          role="status"
+          aria-live="polite"
+          className="shrink-0 px-5 py-2.5 border-b border-amber-500/25 bg-amber-500/10 dark:bg-amber-500/[0.08] flex flex-wrap items-center justify-between gap-3"
+        >
+          <div className="flex items-center gap-2.5 min-w-0 text-xs text-[#4A3315] dark:text-amber-100">
+            <Contrast className="w-4 h-4 text-[#8C5A1E] dark:text-amber-400 shrink-0" />
+            <span className="leading-snug">
+              {t("negativePreview.promptMessage", {
+                count: negativeSummary.flaggedCount,
+              })}
+            </span>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              data-testid="negative-prompt-dismiss-btn"
+              onClick={onDismissNegativePrompt}
+              className="px-2.5 py-1 rounded-lg text-[0.6875rem] font-medium text-[#6E563D] hover:text-[#2C2218] hover:bg-[#EFE8DC]/70 dark:text-[#C5B9AA] dark:hover:text-[#F4EFE6] dark:hover:bg-white/[0.06] transition-colors whitespace-nowrap"
+            >
+              {t("negativePreview.keepOriginalBtn")}
+            </button>
+            <button
+              type="button"
+              data-testid="negative-prompt-enable-btn"
+              onClick={onAcceptNegativePrompt}
+              className="px-3 py-1 rounded-lg text-[0.6875rem] font-semibold bg-amber-500 hover:bg-amber-400 text-zinc-950 shadow-sm transition-colors whitespace-nowrap"
+            >
+              {t("negativePreview.showInvertedBtn")}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* 35mm Contact Sheet Grid (Borderless Editorial Proof Frames) */}
       <div
@@ -393,6 +562,14 @@ export const FileTable: React.FC<FileTableProps> = ({
           const scannerName = [item.exif.make, item.exif.model]
             .filter(Boolean)
             .join(" ");
+          const negativePreview = resolveFrameNegativePreview(
+            item,
+            roll,
+            catalogFilms
+          );
+          const negativeFilterSpec = negativePreview.isInverted
+            ? negativeFilterMap.get(item.path)
+            : undefined;
 
           return (
             <div
@@ -469,6 +646,13 @@ export const FileTable: React.FC<FileTableProps> = ({
                       src={item.thumbnail}
                       alt={item.fileName}
                       className="w-full h-full object-cover"
+                      style={
+                        negativeFilterSpec
+                          ? {
+                              filter: `url(#${negativeFilterSpec.id}) contrast(1.04)`,
+                            }
+                          : undefined
+                      }
                       loading="lazy"
                       decoding="async"
                     />
@@ -660,6 +844,15 @@ export const FileTable: React.FC<FileTableProps> = ({
                       ? t("contactSheet.gpsPresent")
                       : t("contactSheet.gpsClean")}
                   </div>
+                  {negativePreview.isInverted && (
+                    <div
+                      title={t("negativePreview.badgePreviewOnlyTooltip")}
+                      className="pt-0.5 text-[0.625rem] text-[#8C5A1E] dark:text-amber-300 flex items-center gap-1"
+                    >
+                      <Contrast className="w-2.5 h-2.5 shrink-0" />
+                      <span>{t("negativePreview.badgePreviewOnly")}</span>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -724,6 +917,11 @@ export const FileTable: React.FC<FileTableProps> = ({
               onPasteMetadata={onPasteMetadata}
               onOpenAiLocation={onOpenAiLocationLookup}
               onOpenManualLocation={onOpenManualLocation}
+              isFrameInverted={
+                resolveFrameNegativePreview(target, roll, catalogFilms)
+                  .isInverted
+              }
+              onSetPreviewOverride={onSetFramesNegativePreviewOverride}
             />
           );
         })()}

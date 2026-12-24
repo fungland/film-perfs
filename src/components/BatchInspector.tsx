@@ -9,6 +9,7 @@ import {
   Check,
   ChevronDown,
   Compass,
+  Contrast,
   CopyCheck,
   Film,
   Layers,
@@ -40,9 +41,13 @@ import {
   formatStepShortLabel,
   type FrameLensOverride,
   type GearCatalog,
+  type NegativeColorMode,
+  type NegativePreviewMode,
   resolveEffectiveFrameLens,
+  resolveFrameNegativePreview,
   type RollExifConfig,
   type RollTimestampResolution,
+  summarizeRollNegativeDetection,
   type TimeIncrementStepSeconds,
 } from "../types/exif";
 import { type ComboboxGroup, GroupedCombobox } from "./GroupedCombobox";
@@ -82,6 +87,17 @@ interface BatchInspectorProps {
   onSelectPreset: (presetId: string) => void;
   onOpenSavePresetModal: () => void;
   onDeletePreset: (presetId: string) => void;
+  onSetRollNegativePreviewMode: (mode: NegativePreviewMode) => void;
+  onSetFramesNegativePreviewOverride: (
+    targetFramePaths: string[],
+    mode: NegativePreviewMode
+  ) => void;
+  onSetRollNegativeColorMode: (mode: NegativeColorMode) => void;
+  onSetFramesNegativeColorOverride: (
+    targetFramePaths: string[],
+    mode: NegativeColorMode
+  ) => void;
+  onRestoreOriginalNegativePreview: () => void;
 }
 
 function normalizeBrandToken(raw: string): string {
@@ -213,6 +229,11 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
   onSelectPreset,
   onOpenSavePresetModal,
   onDeletePreset,
+  onSetRollNegativePreviewMode,
+  onSetFramesNegativePreviewOverride,
+  onSetRollNegativeColorMode,
+  onSetFramesNegativeColorOverride,
+  onRestoreOriginalNegativePreview,
 }) => {
   const { t } = useTranslation();
   const { config, selectedPresetId } = roll;
@@ -1667,6 +1688,198 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
             );
           })()}
         </div>
+
+        {/* Section 5: Opt-In Negative Preview (Adaptive SVG Thumbnail-Only, Non-Destructive) */}
+        {(() => {
+          const anySelectedHasPreviewOverride = selectedFrames.some(
+            (f) =>
+              f.negativePreviewOverride != null ||
+              f.negativeColorOverride != null
+          );
+          const negativeSummary = summarizeRollNegativeDetection(
+            roll,
+            gearCatalog.films
+          );
+          const activeMode: NegativePreviewMode = (() => {
+            if (!isFrameMode) {
+              return roll.negativePreviewMode ?? "auto";
+            }
+            const first = selectedFrames[0]?.negativePreviewOverride ?? "auto";
+            const allSame = selectedFrames.every(
+              (f) => (f.negativePreviewOverride ?? "auto") === first
+            );
+            return allSame ? first : "auto";
+          })();
+
+          const activeColorMode: NegativeColorMode = (() => {
+            if (!isFrameMode) {
+              return roll.negativeColorMode ?? "auto";
+            }
+            const first = selectedFrames[0]?.negativeColorOverride ?? "auto";
+            const allSame = selectedFrames.every(
+              (f) => (f.negativeColorOverride ?? "auto") === first
+            );
+            return allSame ? first : "auto";
+          })();
+
+          const isScopeInverted = isFrameMode
+            ? selectedFrames.some(
+                (f) =>
+                  resolveFrameNegativePreview(f, roll, gearCatalog.films)
+                    .isInverted
+              )
+            : negativeSummary.activeInvertedCount > 0;
+          const canRestoreRollPreview =
+            negativeSummary.activeInvertedCount > 0 ||
+            (roll.negativeColorMode ?? "auto") !== "auto" ||
+            roll.frames.some(
+              (f) =>
+                f.negativePreviewOverride != null ||
+                f.negativeColorOverride != null
+            );
+
+          const modes: Array<{ id: NegativePreviewMode; label: string }> = [
+            { id: "auto", label: t("negativePreview.modeAuto") },
+            { id: "original", label: t("negativePreview.modeOriginal") },
+            { id: "inverted", label: t("negativePreview.modeInverted") },
+          ];
+
+          const colorModes: Array<{ id: NegativeColorMode; label: string }> = [
+            { id: "auto", label: t("negativePreview.colorModeAuto") },
+            { id: "color", label: t("negativePreview.colorModeColor") },
+            { id: "monochrome", label: t("negativePreview.colorModeMono") },
+          ];
+
+          return (
+            <div
+              data-testid="negative-preview-card"
+              className="px-4 py-4 border-t border-[#8B7355]/15 dark:border-[#2C2621] space-y-2.5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[0.625rem] font-mono font-semibold uppercase tracking-wider text-[#8B7355] dark:text-[#786D61] inline-flex items-center gap-1.5">
+                  <Contrast className="w-3 h-3 text-[#8C5A1E] dark:text-amber-400" />
+                  <span>{t("negativePreview.sectionTitle")}</span>
+                </span>
+
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {isFrameMode && anySelectedHasPreviewOverride && (
+                    <button
+                      type="button"
+                      data-testid="reset-frame-preview-btn"
+                      onClick={() => {
+                        const paths = selectedFrames.map((f) => f.path);
+                        onSetFramesNegativePreviewOverride(paths, "auto");
+                        onSetFramesNegativeColorOverride(paths, "auto");
+                      }}
+                      className="text-[0.625rem] font-semibold text-[#8C5A1E] dark:text-amber-300 hover:underline"
+                    >
+                      {t("negativePreview.resetFrameOverride")}
+                    </button>
+                  )}
+                  {!isFrameMode && canRestoreRollPreview && (
+                    <button
+                      type="button"
+                      data-testid="reset-roll-preview-btn"
+                      onClick={onRestoreOriginalNegativePreview}
+                      title={t("negativePreview.restoreOriginalTooltip")}
+                      className="text-[0.625rem] font-semibold text-[#8C5A1E] dark:text-amber-300 hover:underline whitespace-nowrap"
+                    >
+                      {t("negativePreview.restoreOriginalBtn")}
+                    </button>
+                  )}
+                  <span className="text-[0.625rem] font-mono text-[#8B7355] dark:text-[#786D61]">
+                    {isFrameMode
+                      ? t("inspector.frameTimeSectionBadge", {
+                          count: selectedFrames.length,
+                        })
+                      : t("inspector.rollWideBadge")}
+                  </span>
+                </div>
+              </div>
+
+              <div
+                role="tablist"
+                aria-label={t("negativePreview.sectionTitle")}
+                className="grid grid-cols-3 gap-0.5 p-0.5 rounded-lg bg-[#EFE8DC]/75 dark:bg-[#1D1915] border border-[#8B7355]/15 dark:border-[#2C2621]"
+              >
+                {modes.map((m) => {
+                  const isActive = activeMode === m.id;
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      data-testid={`negative-preview-mode-${m.id}`}
+                      onClick={() => {
+                        if (isFrameMode) {
+                          onSetFramesNegativePreviewOverride(
+                            selectedFrames.map((f) => f.path),
+                            m.id
+                          );
+                        } else {
+                          onSetRollNegativePreviewMode(m.id);
+                        }
+                      }}
+                      className={`px-2 py-1 rounded-md text-[0.6875rem] font-medium transition-colors whitespace-nowrap ${
+                        isActive
+                          ? "bg-white dark:bg-[#2A241E] text-[#2C2218] dark:text-amber-200 shadow-sm"
+                          : "text-[#6E563D] dark:text-[#A89C8E] hover:text-[#2C2218] dark:hover:text-[#F4EFE6]"
+                      }`}
+                    >
+                      {m.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {isScopeInverted && (
+                <div
+                  role="tablist"
+                  aria-label={t("negativePreview.colorModeAria")}
+                  data-testid="negative-color-mode-tabs"
+                  className="grid grid-cols-3 gap-0.5 p-0.5 rounded-lg bg-[#EFE8DC]/55 dark:bg-[#181411] border border-[#8B7355]/15 dark:border-[#2C2621]"
+                >
+                  {colorModes.map((cm) => {
+                    const isActive = activeColorMode === cm.id;
+                    return (
+                      <button
+                        key={cm.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={isActive}
+                        data-testid={`negative-color-mode-${cm.id}`}
+                        onClick={() => {
+                          if (isFrameMode) {
+                            onSetFramesNegativeColorOverride(
+                              selectedFrames.map((f) => f.path),
+                              cm.id
+                            );
+                          } else {
+                            onSetRollNegativeColorMode(cm.id);
+                          }
+                        }}
+                        className={`px-2 py-1 rounded-md text-[0.625rem] font-medium transition-colors whitespace-nowrap ${
+                          isActive
+                            ? "bg-white dark:bg-[#2A241E] text-[#2C2218] dark:text-amber-200 shadow-sm"
+                            : "text-[#6E563D] dark:text-[#A89C8E] hover:text-[#2C2218] dark:hover:text-[#F4EFE6]"
+                        }`}
+                      >
+                        {cm.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              <p className="text-[0.625rem] leading-snug text-[#8B7355] dark:text-[#8E8275]">
+                {negativeSummary.activeInvertedCount > 0
+                  ? t("negativePreview.badgePreviewOnly")
+                  : t("negativePreview.helperNote")}
+              </p>
+            </div>
+          );
+        })()}
       </div>
     </aside>
   );

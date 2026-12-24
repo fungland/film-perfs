@@ -69,6 +69,7 @@ import {
   getFileManagerKey,
   isPrimaryModifierPressed,
 } from "./utils/platform";
+import { analyzeNegativeFromImageSrc } from "./utils/negativeDetect";
 import {
   checkAndDownloadAppUpdate,
   INITIAL_APP_UPDATE_STATE,
@@ -111,6 +112,8 @@ import {
   type ImageItem,
   type ImportedRollGroup,
   loadAppPreferences,
+  type NegativeColorMode,
+  type NegativePreviewMode,
   normalizeCheckboxFreeConfig,
   resolveEffectiveFrameLens,
   resolveRollTimestamps,
@@ -621,6 +624,15 @@ export const App: React.FC = () => {
               timestampOverride:
                 prior?.timestampOverride ?? frame.timestampOverride ?? null,
               gpsOverride: prior?.gpsOverride ?? frame.gpsOverride ?? null,
+              negativeHint: prior?.negativeHint ?? frame.negativeHint ?? null,
+              negativePreviewOverride:
+                prior?.negativePreviewOverride ??
+                frame.negativePreviewOverride ??
+                null,
+              negativeColorOverride:
+                prior?.negativeColorOverride ??
+                frame.negativeColorOverride ??
+                null,
             });
           }
           next[existingIdx] = {
@@ -648,6 +660,10 @@ export const App: React.FC = () => {
             selectedPresetId: "",
             selectedFrameIds: [],
             lastSelectedFrameId: null,
+            negativePreviewMode: "auto",
+            negativeColorMode: "auto",
+            negativePromptAccepted: false,
+            negativePromptDismissed: false,
           };
           next.push(newRoll);
           if (!firstCreatedId) firstCreatedId = id;
@@ -1567,6 +1583,221 @@ export const App: React.FC = () => {
     [activeRoll]
   );
 
+  // Non-blocking browser canvas fallback heuristic for thumbnails without a Rust negativeHint.
+  // Never blocks loading and never auto-inverts previews.
+  const activeRollIdForDetect = activeRoll?.id ?? null;
+  const activeRollFramesMissingHintCount = activeRoll
+    ? activeRoll.frames.filter((f) => f.thumbnail && f.negativeHint == null)
+        .length
+    : 0;
+  useEffect(() => {
+    if (!activeRoll || activeRollFramesMissingHintCount === 0) return;
+    let cancelled = false;
+    const rollId = activeRoll.id;
+    const targets = activeRoll.frames
+      .filter((f) => f.thumbnail && f.negativeHint == null)
+      .slice(0, 12);
+    if (targets.length === 0) return;
+
+    void (async () => {
+      const updates = new Map<string, Awaited<ReturnType<typeof analyzeNegativeFromImageSrc>>>();
+      for (const frame of targets) {
+        if (cancelled || !frame.thumbnail) return;
+        const hint = await analyzeNegativeFromImageSrc(frame.thumbnail);
+        if (hint) {
+          updates.set(frame.path, hint);
+        }
+      }
+      if (cancelled || updates.size === 0) return;
+      setRolls((prev) =>
+        prev.map((r) => {
+          if (r.id !== rollId) return r;
+          return {
+            ...r,
+            frames: r.frames.map((f) => {
+              const hint = updates.get(f.path);
+              return hint && f.negativeHint == null
+                ? { ...f, negativeHint: hint }
+                : f;
+            }),
+          };
+        })
+      );
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeRollIdForDetect, activeRollFramesMissingHintCount]);
+
+  const handleAcceptNegativePreviewPrompt = useCallback(() => {
+    if (!activeRoll) return;
+    const targetRollId = activeRoll.id;
+    setRolls((prev) =>
+      prev.map((r) =>
+        r.id === targetRollId
+          ? {
+              ...r,
+              negativePromptAccepted: true,
+              negativePromptDismissed: false,
+              negativePreviewMode: "inverted",
+            }
+          : r
+      )
+    );
+    showTimedToast(t("negativePreview.enabledToast"));
+  }, [activeRoll, showTimedToast, t]);
+
+  const handleDismissNegativePreviewPrompt = useCallback(() => {
+    if (!activeRoll) return;
+    const targetRollId = activeRoll.id;
+    setRolls((prev) =>
+      prev.map((r) =>
+        r.id === targetRollId
+          ? {
+              ...r,
+              negativePromptDismissed: true,
+            }
+          : r
+      )
+    );
+  }, [activeRoll]);
+
+  const handleRestoreOriginalNegativePreview = useCallback(() => {
+    if (!activeRoll) return;
+    const targetRollId = activeRoll.id;
+    setRolls((prev) =>
+      prev.map((r) => {
+        if (r.id !== targetRollId) return r;
+        return {
+          ...r,
+          negativePreviewMode: "original",
+          negativeColorMode: "auto",
+          negativePromptAccepted: false,
+          negativePromptDismissed: true,
+          frames: r.frames.map((frame) =>
+            frame.negativePreviewOverride != null ||
+            frame.negativeColorOverride != null
+              ? {
+                  ...frame,
+                  negativePreviewOverride: null,
+                  negativeColorOverride: null,
+                }
+              : frame
+          ),
+        };
+      })
+    );
+    showTimedToast(t("negativePreview.restoredToast"));
+  }, [activeRoll, showTimedToast, t]);
+
+  const handleSetRollNegativePreviewMode = useCallback(
+    (mode: NegativePreviewMode) => {
+      if (!activeRoll) return;
+      const targetRollId = activeRoll.id;
+      setRolls((prev) =>
+        prev.map((r) => {
+          if (r.id !== targetRollId) return r;
+          if (mode === "inverted") {
+            return {
+              ...r,
+              negativePreviewMode: "inverted",
+              negativePromptAccepted: true,
+              negativePromptDismissed: false,
+            };
+          }
+          if (mode === "original") {
+            return {
+              ...r,
+              negativePreviewMode: "original",
+              negativePromptDismissed: true,
+            };
+          }
+          return {
+            ...r,
+            negativePreviewMode: "auto",
+            negativePromptDismissed: false,
+          };
+        })
+      );
+      if (mode === "inverted") {
+        showTimedToast(t("negativePreview.enabledToast"));
+      } else if (mode === "original") {
+        showTimedToast(t("negativePreview.restoredToast"));
+      }
+    },
+    [activeRoll, showTimedToast, t]
+  );
+
+  const handleSetRollNegativeColorMode = useCallback(
+    (mode: NegativeColorMode) => {
+      if (!activeRoll) return;
+      const targetRollId = activeRoll.id;
+      setRolls((prev) =>
+        prev.map((r) =>
+          r.id === targetRollId ? { ...r, negativeColorMode: mode } : r
+        )
+      );
+    },
+    [activeRoll]
+  );
+
+  const handleSetFramesNegativeColorOverride = useCallback(
+    (targetFramePaths: string[], mode: NegativeColorMode) => {
+      if (!activeRoll || targetFramePaths.length === 0) return;
+      const targetRollId = activeRoll.id;
+      const pathSet = new Set(targetFramePaths);
+      setRolls((prev) =>
+        prev.map((r) => {
+          if (r.id !== targetRollId) return r;
+          return {
+            ...r,
+            frames: r.frames.map((frame) =>
+              pathSet.has(frame.path)
+                ? {
+                    ...frame,
+                    negativeColorOverride: mode === "auto" ? null : mode,
+                  }
+                : frame
+            ),
+          };
+        })
+      );
+    },
+    [activeRoll]
+  );
+
+  const handleSetFramesNegativePreviewOverride = useCallback(
+    (targetFramePaths: string[], mode: NegativePreviewMode) => {
+      if (!activeRoll || targetFramePaths.length === 0) return;
+      const targetRollId = activeRoll.id;
+      const pathSet = new Set(targetFramePaths);
+      setRolls((prev) =>
+        prev.map((r) => {
+          if (r.id !== targetRollId) return r;
+          return {
+            ...r,
+            frames: r.frames.map((frame) =>
+              pathSet.has(frame.path)
+                ? {
+                    ...frame,
+                    negativePreviewOverride: mode === "auto" ? null : mode,
+                  }
+                : frame
+            ),
+          };
+        })
+      );
+      if (mode === "inverted") {
+        showTimedToast(t("negativePreview.enabledToast"));
+      } else if (mode === "original") {
+        showTimedToast(t("negativePreview.restoredToast"));
+      }
+    },
+    [activeRoll, showTimedToast, t]
+  );
+
   const handlePasteMetadata = useCallback(
     (targetFramePaths: string[], entry: CopiedMetadataEntry) => {
       if (!activeRoll || targetFramePaths.length === 0) return;
@@ -1971,6 +2202,15 @@ export const App: React.FC = () => {
                 copiedMetadata={copiedMetadata}
                 onStoreCopiedMetadata={setCopiedMetadata}
                 onPasteMetadata={handlePasteMetadata}
+                catalogFilms={gearCatalog.films}
+                onAcceptNegativePrompt={handleAcceptNegativePreviewPrompt}
+                onDismissNegativePrompt={handleDismissNegativePreviewPrompt}
+                onSetFramesNegativePreviewOverride={
+                  handleSetFramesNegativePreviewOverride
+                }
+                onRestoreOriginalNegativePreview={
+                  handleRestoreOriginalNegativePreview
+                }
               />
 
               <BatchInspector
@@ -2013,6 +2253,17 @@ export const App: React.FC = () => {
                 onSelectPreset={handleSelectPresetForRoll}
                 onOpenSavePresetModal={() => setIsPresetModalOpen(true)}
                 onDeletePreset={handleDeletePreset}
+                onSetRollNegativePreviewMode={handleSetRollNegativePreviewMode}
+                onSetFramesNegativePreviewOverride={
+                  handleSetFramesNegativePreviewOverride
+                }
+                onSetRollNegativeColorMode={handleSetRollNegativeColorMode}
+                onSetFramesNegativeColorOverride={
+                  handleSetFramesNegativeColorOverride
+                }
+                onRestoreOriginalNegativePreview={
+                  handleRestoreOriginalNegativePreview
+                }
               />
             </main>
 

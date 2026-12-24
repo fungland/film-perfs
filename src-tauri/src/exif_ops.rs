@@ -2,7 +2,7 @@ use crate::models::{
     ExifMetadata, ExportPreferences, FieldToggle, FrameGpsOverride, FrameLensOverride, ImageItem,
     RawExifTag, RollDateConfig, RollExifConfig,
 };
-use crate::thumbnail::generate_thumbnail_and_dimensions;
+use crate::thumbnail::generate_thumbnail_dimensions_and_hint;
 use chrono::{Duration, NaiveDateTime};
 use little_exif::exif_tag::ExifTag;
 use little_exif::filetype::FileExtension;
@@ -474,8 +474,8 @@ pub fn load_single_image_item(path: &Path) -> ImageItem {
     let file_size = fs::metadata(path).map(|m| m.len()).unwrap_or(0);
     let exif = read_exif_metadata(path);
 
-    match generate_thumbnail_and_dimensions(path) {
-        Ok((dims, thumb)) => ImageItem {
+    match generate_thumbnail_dimensions_and_hint(path) {
+        Ok((dims, thumb, negative_hint)) => ImageItem {
             path: path.to_string_lossy().to_string(),
             file_name,
             file_size,
@@ -483,6 +483,7 @@ pub fn load_single_image_item(path: &Path) -> ImageItem {
             thumbnail: Some(thumb),
             exif,
             error: None,
+            negative_hint: Some(negative_hint),
         },
         Err(err) => ImageItem {
             path: path.to_string_lossy().to_string(),
@@ -492,6 +493,7 @@ pub fn load_single_image_item(path: &Path) -> ImageItem {
             thumbnail: None,
             exif,
             error: Some(err),
+            negative_hint: None,
         },
     }
 }

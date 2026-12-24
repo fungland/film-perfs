@@ -32,6 +32,29 @@ export interface FrameLensOverride {
   shutterSpeed: string;
 }
 
+export type NegativeKind = "color" | "monochrome" | "unknown";
+
+export interface NegativeChannelStats {
+  rLow: number;
+  rHigh: number;
+  gLow: number;
+  gHigh: number;
+  bLow: number;
+  bHigh: number;
+  lLow: number;
+  lHigh: number;
+}
+
+export interface NegativeHint {
+  isLikelyNegative: boolean;
+  confidence: number;
+  kind: NegativeKind;
+  channelStats?: NegativeChannelStats | null;
+}
+
+export type NegativePreviewMode = "auto" | "original" | "inverted";
+export type NegativeColorMode = "auto" | "color" | "monochrome";
+
 export interface ImageItem {
   path: string;
   fileName: string;
@@ -43,6 +66,9 @@ export interface ImageItem {
   lensOverride?: FrameLensOverride | null;
   timestampOverride?: string | null;
   gpsOverride?: FrameGpsOverride | null;
+  negativeHint?: NegativeHint | null;
+  negativePreviewOverride?: NegativePreviewMode | null;
+  negativeColorOverride?: NegativeColorMode | null;
 }
 
 export interface FieldToggle<T> {
@@ -89,6 +115,10 @@ export interface FilmRoll {
   selectedPresetId: string;
   selectedFrameIds: string[];
   lastSelectedFrameId: string | null;
+  negativePreviewMode?: NegativePreviewMode;
+  negativeColorMode?: NegativeColorMode;
+  negativePromptAccepted?: boolean;
+  negativePromptDismissed?: boolean;
 }
 
 export interface RollExportInput {
@@ -1496,4 +1526,273 @@ export function isAiLocationConfigured(
     );
   }
   return hasSavedKey;
+}
+
+const DEFAULT_C41_STATS: NegativeChannelStats = {
+  rLow: 0.14,
+  rHigh: 0.88,
+  gLow: 0.09,
+  gHigh: 0.56,
+  bLow: 0.05,
+  bHigh: 0.36,
+  lLow: 0.08,
+  lHigh: 0.88,
+};
+
+function medianOf(values: number[]): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1
+    ? sorted[mid]
+    : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
+/**
+ * Computes per-channel median stats across a roll (returns null for loose photos or <2 samples).
+ */
+export function computeRollNegativeBaseStats(
+  roll: FilmRoll
+): NegativeChannelStats | null {
+  if (roll.isLoose) return null;
+  const statsList = roll.frames
+    .map((f) => f.negativeHint?.channelStats)
+    .filter((s): s is NegativeChannelStats => Boolean(s));
+  if (statsList.length < 2) return null;
+  return {
+    rLow: medianOf(statsList.map((s) => s.rLow)),
+    rHigh: medianOf(statsList.map((s) => s.rHigh)),
+    gLow: medianOf(statsList.map((s) => s.gLow)),
+    gHigh: medianOf(statsList.map((s) => s.gHigh)),
+    bLow: medianOf(statsList.map((s) => s.bLow)),
+    bHigh: medianOf(statsList.map((s) => s.bHigh)),
+    lLow: medianOf(statsList.map((s) => s.lLow)),
+    lHigh: medianOf(statsList.map((s) => s.lHigh)),
+  };
+}
+
+export interface SvgNegativeFilterSpec {
+  id: string;
+  kind: "color" | "monochrome";
+  rSlope: number;
+  rIntercept: number;
+  gSlope: number;
+  gIntercept: number;
+  bSlope: number;
+  bIntercept: number;
+}
+
+function linearInvertParams(
+  low: number,
+  high: number
+): { slope: number; intercept: number } {
+  const span = Math.max(0.18, high - low);
+  const slope = -0.96 / span;
+  const intercept = 0.02 + (0.96 * high) / span;
+  return { slope, intercept };
+}
+
+/**
+ * Computes adaptive SVG `<feComponentTransfer>` linear inversion parameters.
+ * Uses Hybrid blending (65% roll median / 35% frame high, 30% roll median / 70% frame low)
+ * when both frame and roll stats exist; falls back to per-frame or static C-41 defaults.
+ */
+export function computeSvgNegativeFilterSpec(
+  filterId: string,
+  kind: "color" | "monochrome",
+  frameStats?: NegativeChannelStats | null,
+  rollMedianStats?: NegativeChannelStats | null
+): SvgNegativeFilterSpec {
+  let effective: NegativeChannelStats;
+  if (frameStats && rollMedianStats) {
+    effective = {
+      rLow: 0.3 * rollMedianStats.rLow + 0.7 * frameStats.rLow,
+      rHigh: 0.65 * rollMedianStats.rHigh + 0.35 * frameStats.rHigh,
+      gLow: 0.3 * rollMedianStats.gLow + 0.7 * frameStats.gLow,
+      gHigh: 0.65 * rollMedianStats.gHigh + 0.35 * frameStats.gHigh,
+      bLow: 0.3 * rollMedianStats.bLow + 0.7 * frameStats.bLow,
+      bHigh: 0.65 * rollMedianStats.bHigh + 0.35 * frameStats.bHigh,
+      lLow: 0.3 * rollMedianStats.lLow + 0.7 * frameStats.lLow,
+      lHigh: 0.65 * rollMedianStats.lHigh + 0.35 * frameStats.lHigh,
+    };
+  } else if (frameStats) {
+    effective = frameStats;
+  } else if (rollMedianStats) {
+    effective = rollMedianStats;
+  } else {
+    effective = DEFAULT_C41_STATS;
+  }
+
+  if (kind === "monochrome") {
+    const mono = linearInvertParams(effective.lLow, effective.lHigh);
+    return {
+      id: filterId,
+      kind,
+      rSlope: mono.slope,
+      rIntercept: mono.intercept,
+      gSlope: mono.slope,
+      gIntercept: mono.intercept,
+      bSlope: mono.slope,
+      bIntercept: mono.intercept,
+    };
+  }
+
+  const r = linearInvertParams(effective.rLow, effective.rHigh);
+  const g = linearInvertParams(effective.gLow, effective.gHigh);
+  const b = linearInvertParams(effective.bLow, effective.bHigh);
+  return {
+    id: filterId,
+    kind,
+    rSlope: r.slope,
+    rIntercept: r.intercept,
+    gSlope: g.slope,
+    gIntercept: g.intercept,
+    bSlope: b.slope,
+    bIntercept: b.intercept,
+  };
+}
+
+export function isMonochromeFilmStock(
+  filmStock: string,
+  catalogFilms?: CatalogFilm[]
+): boolean {
+  const clean = filmStock.trim();
+  if (!clean) return false;
+  const lower = clean.toLowerCase();
+  if (catalogFilms && catalogFilms.length > 0) {
+    const matched = catalogFilms.find(
+      (f) => f.name.trim().toLowerCase() === lower
+    );
+    if (matched) {
+      const proc = matched.process.trim().toLowerCase();
+      const grp = matched.group.trim().toLowerCase();
+      if (
+        proc.includes("b&w") ||
+        proc.includes("bw") ||
+        proc.includes("black") ||
+        proc.includes("mono") ||
+        grp.includes("b&w") ||
+        grp.includes("black")
+      ) {
+        return true;
+      }
+      if (proc.includes("c-41") || proc.includes("ecn") || proc.includes("e-6")) {
+        return false;
+      }
+    }
+  }
+  return (
+    lower.includes("hp5") ||
+    lower.includes("fp4") ||
+    lower.includes("delta") ||
+    lower.includes("tri-x") ||
+    lower.includes("t-max") ||
+    lower.includes("kentmere") ||
+    lower.includes("fomapan") ||
+    lower.includes("acros") ||
+    lower.includes("pan f") ||
+    lower.includes("double-x") ||
+    lower.includes("b&w") ||
+    lower.includes("monochrome")
+  );
+}
+
+export interface ResolvedFrameNegativePreview {
+  isInverted: boolean;
+  kind: "color" | "monochrome";
+  source: "frame" | "roll" | "none";
+}
+
+/**
+ * Resolves the thumbnail-only adaptive SVG negative preview state.
+ * STRICTLY OPT-IN: in "auto" mode, never inverts unless the user explicitly accepted the prompt.
+ */
+export function resolveFrameNegativePreview(
+  frame: ImageItem,
+  roll: FilmRoll,
+  catalogFilms?: CatalogFilm[]
+): ResolvedFrameNegativePreview {
+  const frameColor = frame.negativeColorOverride ?? null;
+  const rollColor = roll.negativeColorMode ?? "auto";
+  const hintKind = frame.negativeHint?.kind;
+
+  let resolvedKind: "color" | "monochrome";
+  if (frameColor === "color" || frameColor === "monochrome") {
+    resolvedKind = frameColor;
+  } else if (rollColor === "color" || rollColor === "monochrome") {
+    resolvedKind = rollColor;
+  } else if (hintKind === "monochrome" || hintKind === "color") {
+    resolvedKind = hintKind;
+  } else if (isMonochromeFilmStock(roll.config.filmStock.value, catalogFilms)) {
+    resolvedKind = "monochrome";
+  } else {
+    resolvedKind = "color";
+  }
+
+  const frameOverride = frame.negativePreviewOverride ?? null;
+  if (frameOverride === "inverted") {
+    return { isInverted: true, kind: resolvedKind, source: "frame" };
+  }
+  if (frameOverride === "original") {
+    return { isInverted: false, kind: resolvedKind, source: "frame" };
+  }
+
+  const rollMode = roll.negativePreviewMode ?? "auto";
+  if (rollMode === "inverted") {
+    return { isInverted: true, kind: resolvedKind, source: "roll" };
+  }
+  if (rollMode === "original") {
+    return { isInverted: false, kind: resolvedKind, source: "roll" };
+  }
+
+  // "auto": strictly opt-in — only invert flagged negatives after explicit user opt-in.
+  if (
+    roll.negativePromptAccepted === true &&
+    frame.negativeHint?.isLikelyNegative === true
+  ) {
+    return { isInverted: true, kind: resolvedKind, source: "roll" };
+  }
+
+  return { isInverted: false, kind: resolvedKind, source: "none" };
+}
+
+export interface RollNegativeDetectionSummary {
+  flaggedCount: number;
+  totalCount: number;
+  isRollFlagged: boolean;
+  shouldShowPrompt: boolean;
+  activeInvertedCount: number;
+}
+
+export function summarizeRollNegativeDetection(
+  roll: FilmRoll,
+  catalogFilms?: CatalogFilm[]
+): RollNegativeDetectionSummary {
+  const totalCount = roll.frames.length;
+  let flaggedCount = 0;
+  let activeInvertedCount = 0;
+
+  for (const frame of roll.frames) {
+    if (frame.negativeHint?.isLikelyNegative === true) {
+      flaggedCount += 1;
+    }
+    if (resolveFrameNegativePreview(frame, roll, catalogFilms).isInverted) {
+      activeInvertedCount += 1;
+    }
+  }
+
+  const isRollFlagged = flaggedCount > 0;
+  const rollMode = roll.negativePreviewMode ?? "auto";
+  const shouldShowPrompt =
+    isRollFlagged &&
+    rollMode === "auto" &&
+    !roll.negativePromptAccepted &&
+    !roll.negativePromptDismissed;
+
+  return {
+    flaggedCount,
+    totalCount,
+    isRollFlagged,
+    shouldShowPrompt,
+    activeInvertedCount,
+  };
 }

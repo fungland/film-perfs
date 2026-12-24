@@ -6,6 +6,7 @@ import {
   Camera,
   ClipboardPaste,
   Clock,
+  Contrast,
   Copy,
   Film,
   MapPin,
@@ -23,6 +24,7 @@ import {
   type FrameGpsOverride,
   type FrameLensOverride,
   type ImageItem,
+  type NegativePreviewMode,
   parseLocalDateTime,
   resolveEffectiveFrameLens,
   type ResolvedFrameTimestamp,
@@ -334,6 +336,11 @@ interface ThumbnailContextMenuProps {
   ) => void;
   onOpenAiLocation: (framePath: string) => void;
   onOpenManualLocation: (framePath: string) => void;
+  isFrameInverted: boolean;
+  onSetPreviewOverride: (
+    targetFramePaths: string[],
+    mode: NegativePreviewMode
+  ) => void;
 }
 
 const VIEWPORT_PADDING = 8;
@@ -373,6 +380,8 @@ export const ThumbnailContextMenu: React.FC<ThumbnailContextMenuProps> = ({
   onPasteMetadata,
   onOpenAiLocation,
   onOpenManualLocation,
+  isFrameInverted,
+  onSetPreviewOverride,
 }) => {
   const { t } = useTranslation();
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -736,6 +745,26 @@ export const ThumbnailContextMenu: React.FC<ThumbnailContextMenuProps> = ({
           onClick: () => {
             onClose();
             onOpenManualLocation(frame.path);
+          },
+        })}
+      </div>
+
+      <div className="my-1 border-t border-[#8B7355]/15 dark:border-white/[0.06]" />
+
+      <div className="space-y-0.5">
+        {renderItem({
+          key: "negative-preview",
+          testId: "ctx-toggle-negative-preview",
+          icon: <Contrast className="w-3.5 h-3.5" />,
+          label: isFrameInverted
+            ? t("negativePreview.contextOriginal")
+            : t("negativePreview.contextInvert"),
+          onClick: () => {
+            onClose();
+            onSetPreviewOverride(
+              pasteTargetPaths,
+              isFrameInverted ? "original" : "inverted"
+            );
           },
         })}
       </div>

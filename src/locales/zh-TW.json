@@ -565,8 +565,7 @@
     "slide3Bullet3": "隨時可切換至「手動設定」搜尋地名或直接在地圖選位"
   },
   "negativePreview": {
-    "promptMessage_one": "偵測到 1 張疑似未反轉的負片掃描照片。要開啟反轉預覽嗎？（僅供預覽，原始掃描檔案絕不會被修改）",
-    "promptMessage_other": "偵測到 {{count}} 張疑似未反轉的負片掃描照片。要開啟反轉預覽嗎？（僅供預覽，原始掃描檔案絕不會被修改）",
+    "promptMessage": "這捲底片疑似為未反轉負片掃描（{{count}}/{{total}}）。要開啟反轉預覽嗎？（僅供預覽，原始掃描檔案絕不會被修改）",
     "showInvertedBtn": "顯示反轉預覽",
     "keepOriginalBtn": "維持原狀",
     "badgePreviewOnly": "僅供預覽 · 不改原檔",

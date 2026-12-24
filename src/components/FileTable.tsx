@@ -509,6 +509,7 @@ export const FileTable: React.FC<FileTableProps> = ({
             <span className="leading-snug">
               {t("negativePreview.promptMessage", {
                 count: negativeSummary.flaggedCount,
+                total: negativeSummary.totalCount,
               })}
             </span>
           </div>

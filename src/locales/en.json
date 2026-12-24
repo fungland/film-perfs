@@ -565,8 +565,7 @@
     "slide3Bullet3": "Switch to Manual Location search & map picker anytime"
   },
   "negativePreview": {
-    "promptMessage_one": "1 frame looks like an uninverted negative scan. Enable inverted preview? Original scan files are never modified (preview-only).",
-    "promptMessage_other": "{{count}} frames look like uninverted negative scans. Enable inverted preview? Original scan files are never modified (preview-only).",
+    "promptMessage": "This roll looks like uninverted negative scans ({{count}}/{{total}}). Enable inverted preview? Original scan files are never modified (preview-only).",
     "showInvertedBtn": "Show Inverted Preview",
     "keepOriginalBtn": "Keep Original",
     "badgePreviewOnly": "Preview only · Original untouched",

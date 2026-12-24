@@ -1780,7 +1780,7 @@ export function summarizeRollNegativeDetection(
     }
   }
 
-  const isRollFlagged = flaggedCount > 0;
+  const isRollFlagged = totalCount > 0 && flaggedCount * 2 > totalCount;
   const rollMode = roll.negativePreviewMode ?? "auto";
   const shouldShowPrompt =
     isRollFlagged &&

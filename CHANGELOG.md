@@ -4,6 +4,14 @@ All notable changes to **Perfs** are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v1.0.0-beta.13] - 2026-12-24
+
+### Added
+- **Heuristic Negative Detection & Per-Channel Stats:** Added lightweight downsampled (`<= 64×64`) negative detection and inner-88% non-black RGB/luminance percentile extraction (`NegativeHint` / `NegativeChannelStats`) in Rust (`src-tauri/src/thumbnail.rs`) with a matching async browser `<canvas>` fallback (`src/utils/negativeDetect.ts`) and 7 unit tests covering C-41 color negatives, monochrome negatives, positive landscapes, warm sunsets, and black scanner borders.
+- **Opt-In Adaptive SVG Negative Preview:** Added a detection-gated prompt banner (triggered only when strictly more than half of a roll's frames are flagged, `flaggedCount * 2 > totalCount`, never auto-inverting) and inline `<svg colorInterpolationFilters="sRGB">` `<feComponentTransfer>` filters applied strictly to thumbnail `<img>` elements using Hybrid roll-median base + per-frame contrast calibration.
+- **Per-Roll / Per-Frame Preview Controls & Quick Restore:** Added `Auto` / `Original` / `Inverted` mode controls and a conditional `Auto` / `Color` / `B&W` (desaturated luminance invert) switch in `BatchInspector`, thumbnail right-click preview toggles in `ThumbnailContextMenu`, and persistent top-bar `Preview only · Original untouched` / `Restore Original` / `Show Inverted Preview` quick controls in `FileTable` without ever touching source files or EXIF exports.
+- **Multi-Language Static Guide Pages (`docs/`):** Extended `scripts/build-landing.mjs` to generate standalone static guide indexes and Guide #1 (`add-exif-to-film-scans`) across all 4 locales (`en`, `zh-HK`, `zh-TW`, `ja`) with shared `.lang-control` dropdown navigation, self-referencing `canonical`, 5-way `hreflang` tags, `Article`+`HowTo`+`BreadcrumbList` JSON-LD, updated `sitemap.xml`, and `llms.md` / `llms.txt`.
+
 ## [v1.0.0-beta.12] - 2026-12-22
 
 ### Added

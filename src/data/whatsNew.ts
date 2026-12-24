@@ -28,6 +28,57 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW_RELEASES: WhatsNewRelease[] = [
   {
+    version: "1.0.0-beta.13",
+    date: "2026-12-24",
+    highlights: [
+      {
+        icon: "Images",
+        title: {
+          en: "Opt-In Negative Scan Preview",
+          "zh-HK": "選擇性負片掃描反轉預覽",
+          "zh-TW": "選擇性負片掃描反轉預覽",
+          ja: "オプトイン式のネガスキャン反転プレビュー",
+        },
+        description: {
+          en: "When more than half of a roll looks like uninverted film negatives, Perfs offers a one-click inverted preview powered by adaptive per-channel C-41 orange-mask removal—keeping your original scans and exports completely untouched.",
+          "zh-HK": "當一筒菲林超過一半疑似為未反轉負片時，Perfs 會提示一鍵開啟自適應去橘色片基反轉預覽，瀏覽相片更直覺，同時絕唔會改動原檔或匯出檔案。",
+          "zh-TW": "當一捲底片超過一半疑似為未反轉負片時，Perfs 會提示一鍵開啟自適應去橘色片基反轉預覽，瀏覽照片更直覺，同時絕不會更動原始檔或匯出檔案。",
+          ja: "ロールの過半数が未反転ネガと判定された場合、C-41 オレンジベースを自動補正するワンクリック反転プレビューを提案します。サムネイル表示専用で、元ファイルや書き出し画像は一切変更されません。",
+        },
+      },
+      {
+        icon: "SlidersHorizontal",
+        title: {
+          en: "Color / B&W Switch & One-Click Restore",
+          "zh-HK": "彩色／黑白負片切換與一鍵還原",
+          "zh-TW": "彩色／黑白負片切換與一鍵還原",
+          ja: "カラー／モノクロ切替＆ワンクリック復元",
+        },
+        description: {
+          en: "Switch between Auto, Original, and Inverted preview per roll or per selected frame, toggle Color vs. B&W inversion to neutralize tinted monochrome scans, and restore original thumbnails anytime from the top bar.",
+          "zh-HK": "支援喺右側面板或右鍵選單為整筒或所選相片切換自動／原圖／反轉預覽，啟用時可切換彩色或黑白去色模式，並隨時由頂部一鍵還原或再次開啟。",
+          "zh-TW": "支援在右側面板或右鍵選單為整捲或所選照片切換自動／原圖／反轉預覽，啟用時可切換彩色或黑白去色模式，並隨時從頂部一鍵還原或再次開啟。",
+          ja: "ロール単位・選択コマ単位で自動／オリジナル／反転を切り替えられ、色被りしたモノクロスキャン用の白黒反転にも対応。上部バーからいつでもワンクリックで元に戻したり再表示できます。",
+        },
+      },
+      {
+        icon: "Sparkles",
+        title: {
+          en: "Multi-Language Film EXIF Guides",
+          "zh-HK": "四語系菲林 EXIF 教學指南上線",
+          "zh-TW": "四語系底片 EXIF 教學指南上線",
+          ja: "4 言語対応のフィルム EXIF ガイドを公開",
+        },
+        description: {
+          en: "Published standalone English, Traditional Chinese (HK & TW), and Japanese guides on the Perfs website walking through batch-writing camera, lens, film stock, and sequential timestamps to lab scans.",
+          "zh-HK": "Perfs 官方網站新增英文、繁體中文（香港／台灣）及日文靜態教學頁，一步步示範點樣為沖曬舖掃描相片批次寫入相機、鏡頭、菲林同過片時間。",
+          "zh-TW": "Perfs 官方網站新增英文、繁體中文（香港／台灣）與日文靜態教學頁，一步步示範如何為沖印店掃描照片批次寫入相機、鏡頭、底片與過片時間。",
+          ja: "公式サイトに英語・繁体字中国語（香港／台湾）・日本語のガイドページを追加し、現像所スキャンへカメラ・レンズ・銘柄・連番日時を一括記録する手順をまとめました。",
+        },
+      },
+    ],
+  },
+  {
     version: "1.0.0-beta.12",
     date: "2026-12-22",
     highlights: [

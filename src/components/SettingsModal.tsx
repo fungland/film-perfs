@@ -55,6 +55,8 @@ import {
   type CustomGearCategory,
   type CustomGearStore,
   type ExifPreset,
+  type ExportTargetStatus,
+  type ExternalExportTargetId,
   formatApplePhotosAlbumName,
   formatStepShortLabel,
   type GearCatalog,
@@ -198,6 +200,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   cartoApiKeyPreview,
   onCartoKeyStateChanged,
   onResetAiLocationTutorial,
+  exportTargets,
+  isScanningExportTargets,
+  onRescanExportTargets,
+  onLocateExportTarget,
+  onClearCustomExportTarget,
 }) => {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<SettingsTabId>(initialTab);

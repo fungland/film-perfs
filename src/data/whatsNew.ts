@@ -28,6 +28,57 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW_RELEASES: WhatsNewRelease[] = [
   {
+    version: "1.0.0-beta.14",
+    date: "2026-12-25",
+    highlights: [
+      {
+        icon: "FolderOpen",
+        title: {
+          en: "Direct Export to Lightroom & Darktable",
+          "zh-HK": "直接匯出至 Lightroom 與 Darktable",
+          "zh-TW": "直接匯出至 Lightroom 與 Darktable",
+          ja: "Lightroom・Darktable への直接書き出し連携",
+        },
+        description: {
+          en: "Hand exported film rolls straight off to Adobe Lightroom Classic, Adobe Lightroom, or Darktable from the new split Export menu. Perfs auto-detects installed apps, supports custom paths in Settings, and clears finished rolls automatically while keeping a Show in Folder toast handy.",
+          "zh-HK": "全新分段式匯出選單支援於匯出菲林後自動交接至 Adobe Lightroom Classic、Adobe Lightroom 或 Darktable，並可自動偵測已安裝程式或於設定自訂路徑；匯出完成後會自動清空已完成菲林，並保留「喺資料夾顯示」提示。",
+          "zh-TW": "全新分段式匯出選單支援於匯出底片後自動交接至 Adobe Lightroom Classic、Adobe Lightroom 或 Darktable，並可自動偵測已安裝程式或在設定中自訂路徑；匯出完成後會自動清空已完成底片，並保留「在資料夾中顯示」提示。",
+          ja: "新しいスプリット書き出しメニューから、書き出したフィルムを Adobe Lightroom Classic・Adobe Lightroom・Darktable へ直接引き渡せます。アプリの自動検出やカスタムパス指定に対応し、書き出し完了後はロールを自動でクリアしつつフォルダ表示トーストを残します。",
+        },
+      },
+      {
+        icon: "SlidersHorizontal",
+        title: {
+          en: "Target-Aware XMP Sidecar Files",
+          "zh-HK": "支援依目標軟件格式產生 XMP 側載檔",
+          "zh-TW": "支援依目標軟體格式產生 XMP 側載檔",
+          ja: "ソフト別命名に対応した XMP サイドカー生成",
+        },
+        description: {
+          en: "Optionally generate non-destructive .xmp sidecars beside exported copies using editor-specific naming (<filename>.<ext>.xmp for Darktable, <stem>.xmp for Lightroom Classic) without ever modifying your original scans.",
+          "zh-HK": "匯出至 Lightroom Classic 或 Darktable 時可選擇同步於匯出副本旁產生 .xmp 側載檔，並自動配合各軟件命名慣例（Darktable 使用 <檔名>.<副檔名>.xmp），絕不改動原始相片。",
+          "zh-TW": "匯出至 Lightroom Classic 或 Darktable 時可選擇同步於匯出副本旁產生 .xmp 側載檔，並自動配合各軟體命名慣例（Darktable 使用 <檔名>.<副檔名>.xmp），絕不更動原始照片。",
+          ja: "Lightroom Classic や Darktable への書き出し時、出力コピーの横に .xmp サイドカーを任意で生成できます。Darktable 向けの <ファイル名>.<拡張子>.xmp 命名にも対応し、元のスキャン画像は一切変更しません。",
+        },
+      },
+      {
+        icon: "Images",
+        title: {
+          en: "Streamlined Export & Apple Photos Workflow",
+          "zh-HK": "整合匯出確認視窗與 Apple Photos 選項",
+          "zh-TW": "整合匯出確認視窗與 Apple Photos 選項",
+          ja: "書き出し確認画面と Apple Photos 連携を統合",
+        },
+        description: {
+          en: "Review output folder, handoff app, XMP sidecar, and Apple Photos album import (macOS) in a single pre-export confirmation dialog—or toggle Apple Photos directly inside the split Export menu and Settings → Export Destinations.",
+          "zh-HK": "新增匯出前確認視窗（可選「不再顯示」）一次檢視輸出資料夾、交接軟件、XMP 側載檔同 Apple Photos 相簿匯入（macOS），亦將 Apple Photos 整合進分段匯出選單及「設定 → 匯出目的地」。",
+          "zh-TW": "新增匯出前確認視窗（可選「不再顯示」）一次檢視輸出資料夾、交接軟體、XMP 側載檔與 Apple Photos 相簿匯入（macOS），並將 Apple Photos 整合至分段匯出選單與「設定 → 匯出目的地」。",
+          ja: "書き出し前の確認ダイアログ（次回から非表示可能）で保存先フォルダ・連携アプリ・XMP・Apple Photos アルバム作成（macOS）をまとめて確認でき、Apple Photos 設定もスプリットメニューと「設定 → 書き出し先」に統合しました。",
+        },
+      },
+    ],
+  },
+  {
     version: "1.0.0-beta.13",
     date: "2026-12-24",
     highlights: [

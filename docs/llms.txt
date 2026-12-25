@@ -6,7 +6,7 @@ Perfs lets film photographers batch-assign real film cameras, manual lenses, fil
 
 ## Quick Facts
 
-- **Current Version:** v1.0.0-beta.13
+- **Current Version:** v1.0.0-beta.14
 - **Platforms:** macOS Universal (Apple Silicon & Intel) & Windows 10/11 (64-bit)
 - **Price:** Free
 - **License:** MIT Open-Source License

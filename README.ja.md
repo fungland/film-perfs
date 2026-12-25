@@ -17,7 +17,7 @@
 </div>
 
 > [!NOTE]
-> **ステータス：パブリックベータ公開中（`v1.0.0-beta.13`）**  
+> **ステータス：パブリックベータ公開中（`v1.0.0-beta.14`）**  
 > Perfs は現在 **パブリックベータ** として公開中です。**macOS**（Universal `.dmg`、Apple Silicon & Intel 対応）および **Windows 10/11 64-bit**（`.exe`）インストーラーは [**Perfs ダウンロードページ**](https://fungland.github.io/film-perfs/ja/) または [GitHub Releases](https://github.com/fungland/film-perfs/releases) からダウンロードでき、アプリ内でのバックグラウンド自動アップデートにも対応しています。  
 > バグの報告や未登録のフィルムカメラ・レンズ・フィルム銘柄のリクエストは、アプリ内の「**問題を報告**」または [GitHub Issues](https://github.com/fungland/film-perfs/issues) よりお寄せください。
 
@@ -122,10 +122,10 @@ Perfs は初期状態から **100% オフライン** で動作します。以下
 - **Windows：** **Windows 10 / 11（64-bit）**（WebView2 Runtime は Windows 11 に標準搭載されており、Windows 10 で未導入の場合は `.exe` インストーラーが自動でセットアップします）
 
 ### インストール手順
-| OS | 最新パブリックベータ（`v1.0.0-beta.13`） | 導入手順 |
+| OS | 最新パブリックベータ（`v1.0.0-beta.14`） | 導入手順 |
 | :--- | :--- | :--- |
-| **macOS**（Apple Silicon & Intel） | [GitHub Releases](https://github.com/fungland/film-perfs/releases/latest) から `Perfs_1.0.0-beta.13_universal.dmg` を入手 | `.dmg` を開き **Perfs** を「**アプリケーション**」へドラッグ後、下記の Gatekeeper 手順を実行 |
-| **Windows**（10 / 11 64-bit） | [GitHub Releases](https://github.com/fungland/film-perfs/releases/latest) から `Perfs_1.0.0-beta.13_x64-setup.exe` を入手 | インストーラーを実行後、必要に応じて下記の SmartScreen 手順を実行（フォルダや写真を `Perfs.exe` へドラッグして直接起動も可能） |
+| **macOS**（Apple Silicon & Intel） | [GitHub Releases](https://github.com/fungland/film-perfs/releases/latest) から `Perfs_1.0.0-beta.14_universal.dmg` を入手 | `.dmg` を開き **Perfs** を「**アプリケーション**」へドラッグ後、下記の Gatekeeper 手順を実行 |
+| **Windows**（10 / 11 64-bit） | [GitHub Releases](https://github.com/fungland/film-perfs/releases/latest) から `Perfs_1.0.0-beta.14_x64-setup.exe` を入手 | インストーラーを実行後、必要に応じて下記の SmartScreen 手順を実行（フォルダや写真を `Perfs.exe` へドラッグして直接起動も可能） |
 
 > 注記：書き出し完了後は **Finder**（macOS）または **エクスプローラー**（Windows）で出力先フォルダを開けます。**Apple 写真（Photos）アルバム自動作成** は macOS 限定機能です。
 

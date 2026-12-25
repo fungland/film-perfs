@@ -4,6 +4,23 @@ All notable changes to **Perfs** are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v1.0.0-beta.14] - 2026-12-25
+
+### Added
+- **Direct Export Targets & App Detection (`src-tauri/src/export_targets.rs`):** Added a unified export target registry (`folder`, `lightroom_classic`, `lightroom`, `darktable`) and Tauri commands (`detect_export_targets`, `write_xmp_sidecar`, `launch_export_target`, `reveal_in_file_manager`) supporting macOS/Windows auto-detection, custom executable path overrides, non-blocking handoff (falling back to the output directory for large batches), and cross-platform file manager reveal.
+- **Target-Aware XMP Sidecar Generation:** Added optional non-destructive XMP sidecar generation (`generate_xmp_sidecar` / `export_target_id`) alongside exported copies using `<filename>.<ext>.xmp` for Darktable and `<stem>.xmp` for Lightroom Classic / default.
+- **Pre-Export Confirmation Modal (`ExportModal.tsx`):** Added a pre-write confirmation modal showing the resolved output folder, non-destructive guarantee, post-export handoff selector, conditional XMP sidecar checkbox, additive Apple Photos checkbox (macOS), and `Don't ask again` (`skipExportModal`) preference.
+- **Export Destinations Settings (`SettingsModal.tsx`):** Added **Export Destinations** management under **Settings → Export** with detection indicators, resolved paths, `Re-scan`, `Locate manually…`, custom path `Clear`, and the `Show confirmation before exporting` toggle.
+
+### Changed
+- **Split Export Button & Unified Apple Photos Workflow:** Upgraded `BottomActionBar` to a split export button with a destination popover, integrated **Apple Photos (macOS)** as an additive `menuitemcheckbox` inside the menu, and consolidated Apple Photos settings into the top row of **Settings → Export → Export Destinations**.
+- **Post-Export Handoff & Auto-Clear Workspace (`src/App.tsx`):** Added degraded-mode warning toasts with a **Show in Folder** fallback if launching an external app fails, and automatically cleared exported rolls from the workspace (returning to the empty dropzone or switching to the next remaining roll) after a clean external-app export while keeping the result toast visible.
+- **Localization:** Added localized strings for export targets, XMP sidecars, pre-export confirmation modal, and destination settings across `en.json`, `zh-HK.json`, `zh-TW.json`, and `ja.json`.
+
+### Fixed
+- **Darktable Duplicate XMP Sidecars:** Aligned Darktable XMP sidecar filenames to `<filename>.<ext>.xmp` so Darktable does not create a duplicate `.xmp` alongside `<stem>.xmp`.
+- **SettingsModal Export Target Wiring:** Fixed missing `ExportTargetStatus` / `ExternalExportTargetId` imports and destructured export target props in `SettingsModal.tsx`.
+
 ## [v1.0.0-beta.13] - 2026-12-24
 
 ### Added

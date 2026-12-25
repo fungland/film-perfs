@@ -17,7 +17,7 @@
 </div>
 
 > [!NOTE]
-> **Status: Public Beta (`v1.0.0-beta.13`)**  
+> **Status: Public Beta (`v1.0.0-beta.14`)**  
 > Perfs is now in **Public Beta**. Download the Universal **macOS** installer (`.dmg`, Apple Silicon & Intel) or the **Windows 10/11 64-bit** installer (`.exe`) from the [**Perfs Download Page**](https://fungland.github.io/film-perfs/) or [GitHub Releases](https://github.com/fungland/film-perfs/releases), with seamless in-app background updates.  
 > Found a bug or missing a camera, lens, or film stock? Report it anytime via the in-app **Report an Issue** dialog or on [GitHub Issues](https://github.com/fungland/film-perfs/issues).
 
@@ -122,10 +122,10 @@ Perfs works **100% offline** out of the box. Every network request below is opti
 - **Windows:** **Windows 10 / 11 (64-bit)** (WebView2 Runtime is built into Windows 11 and automatically bootstrapped by the `.exe` installer on Windows 10 if needed)
 
 ### Installation
-| Platform | Download (Latest Public Beta `v1.0.0-beta.13`) | How to Install |
+| Platform | Download (Latest Public Beta `v1.0.0-beta.14`) | How to Install |
 | :--- | :--- | :--- |
-| **macOS** (Apple Silicon & Intel) | `Perfs_1.0.0-beta.13_universal.dmg` on [GitHub Releases](https://github.com/fungland/film-perfs/releases/latest) | Open `.dmg`, drag **Perfs** to **Applications**, then follow Gatekeeper steps below |
-| **Windows** (10 / 11 64-bit) | `Perfs_1.0.0-beta.13_x64-setup.exe` on [GitHub Releases](https://github.com/fungland/film-perfs/releases/latest) | Run the installer (or drag folders/images onto `Perfs.exe` once installed), then follow SmartScreen steps below |
+| **macOS** (Apple Silicon & Intel) | `Perfs_1.0.0-beta.14_universal.dmg` on [GitHub Releases](https://github.com/fungland/film-perfs/releases/latest) | Open `.dmg`, drag **Perfs** to **Applications**, then follow Gatekeeper steps below |
+| **Windows** (10 / 11 64-bit) | `Perfs_1.0.0-beta.14_x64-setup.exe` on [GitHub Releases](https://github.com/fungland/film-perfs/releases/latest) | Run the installer (or drag folders/images onto `Perfs.exe` once installed), then follow SmartScreen steps below |
 
 > Note: Exported roll folders open automatically in **Finder** (macOS) or **File Explorer** (Windows). **Apple Photos** album auto-import is macOS-exclusive.
 

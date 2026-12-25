@@ -138,6 +138,40 @@
     "exportSingle": "匯出菲林筒",
     "exportAll": "匯出全部（{{count}} 筒菲林）"
   },
+  "export": {
+    "splitButton": {
+      "folder": "匯出",
+      "openIn": "匯出並於 {{target}} 開啟",
+      "menuAria": "選擇匯出目的地"
+    },
+    "target": {
+      "folder": "儲存至資料夾",
+      "folderOnly": "僅儲存至資料夾",
+      "notDetected": "未偵測到",
+      "notDetectedHint": "未偵測到此軟件，點擊前往設定手動指定路徑",
+      "settings": "匯出設定…"
+    },
+    "modal": {
+      "title": "匯出掃描相片",
+      "destinationLabel": "輸出資料夾",
+      "changeFolder": "更改…",
+      "notSet": "未設定（匯出時揀選）",
+      "safeNotice": "原圖唔會被修改或覆蓋（Original files will not be modified or overwritten）。",
+      "openAfter": "完成後開啟方式",
+      "locateInSettings": "於設定中指定…",
+      "xmpOption": "同時建立 .xmp sidecar 檔案",
+      "xmpHint": ".xmp sidecar 會跟隨輸出副本建立，方便跨軟件讀取 metadata。",
+      "dontAskAgain": "下次唔再顯示",
+      "cancel": "取消",
+      "confirm": "匯出（{{count}}）"
+    },
+    "toast": {
+      "writing": "寫入 EXIF {{completed}} / {{total}}…",
+      "success": "已成功匯出 {{count}} 張相片。",
+      "launchFailed": "EXIF 已成功寫入，但無法自動開啟 {{target}}",
+      "showInFolder": "喺資料夾顯示"
+    }
+  },
   "presetModal": {
     "title": "儲存預設組合",
     "nameLabel": "名稱",
@@ -254,7 +288,16 @@
       "scannerKeepDesc": "保留原始掃描器 Make/Model，並將菲林相機型號記錄於相片描述欄位。",
       "defaultNoteTitle": "預設菲林備註",
       "defaultNoteDesc": "匯入新菲林筒時自動預填嘅備註（例如常用沖曬舖名稱）。",
-      "defaultNotePlaceholder": "例如：沖曬於 Color Six…"
+      "defaultNotePlaceholder": "例如：沖曬於 Color Six…",
+      "title": "匯出目的地",
+      "rescan": "重新掃描",
+      "locateManually": "手動指定…",
+      "detected": "已偵測",
+      "notFound": "未找到",
+      "customPathBadge": "自訂",
+      "clearCustomPath": "清除",
+      "showModalLabel": "匯出前顯示確認視窗",
+      "showModalDesc": "寫入 EXIF 前確認輸出資料夾、交接軟件與 .xmp sidecar 選項。"
     },
     "catalog": {
       "onlineSyncTitle": "線上器材庫同步",

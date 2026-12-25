@@ -189,6 +189,7 @@ export interface RollExportSummary {
   exportedRolls?: ExportedRollFiles[];
   applePhotos?: ApplePhotosExportSummary;
   failures: BatchFileFailure[];
+  xmpFilesWritten?: number;
 }
 
 export interface ExifPreset {
@@ -412,10 +413,58 @@ export interface ApiKeyTestResult {
   message: string;
 }
 
+export type ExportTargetId =
+  | "folder"
+  | "lightroom_classic"
+  | "lightroom"
+  | "darktable";
+
+export type ExternalExportTargetId = Exclude<ExportTargetId, "folder">;
+
+export const EXTERNAL_EXPORT_TARGET_IDS: readonly ExternalExportTargetId[] = [
+  "lightroom_classic",
+  "lightroom",
+  "darktable",
+] as const;
+
+export interface ExportTargetStatus {
+  id: ExportTargetId;
+  label: string;
+  detected: boolean;
+  resolvedPath: string | null;
+  isCustomPath: boolean;
+  supportsXmp: boolean;
+}
+
+export interface ExportMetadataPayload {
+  make?: string | null;
+  model?: string | null;
+  lensMake?: string | null;
+  lensModel?: string | null;
+  focalLength?: number | null;
+  fNumber?: number | null;
+  exposureTime?: string | null;
+  iso?: number | null;
+  dateTimeOriginal?: string | null;
+  createDate?: string | null;
+  description?: string | null;
+  filmStock?: string | null;
+  userComment?: string | null;
+  gpsLatitude?: number | null;
+  gpsLongitude?: number | null;
+  gpsHeadingDeg?: number | null;
+  locationName?: string | null;
+}
+
+export type CustomExportTargetPaths = Partial<
+  Record<ExternalExportTargetId, string>
+>;
+
 export interface ExportPreferences {
   createRollSubfolders: boolean;
   incrementStepSeconds: TimeIncrementStepSeconds;
   scannerExifMode: ScannerExifMode;
+  generateXmpSidecar?: boolean;
 }
 
 export type MapStyleId = "osm" | "carto_voyager" | "carto_positron";
@@ -443,6 +492,10 @@ export interface AppPreferences {
   aiCustomBaseUrl: string;
   aiRedactFaces: boolean;
   hasSeenAiLocationTutorial: boolean;
+  lastExportTargetId: ExportTargetId;
+  customExportTargetPaths: CustomExportTargetPaths;
+  generateXmpSidecar: boolean;
+  skipExportModal: boolean;
 }
 
 export const APPLE_PHOTOS_AUTOMATION_SETTINGS_URL =
@@ -665,7 +718,129 @@ export const DEFAULT_APP_PREFERENCES: AppPreferences = {
   aiCustomBaseUrl: "",
   aiRedactFaces: true,
   hasSeenAiLocationTutorial: false,
+  lastExportTargetId: "folder",
+  customExportTargetPaths: {},
+  generateXmpSidecar: false,
+  skipExportModal: false,
 };
+
+const VALID_EXPORT_TARGET_IDS: readonly ExportTargetId[] = [
+  "folder",
+  "lightroom_classic",
+  "lightroom",
+  "darktable",
+];
+
+function sanitizeCustomExportPaths(
+  raw: unknown
+): CustomExportTargetPaths {
+  if (!raw || typeof raw !== "object") return {};
+  const input = raw as Record<string, unknown>;
+  const out: CustomExportTargetPaths = {};
+  for (const id of EXTERNAL_EXPORT_TARGET_IDS) {
+    const val = input[id];
+    if (typeof val === "string" && val.trim().length > 0) {
+      out[id] = val.trim();
+    }
+  }
+  return out;
+}
+
+export function getDefaultExportTargets(
+  customPaths?: CustomExportTargetPaths
+): ExportTargetStatus[] {
+  const clean = customPaths ?? {};
+  return [
+    {
+      id: "folder",
+      label: "Save to Folder",
+      detected: true,
+      resolvedPath: null,
+      isCustomPath: false,
+      supportsXmp: false,
+    },
+    {
+      id: "lightroom_classic",
+      label: "Adobe Lightroom Classic",
+      detected: Boolean(clean.lightroom_classic?.trim()),
+      resolvedPath: clean.lightroom_classic?.trim() || null,
+      isCustomPath: Boolean(clean.lightroom_classic?.trim()),
+      supportsXmp: true,
+    },
+    {
+      id: "lightroom",
+      label: "Adobe Lightroom",
+      detected: Boolean(clean.lightroom?.trim()),
+      resolvedPath: clean.lightroom?.trim() || null,
+      isCustomPath: Boolean(clean.lightroom?.trim()),
+      supportsXmp: false,
+    },
+    {
+      id: "darktable",
+      label: "Darktable",
+      detected: Boolean(clean.darktable?.trim()),
+      resolvedPath: clean.darktable?.trim() || null,
+      isCustomPath: Boolean(clean.darktable?.trim()),
+      supportsXmp: true,
+    },
+  ];
+}
+
+function getParentDirPath(filePath: string): string | null {
+  const trimmed = filePath.trim().replace(/[\\/]+$/, "");
+  if (!trimmed) return null;
+  const lastSlash = Math.max(trimmed.lastIndexOf("/"), trimmed.lastIndexOf("\\"));
+  if (lastSlash <= 0) return null;
+  return trimmed.slice(0, lastSlash);
+}
+
+function joinDirChild(dirPath: string, childName: string): string {
+  const cleaned = dirPath.trim().replace(/[\\/]+$/, "");
+  if (!cleaned) return "";
+  const sep = cleaned.includes("\\") && !cleaned.includes("/") ? "\\" : "/";
+  return `${cleaned}${sep}${childName}`;
+}
+
+export function resolveDefaultExportOutputDir(
+  baseOutputDir: string,
+  targetRolls: FilmRoll[]
+): string {
+  const explicit = baseOutputDir.trim();
+  if (explicit) return explicit;
+  if (targetRolls.length === 0) return "";
+
+  const folderPaths = targetRolls
+    .map((r) => r.folderPath?.trim() ?? "")
+    .filter(Boolean);
+
+  if (folderPaths.length === 1 && targetRolls.length === 1) {
+    return joinDirChild(folderPaths[0], "perfs_export");
+  }
+
+  if (folderPaths.length > 1) {
+    const parents = folderPaths
+      .map((fp) => getParentDirPath(fp))
+      .filter((p): p is string => Boolean(p));
+    if (parents.length === folderPaths.length) {
+      const firstParent = parents[0];
+      if (parents.every((p) => p === firstParent)) {
+        return joinDirChild(firstParent, "perfs_export");
+      }
+    }
+    return joinDirChild(folderPaths[0], "perfs_export");
+  }
+
+  for (const roll of targetRolls) {
+    if (roll.frames.length > 0) {
+      const parent = getParentDirPath(roll.frames[0].path);
+      if (parent) {
+        return joinDirChild(parent, "perfs_export");
+      }
+    }
+  }
+
+  return "";
+}
 
 export function loadAppPreferences(): AppPreferences {
   try {
@@ -691,6 +866,11 @@ export function loadAppPreferences(): AppPreferences {
         : "osm";
     const scannerMode: ScannerExifMode =
       parsed.scannerExifMode === "keep" ? "keep" : "replace";
+    const lastExportTargetId: ExportTargetId = VALID_EXPORT_TARGET_IDS.includes(
+      parsed.lastExportTargetId as ExportTargetId
+    )
+      ? (parsed.lastExportTargetId as ExportTargetId)
+      : "folder";
 
     return {
       themeMode: theme,
@@ -754,6 +934,12 @@ export function loadAppPreferences(): AppPreferences {
         typeof parsed.hasSeenAiLocationTutorial === "boolean"
           ? parsed.hasSeenAiLocationTutorial
           : false,
+      lastExportTargetId,
+      customExportTargetPaths: sanitizeCustomExportPaths(
+        parsed.customExportTargetPaths
+      ),
+      generateXmpSidecar: Boolean(parsed.generateXmpSidecar),
+      skipExportModal: Boolean(parsed.skipExportModal),
       mapStyle,
     };
   } catch {

@@ -165,6 +165,8 @@ pub struct ExportPreferences {
     pub increment_step_seconds: u32,
     #[serde(default = "default_scanner_exif_mode")]
     pub scanner_exif_mode: String,
+    #[serde(default)]
+    pub generate_xmp_sidecar: bool,
 }
 
 fn default_increment_step_seconds() -> u32 {
@@ -181,6 +183,7 @@ impl Default for ExportPreferences {
             create_roll_subfolders: true,
             increment_step_seconds: 60,
             scanner_exif_mode: "replace".to_string(),
+            generate_xmp_sidecar: false,
         }
     }
 }
@@ -256,6 +259,8 @@ pub struct RollExportSummary {
     pub roll_subfolders: Vec<String>,
     pub exported_rolls: Vec<ExportedRollFiles>,
     pub failures: Vec<BatchFileFailure>,
+    #[serde(default)]
+    pub xmp_files_written: usize,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

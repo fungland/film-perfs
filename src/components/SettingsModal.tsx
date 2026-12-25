@@ -114,6 +114,11 @@ interface SettingsModalProps {
   cartoApiKeyPreview: string | null;
   onCartoKeyStateChanged: () => void;
   onResetAiLocationTutorial: () => void;
+  exportTargets: ExportTargetStatus[];
+  isScanningExportTargets: boolean;
+  onRescanExportTargets: () => void;
+  onLocateExportTarget: (targetId: ExternalExportTargetId) => void;
+  onClearCustomExportTarget: (targetId: ExternalExportTargetId) => void;
 }
 
 const STEP_OPTIONS: TimeIncrementStepSeconds[] = [10, 30, 60, 120, 300];
@@ -958,6 +963,139 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         }
                       />
                     </div>
+
+                    <div className="p-3.5 flex items-center justify-between gap-4">
+                      <div className="min-w-0">
+                        <div className="font-medium text-[#2C2218] dark:text-[#F4EFE6]">
+                          {t("settings.export.showModalLabel")}
+                        </div>
+                        <p className="text-[0.6875rem] text-[#6E563D] dark:text-[#A89C8E] mt-0.5">
+                          {t("settings.export.showModalDesc")}
+                        </p>
+                      </div>
+                      <SwitchToggle
+                        checked={!preferences.skipExportModal}
+                        ariaLabel={t("settings.export.showModalLabel")}
+                        testId="toggle-show-export-modal"
+                        onChange={(next) =>
+                          onUpdatePreferences({
+                            skipExportModal: !next,
+                          })
+                        }
+                      />
+                    </div>
+                  </div>
+                </section>
+
+                {/* Export Destinations */}
+                <section
+                  data-testid="settings-export-destinations-section"
+                  className="space-y-2.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-[0.6875rem] font-semibold uppercase tracking-wider text-[#8B7355] dark:text-[#786D61]">
+                      {t("settings.export.title")}
+                    </h3>
+                    <button
+                      type="button"
+                      disabled={isScanningExportTargets}
+                      data-testid="export-targets-rescan-btn"
+                      onClick={onRescanExportTargets}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[0.6875rem] font-semibold bg-white dark:bg-[#25201B] hover:bg-[#EFE8DC]/75 dark:hover:bg-[#2E2822] text-[#2C2218] dark:text-[#F4EFE6] shadow-[0_1px_2px_rgba(44,34,24,0.06)] ring-1 ring-[#8B7355]/15 dark:ring-white/[0.08] transition-colors disabled:opacity-50"
+                    >
+                      <RefreshCw
+                        className={`w-3 h-3 text-[#8C5A1E] dark:text-amber-500 ${
+                          isScanningExportTargets ? "animate-spin" : ""
+                        }`}
+                      />
+                      <span>{t("settings.export.rescan")}</span>
+                    </button>
+                  </div>
+
+                  <div className="rounded-xl bg-[#FAF7F2] dark:bg-[#1D1915]/80 divide-y divide-[#8B7355]/15 dark:divide-[#2C2621]">
+                    {exportTargets
+                      .filter((target) => target.id !== "folder")
+                      .map((target) => {
+                        const extId = target.id as ExternalExportTargetId;
+                        const savedCustomPath =
+                          preferences.customExportTargetPaths[extId]?.trim() ||
+                          "";
+                        const displayPath =
+                          target.resolvedPath || savedCustomPath || "";
+
+                        return (
+                          <div
+                            key={target.id}
+                            data-testid={`export-destination-row-${target.id}`}
+                            className="p-3.5 flex items-center justify-between gap-3"
+                          >
+                            <div className="min-w-0 flex-1 space-y-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span
+                                  aria-hidden="true"
+                                  className={`w-2 h-2 rounded-full shrink-0 ${
+                                    target.detected
+                                      ? "bg-emerald-600 dark:bg-emerald-400"
+                                      : "bg-[#B7A997] dark:bg-[#5E5449]"
+                                  }`}
+                                />
+                                <span className="font-medium text-[#2C2218] dark:text-[#F4EFE6]">
+                                  {target.label}
+                                </span>
+                                <span
+                                  className={`text-[0.625rem] font-medium ${
+                                    target.detected
+                                      ? "text-emerald-700 dark:text-emerald-400"
+                                      : "text-[#8B7355] dark:text-[#786D61]"
+                                  }`}
+                                >
+                                  {target.detected
+                                    ? t("settings.export.detected")
+                                    : t("settings.export.notFound")}
+                                </span>
+                                {target.isCustomPath && (
+                                  <span className="px-1.5 py-0.5 rounded-md text-[0.625rem] font-medium bg-amber-500/15 text-[#8C5A1E] dark:text-amber-300">
+                                    {t("settings.export.customPathBadge")}
+                                  </span>
+                                )}
+                              </div>
+                              <div
+                                title={displayPath || undefined}
+                                className={`font-mono text-[0.6875rem] truncate ${
+                                  displayPath
+                                    ? "text-[#5C4936] dark:text-[#A89C8E]"
+                                    : "text-[#8B7355]/75 dark:text-[#786D61]"
+                                }`}
+                              >
+                                {displayPath || "—"}
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              {savedCustomPath && (
+                                <button
+                                  type="button"
+                                  data-testid={`clear-export-target-${target.id}`}
+                                  onClick={() =>
+                                    onClearCustomExportTarget(extId)
+                                  }
+                                  className="px-2.5 py-1.5 rounded-lg text-[0.6875rem] font-medium text-[#6E563D] dark:text-[#A89C8E] hover:bg-[#EFE8DC] dark:hover:bg-[#25201B] transition-colors"
+                                >
+                                  {t("settings.export.clearCustomPath")}
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                data-testid={`locate-export-target-${target.id}`}
+                                onClick={() => onLocateExportTarget(extId)}
+                                className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-[#25201B] hover:bg-[#EFE8DC]/75 dark:hover:bg-[#2E2822] text-[#2C2218] dark:text-[#F4EFE6] shadow-[0_1px_2px_rgba(44,34,24,0.06)] ring-1 ring-[#8B7355]/15 dark:ring-white/[0.08] transition-colors whitespace-nowrap"
+                              >
+                                {t("settings.export.locateManually")}
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
                   </div>
                 </section>
 

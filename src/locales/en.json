@@ -138,6 +138,40 @@
     "exportSingle": "Export Roll",
     "exportAll": "Export All ({{count}} Rolls)"
   },
+  "export": {
+    "splitButton": {
+      "folder": "Export",
+      "openIn": "Export & Open in {{target}}",
+      "menuAria": "Choose export destination"
+    },
+    "target": {
+      "folder": "Save to Folder",
+      "folderOnly": "Save to Folder only",
+      "notDetected": "Not detected",
+      "notDetectedHint": "Not detected — click to locate manually in Settings",
+      "settings": "Export Settings…"
+    },
+    "modal": {
+      "title": "Export Scans",
+      "destinationLabel": "Destination Folder",
+      "changeFolder": "Change…",
+      "notSet": "Not set (choose on export)",
+      "safeNotice": "Original files will not be modified or overwritten.",
+      "openAfter": "After Export / Open In",
+      "locateInSettings": "Locate in Settings…",
+      "xmpOption": "Also generate .xmp sidecar files",
+      "xmpHint": ".xmp sidecar files are created alongside exported copies so other apps can read metadata.",
+      "dontAskAgain": "Don't ask again",
+      "cancel": "Cancel",
+      "confirm": "Export ({{count}})"
+    },
+    "toast": {
+      "writing": "Writing EXIF {{completed}} / {{total}}…",
+      "success": "Exported {{count}} photo(s) with EXIF.",
+      "launchFailed": "EXIF written successfully, but could not open {{target}} automatically.",
+      "showInFolder": "Show in Folder"
+    }
+  },
   "presetModal": {
     "title": "Save Preset",
     "nameLabel": "Name",
@@ -254,7 +288,16 @@
       "scannerKeepDesc": "Preserve scanner Make/Model in IFD0 and record your film camera in ImageDescription.",
       "defaultNoteTitle": "Default Roll Note",
       "defaultNoteDesc": "Optional lab name or note pre-filled for newly imported rolls.",
-      "defaultNotePlaceholder": "e.g. Scanned at Color Six Lab…"
+      "defaultNotePlaceholder": "e.g. Scanned at Color Six Lab…",
+      "title": "Export Destinations",
+      "rescan": "Re-scan",
+      "locateManually": "Locate manually…",
+      "detected": "Detected",
+      "notFound": "Not found",
+      "customPathBadge": "Custom",
+      "clearCustomPath": "Clear",
+      "showModalLabel": "Show export confirmation modal",
+      "showModalDesc": "Confirm destination folder, target app, and .xmp sidecar options before writing."
     },
     "catalog": {
       "onlineSyncTitle": "Online Gear Sync",

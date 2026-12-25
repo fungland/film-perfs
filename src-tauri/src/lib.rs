@@ -5,6 +5,7 @@ pub mod cloud_import;
 pub mod commands;
 pub mod date_imprint;
 pub mod exif_ops;
+pub mod export_targets;
 pub mod gdrive;
 pub mod models;
 pub mod presets;
@@ -91,6 +92,10 @@ pub fn run() {
             commands::lookup_location_by_ai,
             commands::search_location_places,
             commands::fetch_carto_tile,
+            export_targets::detect_export_targets,
+            export_targets::write_xmp_sidecar,
+            export_targets::launch_export_target,
+            export_targets::reveal_in_file_manager,
         ])
         .build(tauri::generate_context!())
         .expect("error while building Perfs application");

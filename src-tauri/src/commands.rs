@@ -5,9 +5,9 @@ use crate::catalog::{
     CustomGearMutationResult, CustomGearStore, GearCatalog,
 };
 use crate::exif_ops::{
-    apply_frame_timestamp_override, export_roll_frame_with_gps, is_supported_image,
-    load_single_image_item, natural_cmp, resolve_effective_frame_config,
-    sanitize_roll_subfolder_name,
+    apply_frame_timestamp_override, compute_frame_sequential_datetime_with_step,
+    export_roll_frame_with_gps, is_supported_image, load_single_image_item, natural_cmp,
+    resolve_effective_frame_config, sanitize_roll_subfolder_name,
 };
 #[cfg(test)]
 use crate::exif_ops::export_roll_frame_with_options;
@@ -353,7 +353,7 @@ pub async fn export_rolls(
         let total = jobs.len();
         let completed = AtomicUsize::new(0);
 
-        let results: Vec<Result<(usize, String), BatchFileFailure>> = jobs
+        let results: Vec<Result<(usize, String, bool), BatchFileFailure>> = jobs
             .par_iter()
             .map(|job| {
                 let file_name = job
@@ -372,7 +372,40 @@ pub async fn export_rolls(
                     &prefs,
                     job.gps_override.as_ref(),
                 )
-                .map(|dest_path| (job.roll_index, dest_path.to_string_lossy().to_string()))
+                .map(|dest_path| {
+                    let mut wrote_xmp = false;
+                    if prefs.generate_xmp_sidecar {
+                        let resolved_datetime = if job.config.date_time.enabled
+                            && !job.config.date_time.base_date_time.trim().is_empty()
+                        {
+                            compute_frame_sequential_datetime_with_step(
+                                &job.config.date_time.base_date_time,
+                                job.frame_index,
+                                job.config.date_time.auto_increment_per_frame,
+                                prefs.increment_step_seconds,
+                            )
+                            .ok()
+                        } else {
+                            None
+                        };
+                        let xmp_meta = crate::export_targets::build_export_metadata_for_frame(
+                            &job.config,
+                            &prefs,
+                            resolved_datetime,
+                            job.gps_override.as_ref(),
+                        );
+                        if crate::export_targets::write_xmp_sidecar_for_path(&dest_path, &xmp_meta)
+                            .is_ok()
+                        {
+                            wrote_xmp = true;
+                        }
+                    }
+                    (
+                        job.roll_index,
+                        dest_path.to_string_lossy().to_string(),
+                        wrote_xmp,
+                    )
+                })
                 .map_err(|reason| BatchFileFailure {
                     roll_name: job.roll_name.clone(),
                     path: job.source_path.to_string_lossy().to_string(),
@@ -396,11 +429,15 @@ pub async fn export_rolls(
             .collect();
 
         let mut succeeded_frames = 0usize;
+        let mut xmp_files_written = 0usize;
         let mut failures = Vec::new();
         for r in results {
             match r {
-                Ok((roll_idx, dest_path)) => {
+                Ok((roll_idx, dest_path, wrote_xmp)) => {
                     succeeded_frames += 1;
+                    if wrote_xmp {
+                        xmp_files_written += 1;
+                    }
                     if let Some(roll_files) = exported_rolls.get_mut(roll_idx) {
                         roll_files.exported_paths.push(dest_path);
                     }
@@ -418,6 +455,7 @@ pub async fn export_rolls(
             roll_subfolders,
             exported_rolls,
             failures,
+            xmp_files_written,
         })
     })
     .await
@@ -426,54 +464,7 @@ pub async fn export_rolls(
 
 #[tauri::command]
 pub fn reveal_in_finder(path: String) -> Result<(), String> {
-    let target = PathBuf::from(&path);
-    if !target.exists() {
-        return Err(format!("Path does not exist: {path}"));
-    }
-
-    #[cfg(target_os = "macos")]
-    {
-        let mut cmd = Command::new("open");
-        if target.is_file() {
-            cmd.arg("-R").arg(&target);
-        } else {
-            cmd.arg(&target);
-        }
-        cmd.spawn()
-            .map_err(|e| format!("Failed to open Finder: {e}"))?;
-    }
-
-    #[cfg(target_os = "windows")]
-    {
-        use std::os::windows::process::CommandExt;
-        const CREATE_NO_WINDOW: u32 = 0x08000000;
-
-        let mut cmd = Command::new("explorer");
-        if target.is_file() {
-            let safe_path = target.to_string_lossy().replace('"', "");
-            cmd.raw_arg(format!("/select,\"{safe_path}\""));
-        } else {
-            cmd.arg(&target);
-        }
-        cmd.creation_flags(CREATE_NO_WINDOW)
-            .spawn()
-            .map_err(|e| format!("Failed to open File Explorer: {e}"))?;
-    }
-
-    #[cfg(all(unix, not(target_os = "macos")))]
-    {
-        let open_target = if target.is_file() {
-            target.parent().unwrap_or(&target)
-        } else {
-            &target
-        };
-        Command::new("xdg-open")
-            .arg(open_target)
-            .spawn()
-            .map_err(|e| format!("Failed to open file manager: {e}"))?;
-    }
-
-    Ok(())
+    crate::export_targets::reveal_in_file_manager(path)
 }
 
 fn resolve_app_data_dir(app: &AppHandle) -> Result<PathBuf, String> {

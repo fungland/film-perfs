@@ -1,14 +1,21 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Folder, ShieldCheck, X } from "lucide-react";
+import { Folder, ShieldAlert, ShieldCheck, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import type { ExportTargetId, ExportTargetStatus } from "../types/exif";
+import type {
+  ApplePhotosPermissionStatus,
+  ExportTargetId,
+  ExportTargetStatus,
+} from "../types/exif";
 
 interface ExportModalProps {
   isOpen: boolean;
+  isMacOS: boolean;
   photoCount: number;
   initialOutputDir: string;
   initialTargetId: ExportTargetId;
   initialGenerateXmp: boolean;
+  initialImportToApplePhotos: boolean;
+  applePhotosPermissionStatus: ApplePhotosPermissionStatus | "idle";
   exportTargets: ExportTargetStatus[];
   onChooseOutputDir: (currentDir: string) => Promise<string | null>;
   onOpenExportSettings: () => void;
@@ -17,16 +24,20 @@ interface ExportModalProps {
     outputDir: string;
     targetId: ExportTargetId;
     generateXmpSidecar: boolean;
+    importToApplePhotos: boolean;
     dontAskAgain: boolean;
   }) => void;
 }
 
 export const ExportModal: React.FC<ExportModalProps> = ({
   isOpen,
+  isMacOS,
   photoCount,
   initialOutputDir,
   initialTargetId,
   initialGenerateXmp,
+  initialImportToApplePhotos,
+  applePhotosPermissionStatus,
   exportTargets,
   onChooseOutputDir,
   onOpenExportSettings,
@@ -39,6 +50,9 @@ export const ExportModal: React.FC<ExportModalProps> = ({
     useState<ExportTargetId>(initialTargetId);
   const [generateXmpSidecar, setGenerateXmpSidecar] =
     useState(initialGenerateXmp);
+  const [importToApplePhotos, setImportToApplePhotos] = useState(
+    initialImportToApplePhotos
+  );
   const [dontAskAgain, setDontAskAgain] = useState(false);
   const wasOpenRef = useRef(false);
 
@@ -50,10 +64,19 @@ export const ExportModal: React.FC<ExportModalProps> = ({
       );
       setSelectedTargetId(matched?.id ?? "folder");
       setGenerateXmpSidecar(initialGenerateXmp);
+      setImportToApplePhotos(isMacOS && initialImportToApplePhotos);
       setDontAskAgain(false);
     }
     wasOpenRef.current = isOpen;
-  }, [exportTargets, initialGenerateXmp, initialOutputDir, initialTargetId, isOpen]);
+  }, [
+    exportTargets,
+    initialGenerateXmp,
+    initialImportToApplePhotos,
+    initialOutputDir,
+    initialTargetId,
+    isMacOS,
+    isOpen,
+  ]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -105,6 +128,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
       generateXmpSidecar: Boolean(
         selectedTarget?.supportsXmp && generateXmpSidecar
       ),
+      importToApplePhotos: isMacOS ? importToApplePhotos : false,
       dontAskAgain,
     });
   };
@@ -277,6 +301,47 @@ export const ExportModal: React.FC<ExportModalProps> = ({
               </p>
             </div>
           </div>
+
+          {/* Additive Apple Photos Album Option (macOS) */}
+          {isMacOS && (
+            <div className="p-3 rounded-xl bg-[#FAF7F2] dark:bg-[#1D1915]/80 border border-[#8B7355]/15 dark:border-[#2C2621] space-y-1.5">
+              <label className="flex items-center gap-2 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  data-testid="export-modal-apple-photos-checkbox"
+                  checked={importToApplePhotos}
+                  onChange={(e) => setImportToApplePhotos(e.target.checked)}
+                  className="w-3.5 h-3.5 rounded"
+                />
+                <span className="font-medium text-[#2C2218] dark:text-[#F4EFE6]">
+                  {t("export.modal.applePhotosOption")}
+                </span>
+              </label>
+              <p className="pl-5 text-[0.6875rem] leading-relaxed text-[#6E563D] dark:text-[#A89C8E]">
+                {t("export.modal.applePhotosHint")}
+              </p>
+              {importToApplePhotos &&
+                (applePhotosPermissionStatus === "denied" ||
+                  applePhotosPermissionStatus === "unknown") && (
+                  <div className="pl-5 pt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875rem] text-rose-700 dark:text-rose-300">
+                    <span className="inline-flex items-center gap-1">
+                      <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
+                      {t("export.modal.applePhotosPermissionWarning")}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        onOpenExportSettings();
+                      }}
+                      className="font-semibold text-[#8C5A1E] dark:text-amber-400 hover:underline shrink-0"
+                    >
+                      {t("export.modal.openExportSettings")}
+                    </button>
+                  </div>
+                )}
+            </div>
+          )}
         </div>
 
         {/* Footer */}

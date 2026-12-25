@@ -394,8 +394,12 @@ pub async fn export_rolls(
                             resolved_datetime,
                             job.gps_override.as_ref(),
                         );
-                        if crate::export_targets::write_xmp_sidecar_for_path(&dest_path, &xmp_meta)
-                            .is_ok()
+                        if crate::export_targets::write_xmp_sidecar_for_target(
+                            &dest_path,
+                            &xmp_meta,
+                            prefs.export_target_id.as_deref(),
+                        )
+                        .is_ok()
                         {
                             wrote_xmp = true;
                         }

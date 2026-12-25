@@ -149,7 +149,9 @@
       "folderOnly": "フォルダに保存のみ",
       "notDetected": "未検出",
       "notDetectedHint": "見つかりませんでした — クリックして設定から手動指定",
-      "settings": "書き出し設定…"
+      "settings": "書き出し設定…",
+      "applePhotosMenuLabel": "Apple 写真アルバムにも読み込む",
+      "permissionNeeded": "権限が必要"
     },
     "modal": {
       "title": "スキャンを書き出し",
@@ -161,6 +163,10 @@
       "locateInSettings": "設定で指定…",
       "xmpOption": ".xmp サイドカーファイルも生成する",
       "xmpHint": "他のアプリでメタデータを読み込めるよう、書き出しコピーの横に .xmp を生成します。",
+      "applePhotosOption": "Apple 写真のアルバムにも読み込む",
+      "applePhotosHint": "EXIF 書き出し後に Apple 写真へロール別アルバムを自動作成して読み込みます。",
+      "applePhotosPermissionWarning": "現在「写真」への macOS オートメーション権限がオフになっています。",
+      "openExportSettings": "設定を開く",
       "dontAskAgain": "次回から表示しない",
       "cancel": "キャンセル",
       "confirm": "書き出し（{{count}}）"
@@ -297,7 +303,10 @@
       "customPathBadge": "カスタム",
       "clearCustomPath": "クリア",
       "showModalLabel": "書き出し前に確認ダイアログを表示",
-      "showModalDesc": "EXIF 書き込み前に出力先フォルダ、連携アプリ、.xmp サイドカー設定を確認します。"
+      "showModalDesc": "EXIF 書き込み前に出力先フォルダ、連携アプリ、.xmp サイドカー設定を確認します。",
+      "applePhotosStatusReady": "利用可能",
+      "applePhotosStatusPermissionNeeded": "権限が必要",
+      "applePhotosStatusOff": "オフ"
     },
     "catalog": {
       "onlineSyncTitle": "オンライン機材同期",

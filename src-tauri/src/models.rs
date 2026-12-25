@@ -167,6 +167,8 @@ pub struct ExportPreferences {
     pub scanner_exif_mode: String,
     #[serde(default)]
     pub generate_xmp_sidecar: bool,
+    #[serde(default)]
+    pub export_target_id: Option<String>,
 }
 
 fn default_increment_step_seconds() -> u32 {
@@ -184,6 +186,7 @@ impl Default for ExportPreferences {
             increment_step_seconds: 60,
             scanner_exif_mode: "replace".to_string(),
             generate_xmp_sidecar: false,
+            export_target_id: None,
         }
     }
 }

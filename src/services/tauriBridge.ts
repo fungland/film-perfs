@@ -810,12 +810,19 @@ export async function detectExportTargetsCommand(
 
 export async function writeXmpSidecarCommand(
   imagePath: string,
-  metadata: ExportMetadataPayload
+  metadata: ExportMetadataPayload,
+  targetId?: ExportTargetId
 ): Promise<string> {
   if (!isTauri()) {
-    return imagePath.replace(/\.[^./\\]+$/, ".xmp");
+    return targetId === "darktable"
+      ? `${imagePath}.xmp`
+      : imagePath.replace(/\.[^./\\]+$/, ".xmp");
   }
-  return invoke<string>("write_xmp_sidecar", { imagePath, metadata });
+  return invoke<string>("write_xmp_sidecar", {
+    imagePath,
+    metadata,
+    targetId: targetId ?? null,
+  });
 }
 
 export async function launchExportTargetCommand(

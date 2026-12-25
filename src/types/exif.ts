@@ -465,6 +465,7 @@ export interface ExportPreferences {
   incrementStepSeconds: TimeIncrementStepSeconds;
   scannerExifMode: ScannerExifMode;
   generateXmpSidecar?: boolean;
+  exportTargetId?: ExportTargetId;
 }
 
 export type MapStyleId = "osm" | "carto_voyager" | "carto_positron";

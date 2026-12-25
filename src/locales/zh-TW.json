@@ -149,7 +149,9 @@
       "folderOnly": "僅儲存至資料夾",
       "notDetected": "未偵測到",
       "notDetectedHint": "未偵測到此應用程式，點擊前往設定手動指定路徑",
-      "settings": "匯出設定…"
+      "settings": "匯出設定…",
+      "applePhotosMenuLabel": "同時匯入 Apple 照片相簿",
+      "permissionNeeded": "需要權限"
     },
     "modal": {
       "title": "匯出掃描照片",
@@ -161,6 +163,10 @@
       "locateInSettings": "在設定中指定…",
       "xmpOption": "同時產生 .xmp sidecar 檔案",
       "xmpHint": ".xmp sidecar 會跟隨輸出副本建立，方便跨軟體讀取中繼資料。",
+      "applePhotosOption": "同時匯入至 Apple 照片相簿",
+      "applePhotosHint": "寫入 EXIF 副本後自動於 Apple 照片建立底片捲相簿並匯入照片。",
+      "applePhotosPermissionWarning": "目前未開啟 Apple 照片的 macOS 自動化權限。",
+      "openExportSettings": "前往設定",
       "dontAskAgain": "下次不再顯示",
       "cancel": "取消",
       "confirm": "匯出（{{count}}）"
@@ -297,7 +303,10 @@
       "customPathBadge": "自訂",
       "clearCustomPath": "清除",
       "showModalLabel": "匯出前顯示確認視窗",
-      "showModalDesc": "寫入 EXIF 前確認輸出資料夾、開啟應用程式與 .xmp sidecar 選項。"
+      "showModalDesc": "寫入 EXIF 前確認輸出資料夾、開啟應用程式與 .xmp sidecar 選項。",
+      "applePhotosStatusReady": "已就緒",
+      "applePhotosStatusPermissionNeeded": "需要權限",
+      "applePhotosStatusOff": "已關閉"
     },
     "catalog": {
       "onlineSyncTitle": "線上器材庫同步",

@@ -549,7 +549,20 @@ pub fn detect_export_targets(
 }
 
 pub fn xmp_sidecar_path(image_path: &Path) -> PathBuf {
-    image_path.with_extension("xmp")
+    xmp_sidecar_path_for_target(image_path, None)
+}
+
+/// Resolves the XMP sidecar path using each target app's native naming convention:
+/// - Darktable: `<filename>.<ext>.xmp` (e.g. `000005330001.jpg.xmp`)
+/// - Lightroom Classic / default: `<stem>.xmp` (e.g. `000005330001.xmp`)
+pub fn xmp_sidecar_path_for_target(image_path: &Path, target_id: Option<&str>) -> PathBuf {
+    if target_id == Some(TARGET_DARKTABLE) {
+        let mut os = image_path.as_os_str().to_os_string();
+        os.push(".xmp");
+        PathBuf::from(os)
+    } else {
+        image_path.with_extension("xmp")
+    }
 }
 
 pub fn escape_xml(input: &str) -> String {
@@ -857,9 +870,10 @@ pub fn build_export_metadata_for_frame(
     }
 }
 
-pub fn write_xmp_sidecar_for_path(
+pub fn write_xmp_sidecar_for_target(
     image_path: &Path,
     metadata: &ExportMetadata,
+    target_id: Option<&str>,
 ) -> Result<PathBuf, String> {
     if !image_path.exists() || !image_path.is_file() {
         return Err(format!(
@@ -867,17 +881,28 @@ pub fn write_xmp_sidecar_for_path(
             image_path.display()
         ));
     }
-    let xmp_path = xmp_sidecar_path(image_path);
+    let xmp_path = xmp_sidecar_path_for_target(image_path, target_id);
     let xml = build_xmp_xml(metadata);
     fs::write(&xmp_path, xml.as_bytes())
         .map_err(|e| format!("Failed to write XMP sidecar file: {e}"))?;
     Ok(xmp_path)
 }
 
+pub fn write_xmp_sidecar_for_path(
+    image_path: &Path,
+    metadata: &ExportMetadata,
+) -> Result<PathBuf, String> {
+    write_xmp_sidecar_for_target(image_path, metadata, None)
+}
+
 #[tauri::command]
-pub fn write_xmp_sidecar(image_path: String, metadata: ExportMetadata) -> Result<String, String> {
+pub fn write_xmp_sidecar(
+    image_path: String,
+    metadata: ExportMetadata,
+    target_id: Option<String>,
+) -> Result<String, String> {
     let path = PathBuf::from(&image_path);
-    let written = write_xmp_sidecar_for_path(&path, &metadata)?;
+    let written = write_xmp_sidecar_for_target(&path, &metadata, target_id.as_deref())?;
     Ok(written.to_string_lossy().to_string())
 }
 
@@ -1341,5 +1366,35 @@ HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\darktable
         );
         assert!(result.is_err());
         assert!(img.exists());
+    }
+
+    #[test]
+    fn test_xmp_sidecar_path_respects_darktable_and_lightroom_conventions() {
+        let tmp = tempdir().unwrap();
+        let img = tmp.path().join("000005330001.jpg");
+        make_sample_jpg(&img);
+
+        assert_eq!(
+            xmp_sidecar_path_for_target(&img, Some(TARGET_DARKTABLE)),
+            tmp.path().join("000005330001.jpg.xmp")
+        );
+        assert_eq!(
+            xmp_sidecar_path_for_target(&img, Some(TARGET_LIGHTROOM_CLASSIC)),
+            tmp.path().join("000005330001.xmp")
+        );
+        assert_eq!(
+            xmp_sidecar_path_for_target(&img, None),
+            tmp.path().join("000005330001.xmp")
+        );
+
+        let written = write_xmp_sidecar_for_target(
+            &img,
+            &ExportMetadata::default(),
+            Some(TARGET_DARKTABLE),
+        )
+        .unwrap();
+        assert_eq!(written, tmp.path().join("000005330001.jpg.xmp"));
+        assert!(tmp.path().join("000005330001.jpg.xmp").exists());
+        assert!(!tmp.path().join("000005330001.xmp").exists());
     }
 }

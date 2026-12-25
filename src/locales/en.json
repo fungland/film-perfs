@@ -149,7 +149,9 @@
       "folderOnly": "Save to Folder only",
       "notDetected": "Not detected",
       "notDetectedHint": "Not detected — click to locate manually in Settings",
-      "settings": "Export Settings…"
+      "settings": "Export Settings…",
+      "applePhotosMenuLabel": "Also import to Apple Photos",
+      "permissionNeeded": "Permission needed"
     },
     "modal": {
       "title": "Export Scans",
@@ -161,6 +163,10 @@
       "locateInSettings": "Locate in Settings…",
       "xmpOption": "Also generate .xmp sidecar files",
       "xmpHint": ".xmp sidecar files are created alongside exported copies so other apps can read metadata.",
+      "applePhotosOption": "Also import into Apple Photos album",
+      "applePhotosHint": "Creates a roll album in Apple Photos after writing EXIF to exported copies.",
+      "applePhotosPermissionWarning": "macOS Automation permission for Photos is currently turned off.",
+      "openExportSettings": "Open Settings",
       "dontAskAgain": "Don't ask again",
       "cancel": "Cancel",
       "confirm": "Export ({{count}})"
@@ -297,7 +303,10 @@
       "customPathBadge": "Custom",
       "clearCustomPath": "Clear",
       "showModalLabel": "Show export confirmation modal",
-      "showModalDesc": "Confirm destination folder, target app, and .xmp sidecar options before writing."
+      "showModalDesc": "Confirm destination folder, target app, and .xmp sidecar options before writing.",
+      "applePhotosStatusReady": "Ready",
+      "applePhotosStatusPermissionNeeded": "Permission needed",
+      "applePhotosStatusOff": "Off"
     },
     "catalog": {
       "onlineSyncTitle": "Online Gear Sync",

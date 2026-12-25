@@ -143,59 +143,21 @@ export const BottomActionBar: React.FC<BottomActionBarProps> = ({
         </span>
       </button>
 
-      {/* Right: Optional macOS Apple Photos Chip + Split Export CTA */}
+      {/* Right: Unified Export Split CTA (Apple Photos integrated in menu) */}
       <div className="flex items-center gap-2 shrink-0">
-        {isMacOS && (
-          <button
-            type="button"
-            disabled={isBusy}
-            aria-pressed={importToApplePhotos}
-            aria-label={
-              showPhotosPermissionWarning
-                ? t("exportBar.applePhotosPermissionWarningAria")
-                : undefined
-            }
-            data-testid="toggle-apple-photos-chip"
-            title={
-              showPhotosPermissionWarning
-                ? t("exportBar.applePhotosPermissionWarningTooltip")
-                : t("exportBar.applePhotosToggleTooltip")
-            }
-            onClick={
-              showPhotosPermissionWarning
-                ? onOpenApplePhotosSettings
-                : onToggleImportToApplePhotos
-            }
-            className={`relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors disabled:opacity-45 shrink-0 ${
-              importToApplePhotos
-                ? "bg-amber-500/15 dark:bg-amber-500/20 text-[#8C5A1E] dark:text-amber-300 ring-1 ring-amber-500/35"
-                : "bg-[#EFE8DC]/70 dark:bg-[#1D1915] text-[#6E563D] dark:text-[#A89C8E] hover:text-[#2C2218] dark:hover:text-[#F4EFE6] hover:bg-[#E8DFCF] dark:hover:bg-[#25201B]"
-            }`}
-          >
-            <Images
-              className={`w-3.5 h-3.5 shrink-0 ${
-                importToApplePhotos
-                  ? "text-[#8C5A1E] dark:text-amber-400"
-                  : "text-[#8B7355] dark:text-[#786D61]"
-              }`}
-            />
-            <span>{t("exportBar.applePhotosToggle")}</span>
-            {showPhotosPermissionWarning && (
-              <span
-                data-testid="footer-apple-photos-warning-badge"
-                aria-hidden="true"
-                className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-red-500 ring-2 ring-[#FAF7F2] dark:ring-[#161310] pointer-events-none"
-              />
-            )}
-          </button>
-        )}
-
         <div ref={splitRef} className="relative inline-flex shrink-0">
           <div className="inline-flex items-stretch rounded-full bg-amber-500 text-zinc-950 shadow-sm overflow-hidden">
             <button
               type="button"
               disabled={isBusy || totalRollsCount === 0}
               data-testid="primary-export-btn"
+              title={
+                showPhotosPermissionWarning
+                  ? t("exportBar.applePhotosPermissionWarningTooltip")
+                  : isMacOS && importToApplePhotos
+                    ? t("exportBar.applePhotosToggleTooltip")
+                    : undefined
+              }
               onClick={() => onExportWithTarget(effectiveTargetId)}
               className="inline-flex items-center gap-2 pl-4 pr-3 py-1.5 text-sm font-semibold hover:bg-amber-400 active:bg-amber-600 transition-colors transform-gpu disabled:opacity-45 tabular-nums whitespace-nowrap"
             >
@@ -206,6 +168,12 @@ export const BottomActionBar: React.FC<BottomActionBarProps> = ({
                 className={`w-3.5 h-3.5 ${isBusy ? "hidden" : "block"}`}
               />
               <span className="max-w-[18rem] truncate">{ctaLabel}</span>
+              {isMacOS && importToApplePhotos && !isBusy && (
+                <Images
+                  aria-hidden="true"
+                  className="w-3.5 h-3.5 opacity-85 shrink-0"
+                />
+              )}
             </button>
             <button
               type="button"
@@ -224,6 +192,13 @@ export const BottomActionBar: React.FC<BottomActionBarProps> = ({
               />
             </button>
           </div>
+          {showPhotosPermissionWarning && (
+            <span
+              data-testid="footer-apple-photos-warning-badge"
+              aria-hidden="true"
+              className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-red-500 ring-2 ring-[#FAF7F2] dark:ring-[#161310] pointer-events-none"
+            />
+          )}
 
           {menuOpen && (
             <div
@@ -282,6 +257,74 @@ export const BottomActionBar: React.FC<BottomActionBarProps> = ({
                   </button>
                 );
               })}
+
+              {isMacOS && (
+                <>
+                  <div className="my-1 border-t border-[#8B7355]/15 dark:border-[#2C2621]" />
+                  <button
+                    type="button"
+                    role="menuitemcheckbox"
+                    aria-checked={importToApplePhotos}
+                    data-testid="export-menu-apple-photos-toggle"
+                    title={
+                      showPhotosPermissionWarning
+                        ? t("exportBar.applePhotosPermissionWarningTooltip")
+                        : t("exportBar.applePhotosToggleTooltip")
+                    }
+                    onClick={() => {
+                      if (showPhotosPermissionWarning) {
+                        setMenuOpen(false);
+                        onOpenApplePhotosSettings();
+                      } else {
+                        onToggleImportToApplePhotos();
+                      }
+                    }}
+                    className="w-full px-3 py-2 text-left text-xs flex items-center justify-between gap-2 text-[#2C2218] dark:text-[#F4EFE6] hover:bg-[#EFE8DC] dark:hover:bg-[#25201B] transition-colors"
+                  >
+                    <span className="flex items-center gap-2 min-w-0">
+                      <Images
+                        className={`w-3.5 h-3.5 shrink-0 ${
+                          showPhotosPermissionWarning
+                            ? "text-rose-500 dark:text-rose-400"
+                            : importToApplePhotos
+                              ? "text-[#8C5A1E] dark:text-amber-400"
+                              : "text-[#8B7355] dark:text-[#786D61]"
+                        }`}
+                      />
+                      <span className="truncate font-medium">
+                        {t("export.target.applePhotosMenuLabel")}
+                      </span>
+                    </span>
+
+                    {showPhotosPermissionWarning ? (
+                      <span className="inline-flex items-center gap-1 text-[0.625rem] font-medium text-rose-600 dark:text-rose-400 shrink-0 whitespace-nowrap">
+                        <span
+                          aria-hidden="true"
+                          className="w-1.5 h-1.5 rounded-full bg-red-500 shrink-0"
+                        />
+                        {t("export.target.permissionNeeded")}
+                      </span>
+                    ) : (
+                      <span
+                        aria-hidden="true"
+                        className={`inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors ${
+                          importToApplePhotos
+                            ? "bg-amber-500"
+                            : "bg-[#DCD2C3] dark:bg-[#2C2621]"
+                        }`}
+                      >
+                        <span
+                          className={`inline-block h-3 w-3 transform rounded-full bg-white shadow-sm transition-transform ${
+                            importToApplePhotos
+                              ? "translate-x-3.5"
+                              : "translate-x-0.5"
+                          }`}
+                        />
+                      </span>
+                    )}
+                  </button>
+                </>
+              )}
 
               <div className="my-1 border-t border-[#8B7355]/15 dark:border-[#2C2621]" />
 

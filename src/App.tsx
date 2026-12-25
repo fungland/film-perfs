@@ -247,6 +247,7 @@ export const App: React.FC = () => {
     outputDir: string;
     targetId: ExportTargetId;
     generateXmpSidecar: boolean;
+    importToApplePhotos: boolean;
   } | null>(null);
   const [exportToast, setExportToast] = useState<{
     kind: "success" | "launchFailed";
@@ -2092,8 +2093,15 @@ export const App: React.FC = () => {
     outputDir: string;
     targetId: ExportTargetId;
     generateXmpSidecar: boolean;
+    importToApplePhotos: boolean;
   }) => {
-    const { targetRolls, outputDir, targetId, generateXmpSidecar } = options;
+    const {
+      targetRolls,
+      outputDir,
+      targetId,
+      generateXmpSidecar,
+      importToApplePhotos,
+    } = options;
     if (targetRolls.length === 0) return;
 
     let targetDir =
@@ -2169,6 +2177,7 @@ export const App: React.FC = () => {
           incrementStepSeconds: preferences.incrementStepSeconds,
           scannerExifMode: preferences.scannerExifMode,
           generateXmpSidecar: shouldWriteXmp,
+          exportTargetId: targetId,
         },
         (evt) => setProgress(evt)
       );
@@ -2185,7 +2194,7 @@ export const App: React.FC = () => {
 
       if (
         isMacOS &&
-        preferences.importToApplePhotosAfterExport &&
+        importToApplePhotos &&
         summary.succeededFrames > 0
       ) {
         const albumTitleByRollId = new Map<string, string>();
@@ -2274,6 +2283,17 @@ export const App: React.FC = () => {
         }
         if (summary.failedFrames > 0 || summary.applePhotos?.attempted) {
           setExportSummary(summary);
+        } else {
+          const exportedRollIds = new Set(targetRolls.map((r) => r.id));
+          const remainingRolls = rolls.filter((r) => !exportedRollIds.has(r.id));
+          if (remainingRolls.length === 0) {
+            handleDoneAndResetToEmpty();
+          } else {
+            setRolls(remainingRolls);
+            if (activeRollId && exportedRollIds.has(activeRollId)) {
+              setActiveRollId(remainingRolls[0]?.id ?? null);
+            }
+          }
         }
       } else {
         setExportSummary(summary);
@@ -2303,6 +2323,7 @@ export const App: React.FC = () => {
     outputDir: string;
     targetId: ExportTargetId;
     generateXmpSidecar: boolean;
+    importToApplePhotos: boolean;
   }) => {
     if (options.targetRolls.length === 0) return;
     const hasDuplicates = options.targetRolls.some(
@@ -2348,6 +2369,7 @@ export const App: React.FC = () => {
       outputDir: initialOutputDir,
       targetId: validTargetId,
       generateXmpSidecar: preferences.generateXmpSidecar,
+      importToApplePhotos: isMacOS && preferences.importToApplePhotosAfterExport,
     });
   };
 
@@ -2591,9 +2613,12 @@ export const App: React.FC = () => {
         onResetAiLocationTutorial={handleResetAiLocationTutorial}
         exportTargets={exportTargets}
         isScanningExportTargets={isScanningExportTargets}
-        onRescanExportTargets={() =>
-          void rescanExportTargets(preferences.customExportTargetPaths)
-        }
+        onRescanExportTargets={() => {
+          void rescanExportTargets(preferences.customExportTargetPaths);
+          if (isMacOS && preferences.importToApplePhotosAfterExport) {
+            void recheckApplePhotosPermission();
+          }
+        }}
         onLocateExportTarget={(id) => void handleLocateExportTarget(id)}
         onClearCustomExportTarget={handleClearCustomExportTarget}
       />
@@ -2680,6 +2705,7 @@ export const App: React.FC = () => {
 
       <ExportModal
         isOpen={Boolean(pendingExportModal)}
+        isMacOS={isMacOS}
         photoCount={
           pendingExportModal
             ? pendingExportModal.targetRolls.reduce(
@@ -2691,6 +2717,8 @@ export const App: React.FC = () => {
         initialOutputDir={pendingExportModal?.initialOutputDir ?? baseOutputDir}
         initialTargetId={pendingExportModal?.targetId ?? "folder"}
         initialGenerateXmp={preferences.generateXmpSidecar}
+        initialImportToApplePhotos={preferences.importToApplePhotosAfterExport}
+        applePhotosPermissionStatus={applePhotosPermissionStatus}
         exportTargets={exportTargets}
         onChooseOutputDir={pickBaseOutputFolder}
         onOpenExportSettings={openExportSettingsTab}
@@ -2699,12 +2727,23 @@ export const App: React.FC = () => {
           outputDir,
           targetId,
           generateXmpSidecar,
+          importToApplePhotos,
           dontAskAgain,
         }) => {
           const modalRolls = pendingExportModal?.targetRolls;
           setPendingExportModal(null);
+          const prefPatch: Partial<AppPreferences> = {};
           if (dontAskAgain) {
-            handleUpdatePreferences({ skipExportModal: true });
+            prefPatch.skipExportModal = true;
+          }
+          if (
+            isMacOS &&
+            importToApplePhotos !== preferences.importToApplePhotosAfterExport
+          ) {
+            prefPatch.importToApplePhotosAfterExport = importToApplePhotos;
+          }
+          if (Object.keys(prefPatch).length > 0) {
+            handleUpdatePreferences(prefPatch);
           }
           if (modalRolls && modalRolls.length > 0) {
             void checkDuplicatesAndExport({
@@ -2712,6 +2751,7 @@ export const App: React.FC = () => {
               outputDir,
               targetId,
               generateXmpSidecar,
+              importToApplePhotos,
             });
           }
         }}

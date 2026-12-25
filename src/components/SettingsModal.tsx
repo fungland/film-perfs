@@ -1020,6 +1020,271 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </div>
 
                   <div className="rounded-xl bg-[#FAF7F2] dark:bg-[#1D1915]/80 divide-y divide-[#8B7355]/15 dark:divide-[#2C2621]">
+                    {isMacOS && (() => {
+                      const photosNeedsPermission =
+                        preferences.importToApplePhotosAfterExport &&
+                        (applePhotosPermissionStatus === "denied" ||
+                          applePhotosPermissionStatus === "unknown");
+                      const photosStatusColor =
+                        !preferences.importToApplePhotosAfterExport
+                          ? "bg-[#B7A997] dark:bg-[#5E5449]"
+                          : photosNeedsPermission
+                            ? "bg-rose-500"
+                            : "bg-emerald-600 dark:bg-emerald-400";
+                      const photosStatusTextColor =
+                        !preferences.importToApplePhotosAfterExport
+                          ? "text-[#8B7355] dark:text-[#786D61]"
+                          : photosNeedsPermission
+                            ? "text-rose-600 dark:text-rose-400"
+                            : "text-emerald-700 dark:text-emerald-400";
+                      const photosStatusLabel =
+                        !preferences.importToApplePhotosAfterExport
+                          ? t("settings.export.applePhotosStatusOff")
+                          : photosNeedsPermission
+                            ? t("settings.export.applePhotosStatusPermissionNeeded")
+                            : t("settings.export.applePhotosStatusReady");
+
+                      return (
+                        <div
+                          data-testid="settings-apple-photos-section"
+                          className="p-3.5 space-y-3.5"
+                        >
+                          <div className="flex items-center justify-between gap-3">
+                            <div className="min-w-0 flex-1 space-y-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span
+                                  aria-hidden="true"
+                                  className={`w-2 h-2 rounded-full shrink-0 ${photosStatusColor}`}
+                                />
+                                <span className="font-medium text-[#2C2218] dark:text-[#F4EFE6]">
+                                  {t("exportBar.applePhotosToggle")}
+                                </span>
+                                <span
+                                  className={`text-[0.625rem] font-medium ${photosStatusTextColor}`}
+                                >
+                                  {photosStatusLabel}
+                                </span>
+                              </div>
+                              <p className="text-[0.6875rem] text-[#6E563D] dark:text-[#A89C8E]">
+                                {t("settings.export.importApplePhotosDesc")}
+                              </p>
+                            </div>
+                            <SwitchToggle
+                              checked={preferences.importToApplePhotosAfterExport}
+                              ariaLabel={t("settings.export.importApplePhotosLabel")}
+                              testId="toggle-import-apple-photos"
+                              onChange={(next) =>
+                                onUpdatePreferences({
+                                  importToApplePhotosAfterExport: next,
+                                })
+                              }
+                            />
+                          </div>
+
+                          {preferences.importToApplePhotosAfterExport && (
+                            <div className="space-y-3.5">
+                              {/* Permission Revoked/Unconfirmed Banner vs Normal Notice */}
+                              {applePhotosPermissionStatus === "denied" ||
+                              applePhotosPermissionStatus === "unknown" ? (
+                                <div
+                                  data-testid="apple-photos-permission-revoked-banner"
+                                  className="rounded-r-lg border-l-2 border-rose-500 bg-rose-500/[0.08] dark:bg-rose-500/[0.12] px-3.5 py-3 space-y-2.5"
+                                >
+                                  <div className="flex items-start gap-2 text-rose-900 dark:text-rose-200">
+                                    <ShieldAlert className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
+                                    <div className="space-y-1 min-w-0">
+                                      <div className="text-xs font-semibold">
+                                        {t("settings.export.applePhotosRevokedTitle")}
+                                      </div>
+                                      <p className="text-[0.6875rem] leading-relaxed text-rose-800 dark:text-rose-200/90">
+                                        {t("settings.export.applePhotosRevokedDesc")}
+                                      </p>
+                                    </div>
+                                  </div>
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <button
+                                      type="button"
+                                      data-testid="open-automation-settings-btn"
+                                      onClick={() =>
+                                        onOpenExternalUrl(
+                                          APPLE_PHOTOS_AUTOMATION_SETTINGS_URL
+                                        )
+                                      }
+                                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[0.6875rem] font-semibold bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-zinc-950 shadow-sm transition-colors"
+                                    >
+                                      <ExternalLink className="w-3 h-3 shrink-0" />
+                                      <span>
+                                        {t("settings.export.openAutomationSettings")}
+                                      </span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={isCheckingPhotosPermission}
+                                      data-testid="recheck-apple-photos-permission-btn"
+                                      onClick={onRecheckApplePhotosPermission}
+                                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-[0.6875rem] font-semibold bg-white dark:bg-[#25201B] hover:bg-[#EFE8DC]/75 dark:hover:bg-[#2E2822] text-[#2C2218] dark:text-[#F4EFE6] shadow-[0_1px_2px_rgba(44,34,24,0.06)] ring-1 ring-[#8B7355]/15 dark:ring-white/[0.08] transition-colors disabled:opacity-50"
+                                    >
+                                      <RefreshCw
+                                        className={`w-3 h-3 shrink-0 ${
+                                          isCheckingPhotosPermission
+                                            ? "animate-spin"
+                                            : ""
+                                        }`}
+                                      />
+                                      <span>
+                                        {t("settings.export.recheckPermission")}
+                                      </span>
+                                    </button>
+                                  </div>
+                                </div>
+                              ) : (
+                                <div
+                                  data-testid="apple-photos-permission-notice"
+                                  className="rounded-r-lg border-l-2 border-amber-500 bg-amber-500/[0.08] dark:bg-amber-500/[0.12] px-3.5 py-3 space-y-2"
+                                >
+                                  <div className="flex items-start gap-2 text-[0.6875rem] leading-relaxed text-[#5C4936] dark:text-amber-200/90">
+                                    <ShieldAlert className="w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-400 shrink-0 mt-0.5" />
+                                    <span>
+                                      {t(
+                                        "settings.export.applePhotosPermissionNotice"
+                                      )}
+                                    </span>
+                                  </div>
+                                  <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <button
+                                      type="button"
+                                      data-testid="open-automation-settings-btn"
+                                      onClick={() =>
+                                        onOpenExternalUrl(
+                                          APPLE_PHOTOS_AUTOMATION_SETTINGS_URL
+                                        )
+                                      }
+                                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[0.6875rem] font-semibold bg-white dark:bg-[#25201B] hover:bg-[#EFE8DC]/75 dark:hover:bg-[#2E2822] text-[#8C5A1E] dark:text-amber-300 ring-1 ring-amber-500/30 transition-colors"
+                                    >
+                                      <ExternalLink className="w-3 h-3 shrink-0" />
+                                      <span>
+                                        {t("settings.export.openAutomationSettings")}
+                                      </span>
+                                    </button>
+                                    {applePhotosPermissionStatus === "authorized" && (
+                                      <span
+                                        data-testid="apple-photos-authorized-badge"
+                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[0.625rem] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                                      >
+                                        <CheckCircle2 className="w-3 h-3 shrink-0" />
+                                        {t(
+                                          "settings.export.applePhotosAuthorizedBadge"
+                                        )}
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                              )}
+
+                              {/* Customizable Album Naming Format */}
+                              <div
+                                data-testid="apple-photos-album-template-section"
+                                className="space-y-2"
+                              >
+                                <div className="font-medium text-[#2C2218] dark:text-[#F4EFE6]">
+                                  {t("settings.export.albumTemplateLabel")}
+                                </div>
+
+                                {/* Preset Quick-Select Pills */}
+                                <div className="flex flex-wrap gap-1.5">
+                                  {APPLE_PHOTOS_ALBUM_PRESETS.map((preset) => {
+                                    const isActive =
+                                      (preferences.applePhotosAlbumTemplate.trim() ||
+                                        "{roll}") === preset;
+                                    return (
+                                      <button
+                                        key={preset}
+                                        type="button"
+                                        onClick={() =>
+                                          onUpdatePreferences({
+                                            applePhotosAlbumTemplate: preset,
+                                          })
+                                        }
+                                        className={`px-2 py-1 rounded-md text-[0.6875rem] font-mono transition-colors ${
+                                          isActive
+                                            ? "bg-amber-500 text-zinc-950 font-semibold shadow-sm"
+                                            : "bg-white dark:bg-[#25201B] ring-1 ring-[#8B7355]/15 dark:ring-white/[0.07] text-[#5C4936] dark:text-[#A89C8E] hover:text-[#2C2218] dark:hover:text-[#F4EFE6]"
+                                        }`}
+                                      >
+                                        {preset}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+
+                                {/* Editable Template Input */}
+                                <input
+                                  type="text"
+                                  data-testid="apple-photos-album-template-input"
+                                  value={preferences.applePhotosAlbumTemplate}
+                                  placeholder={t(
+                                    "settings.export.albumTemplatePlaceholder"
+                                  )}
+                                  onChange={(e) =>
+                                    onUpdatePreferences({
+                                      applePhotosAlbumTemplate: e.target.value,
+                                    })
+                                  }
+                                  className="w-full px-3 py-1.5 rounded-lg text-xs font-mono bg-white dark:bg-[#161310] border border-[#8B7355]/20 dark:border-[#2C2621] text-[#2C2218] dark:text-[#F4EFE6] placeholder-[#8B7355]/80 dark:placeholder-[#786D61] outline-none focus:border-amber-500/65 transition-colors"
+                                />
+
+                                {/* Clickable Token Chips */}
+                                <div className="flex flex-wrap items-center gap-1.5 text-[0.6875rem] text-[#6E563D] dark:text-[#A89C8E]">
+                                  <span>
+                                    {t("settings.export.albumTemplateTokensHint")}
+                                  </span>
+                                  {APPLE_PHOTOS_ALBUM_TOKENS.map((token) => (
+                                    <button
+                                      key={token}
+                                      type="button"
+                                      onClick={() => {
+                                        const current =
+                                          preferences.applePhotosAlbumTemplate;
+                                        const sep =
+                                          current.length === 0 ||
+                                          /[\s\-|·/([（【]$/.test(current)
+                                            ? ""
+                                            : " - ";
+                                        onUpdatePreferences({
+                                          applePhotosAlbumTemplate: `${current}${sep}${token}`,
+                                        });
+                                      }}
+                                      className="px-1.5 py-0.5 rounded bg-[#EFE8DC] dark:bg-[#25201B] hover:bg-amber-500/20 text-[#2C2218] dark:text-[#F4EFE6] font-mono transition-colors"
+                                    >
+                                      {token}
+                                    </button>
+                                  ))}
+                                </div>
+
+                                {/* Live Preview */}
+                                <div
+                                  data-testid="apple-photos-album-preview"
+                                  className="px-3 py-1.5 rounded-lg bg-[#EFE8DC]/60 dark:bg-[#161310]/85 font-mono text-[0.6875rem] text-[#5C4936] dark:text-[#A89C8E] truncate"
+                                >
+                                  {t("settings.export.albumTemplatePreview", {
+                                    preview: formatApplePhotosAlbumName(
+                                      preferences.applePhotosAlbumTemplate,
+                                      {
+                                        roll: "Roll 01",
+                                        date: "2026-12-13",
+                                        film: "Kodak Portra 400",
+                                        camera: "Olympus OM-10",
+                                        lab: "Color Six",
+                                      }
+                                    ),
+                                  })}
+                                </div>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
                     {exportTargets
                       .filter((target) => target.id !== "folder")
                       .map((target) => {
@@ -1157,243 +1422,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     </div>
                   </div>
                 </section>
-
-                {/* Apple Photos (macOS) */}
-                {isMacOS && (
-                  <section
-                    data-testid="settings-apple-photos-section"
-                    className="space-y-2.5"
-                  >
-                    <h3 className="text-[0.6875rem] font-semibold uppercase tracking-wider text-[#8B7355] dark:text-[#786D61]">
-                      {t("settings.export.applePhotosTitle")}
-                    </h3>
-
-                    <div className="rounded-xl bg-[#FAF7F2] dark:bg-[#1D1915]/80 divide-y divide-[#8B7355]/15 dark:divide-[#2C2621]">
-                      <div className="p-3.5 flex items-center justify-between gap-4">
-                        <div className="min-w-0">
-                          <div className="font-medium text-[#2C2218] dark:text-[#F4EFE6]">
-                            {t("settings.export.importApplePhotosLabel")}
-                          </div>
-                          <p className="text-[0.6875rem] text-[#6E563D] dark:text-[#A89C8E] mt-0.5">
-                            {t("settings.export.importApplePhotosDesc")}
-                          </p>
-                        </div>
-                        <SwitchToggle
-                          checked={preferences.importToApplePhotosAfterExport}
-                          ariaLabel={t("settings.export.importApplePhotosLabel")}
-                          testId="toggle-import-apple-photos"
-                          onChange={(next) =>
-                            onUpdatePreferences({
-                              importToApplePhotosAfterExport: next,
-                            })
-                          }
-                        />
-                      </div>
-
-                      {preferences.importToApplePhotosAfterExport && (
-                        <div className="p-3.5 space-y-3.5">
-                          {/* Permission Revoked/Unconfirmed Banner vs Normal Notice */}
-                          {applePhotosPermissionStatus === "denied" ||
-                          applePhotosPermissionStatus === "unknown" ? (
-                            <div
-                              data-testid="apple-photos-permission-revoked-banner"
-                              className="rounded-r-lg border-l-2 border-rose-500 bg-rose-500/[0.08] dark:bg-rose-500/[0.12] px-3.5 py-3 space-y-2.5"
-                            >
-                              <div className="flex items-start gap-2 text-rose-900 dark:text-rose-200">
-                                <ShieldAlert className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
-                                <div className="space-y-1 min-w-0">
-                                  <div className="text-xs font-semibold">
-                                    {t("settings.export.applePhotosRevokedTitle")}
-                                  </div>
-                                  <p className="text-[0.6875rem] leading-relaxed text-rose-800 dark:text-rose-200/90">
-                                    {t("settings.export.applePhotosRevokedDesc")}
-                                  </p>
-                                </div>
-                              </div>
-                              <div className="flex flex-wrap items-center gap-2">
-                                <button
-                                  type="button"
-                                  data-testid="open-automation-settings-btn"
-                                  onClick={() =>
-                                    onOpenExternalUrl(
-                                      APPLE_PHOTOS_AUTOMATION_SETTINGS_URL
-                                    )
-                                  }
-                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[0.6875rem] font-semibold bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-zinc-950 shadow-sm transition-colors"
-                                >
-                                  <ExternalLink className="w-3 h-3 shrink-0" />
-                                  <span>
-                                    {t("settings.export.openAutomationSettings")}
-                                  </span>
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={isCheckingPhotosPermission}
-                                  data-testid="recheck-apple-photos-permission-btn"
-                                  onClick={onRecheckApplePhotosPermission}
-                                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-[0.6875rem] font-semibold bg-white dark:bg-[#25201B] hover:bg-[#EFE8DC]/75 dark:hover:bg-[#2E2822] text-[#2C2218] dark:text-[#F4EFE6] shadow-[0_1px_2px_rgba(44,34,24,0.06)] ring-1 ring-[#8B7355]/15 dark:ring-white/[0.08] transition-colors disabled:opacity-50"
-                                >
-                                  <RefreshCw
-                                    className={`w-3 h-3 shrink-0 ${
-                                      isCheckingPhotosPermission
-                                        ? "animate-spin"
-                                        : ""
-                                    }`}
-                                  />
-                                  <span>
-                                    {t("settings.export.recheckPermission")}
-                                  </span>
-                                </button>
-                              </div>
-                            </div>
-                          ) : (
-                            <div
-                              data-testid="apple-photos-permission-notice"
-                              className="rounded-r-lg border-l-2 border-amber-500 bg-amber-500/[0.08] dark:bg-amber-500/[0.12] px-3.5 py-3 space-y-2"
-                            >
-                              <div className="flex items-start gap-2 text-[0.6875rem] leading-relaxed text-[#5C4936] dark:text-amber-200/90">
-                                <ShieldAlert className="w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-400 shrink-0 mt-0.5" />
-                                <span>
-                                  {t(
-                                    "settings.export.applePhotosPermissionNotice"
-                                  )}
-                                </span>
-                              </div>
-                              <div className="flex flex-wrap items-center justify-between gap-2">
-                                <button
-                                  type="button"
-                                  data-testid="open-automation-settings-btn"
-                                  onClick={() =>
-                                    onOpenExternalUrl(
-                                      APPLE_PHOTOS_AUTOMATION_SETTINGS_URL
-                                    )
-                                  }
-                                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[0.6875rem] font-semibold bg-white dark:bg-[#25201B] hover:bg-[#EFE8DC]/75 dark:hover:bg-[#2E2822] text-[#8C5A1E] dark:text-amber-300 ring-1 ring-amber-500/30 transition-colors"
-                                >
-                                  <ExternalLink className="w-3 h-3 shrink-0" />
-                                  <span>
-                                    {t("settings.export.openAutomationSettings")}
-                                  </span>
-                                </button>
-                                {applePhotosPermissionStatus === "authorized" && (
-                                  <span
-                                    data-testid="apple-photos-authorized-badge"
-                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[0.625rem] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                                  >
-                                    <CheckCircle2 className="w-3 h-3 shrink-0" />
-                                    {t(
-                                      "settings.export.applePhotosAuthorizedBadge"
-                                    )}
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-                          )}
-
-                          {/* Customizable Album Naming Format */}
-                          <div
-                            data-testid="apple-photos-album-template-section"
-                            className="space-y-2"
-                          >
-                            <div className="font-medium text-[#2C2218] dark:text-[#F4EFE6]">
-                              {t("settings.export.albumTemplateLabel")}
-                            </div>
-
-                            {/* Preset Quick-Select Pills */}
-                            <div className="flex flex-wrap gap-1.5">
-                              {APPLE_PHOTOS_ALBUM_PRESETS.map((preset) => {
-                                const isActive =
-                                  (preferences.applePhotosAlbumTemplate.trim() ||
-                                    "{roll}") === preset;
-                                return (
-                                  <button
-                                    key={preset}
-                                    type="button"
-                                    onClick={() =>
-                                      onUpdatePreferences({
-                                        applePhotosAlbumTemplate: preset,
-                                      })
-                                    }
-                                    className={`px-2 py-1 rounded-md text-[0.6875rem] font-mono transition-colors ${
-                                      isActive
-                                        ? "bg-amber-500 text-zinc-950 font-semibold shadow-sm"
-                                        : "bg-white dark:bg-[#25201B] ring-1 ring-[#8B7355]/15 dark:ring-white/[0.07] text-[#5C4936] dark:text-[#A89C8E] hover:text-[#2C2218] dark:hover:text-[#F4EFE6]"
-                                    }`}
-                                  >
-                                    {preset}
-                                  </button>
-                                );
-                              })}
-                            </div>
-
-                            {/* Editable Template Input */}
-                            <input
-                              type="text"
-                              data-testid="apple-photos-album-template-input"
-                              value={preferences.applePhotosAlbumTemplate}
-                              placeholder={t(
-                                "settings.export.albumTemplatePlaceholder"
-                              )}
-                              onChange={(e) =>
-                                onUpdatePreferences({
-                                  applePhotosAlbumTemplate: e.target.value,
-                                })
-                              }
-                              className="w-full px-3 py-1.5 rounded-lg text-xs font-mono bg-white dark:bg-[#161310] border border-[#8B7355]/20 dark:border-[#2C2621] text-[#2C2218] dark:text-[#F4EFE6] placeholder-[#8B7355]/80 dark:placeholder-[#786D61] outline-none focus:border-amber-500/65 transition-colors"
-                            />
-
-                            {/* Clickable Token Chips */}
-                            <div className="flex flex-wrap items-center gap-1.5 text-[0.6875rem] text-[#6E563D] dark:text-[#A89C8E]">
-                              <span>
-                                {t("settings.export.albumTemplateTokensHint")}
-                              </span>
-                              {APPLE_PHOTOS_ALBUM_TOKENS.map((token) => (
-                                <button
-                                  key={token}
-                                  type="button"
-                                  onClick={() => {
-                                    const current =
-                                      preferences.applePhotosAlbumTemplate;
-                                    const sep =
-                                      current.length === 0 ||
-                                      /[\s\-|·/([（【]$/.test(current)
-                                        ? ""
-                                        : " - ";
-                                    onUpdatePreferences({
-                                      applePhotosAlbumTemplate: `${current}${sep}${token}`,
-                                    });
-                                  }}
-                                  className="px-1.5 py-0.5 rounded bg-[#EFE8DC] dark:bg-[#25201B] hover:bg-amber-500/20 text-[#2C2218] dark:text-[#F4EFE6] font-mono transition-colors"
-                                >
-                                  {token}
-                                </button>
-                              ))}
-                            </div>
-
-                            {/* Live Preview */}
-                            <div
-                              data-testid="apple-photos-album-preview"
-                              className="px-3 py-1.5 rounded-lg bg-[#EFE8DC]/60 dark:bg-[#161310]/85 font-mono text-[0.6875rem] text-[#5C4936] dark:text-[#A89C8E] truncate"
-                            >
-                              {t("settings.export.albumTemplatePreview", {
-                                preview: formatApplePhotosAlbumName(
-                                  preferences.applePhotosAlbumTemplate,
-                                  {
-                                    roll: "Roll 01",
-                                    date: "2026-12-13",
-                                    film: "Kodak Portra 400",
-                                    camera: "Olympus OM-10",
-                                    lab: "Color Six",
-                                  }
-                                ),
-                              })}
-                            </div>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </section>
-                )}
 
                 {/* Sequence Timestamp Increment */}
                 <section className="space-y-2.5">

@@ -1044,6 +1044,8 @@ mod tests {
             create_roll_subfolders: false,
             increment_step_seconds: 30,
             scanner_exif_mode: "keep".to_string(),
+            generate_xmp_sidecar: false,
+            export_target_id: None,
         };
 
         let out1 =

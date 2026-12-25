@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, CheckCircle2, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, FolderOpen, Loader2, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { AiLocationModal } from "./components/AiLocationModal";
 import { AiLocationTutorialModal } from "./components/AiLocationTutorialModal";
@@ -11,6 +11,7 @@ import {
   DuplicateTimestampModal,
 } from "./components/DuplicateTimestampModal";
 import { EmptyDropzone } from "./components/EmptyDropzone";
+import { ExportModal } from "./components/ExportModal";
 import { FileTable } from "./components/FileTable";
 import { GDriveImportModal } from "./components/GDriveImportModal";
 import { ManualLocationModal } from "./components/ManualLocationModal";
@@ -35,6 +36,7 @@ import {
   deleteCustomGearItemCommand,
   deletePresetCommand,
   detectDateImprintsCommand,
+  detectExportTargetsCommand,
   exportRollsCommand,
   getApiKeyPreviewCommand,
   getAppMetadataCommand,
@@ -44,6 +46,7 @@ import {
   importPathsIntoRollsCommand,
   importRollToApplePhotosCommand,
   isMacOSPlatform,
+  launchExportTargetCommand,
   listPresetsCommand,
   loadGearCatalogCommand,
   loadInitialOutputDir,
@@ -51,10 +54,11 @@ import {
   openExternalUrlCommand,
   persistOutputDir,
   pickBaseOutputFolder,
+  pickExportTargetApp,
   pickGDriveImportFolder,
   pickLoosePhotos,
   pickRollFolders,
-  revealInFinderCommand,
+  revealInFileManagerCommand,
   runningInTauri,
   savePresetCommand,
   saveSampleCustomGearJsonCommand,
@@ -89,6 +93,7 @@ import {
   type CatalogLens,
   type CatalogSyncResult,
   type CopiedMetadataEntry,
+  type CustomExportTargetPaths,
   buildMultiFrameTimestampOverrides,
   computeAutoStaggeredRoll,
   countRollActiveFields,
@@ -99,6 +104,9 @@ import {
   formatGpsCoordinates,
   type DateImprintProgressEvent,
   type ExifPreset,
+  type ExportTargetId,
+  type ExportTargetStatus,
+  type ExternalExportTargetId,
   extractRollAlbumTokenValues,
   type FilmRoll,
   applyDetectedDatePreservingTime,
@@ -107,6 +115,7 @@ import {
   type FrameLensOverride,
   type GearCatalog,
   getBundledDefaultCatalog,
+  getDefaultExportTargets,
   isAiLocationConfigured,
   resolveEffectiveAiProvider,
   type ImageItem,
@@ -115,6 +124,7 @@ import {
   type NegativeColorMode,
   type NegativePreviewMode,
   normalizeCheckboxFreeConfig,
+  resolveDefaultExportOutputDir,
   resolveEffectiveFrameLens,
   resolveRollTimestamps,
   type RollExifConfig,
@@ -222,12 +232,33 @@ export const App: React.FC = () => {
   const [exportSummary, setExportSummary] = useState<RollExportSummary | null>(
     null
   );
-  const [pendingDuplicateExportRolls, setPendingDuplicateExportRolls] =
-    useState<FilmRoll[] | null>(null);
+  const [exportTargets, setExportTargets] = useState<ExportTargetStatus[]>(() =>
+    getDefaultExportTargets(preferences.customExportTargetPaths)
+  );
+  const [isScanningExportTargets, setIsScanningExportTargets] =
+    useState<boolean>(false);
+  const [pendingExportModal, setPendingExportModal] = useState<{
+    targetRolls: FilmRoll[];
+    targetId: ExportTargetId;
+    initialOutputDir: string;
+  } | null>(null);
+  const [pendingDuplicateExport, setPendingDuplicateExport] = useState<{
+    targetRolls: FilmRoll[];
+    outputDir: string;
+    targetId: ExportTargetId;
+    generateXmpSidecar: boolean;
+    importToApplePhotos: boolean;
+  } | null>(null);
+  const [exportToast, setExportToast] = useState<{
+    kind: "success" | "launchFailed";
+    message: string;
+    outputDir: string;
+  } | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [toastNotice, setToastNotice] = useState<string | null>(null);
 
   const toastTimerRef = useRef<number | null>(null);
+  const exportToastTimerRef = useRef<number | null>(null);
   const objectUrlsRef = useRef<string[]>([]);
   const defaultNoteRef = useRef<string>(preferences.defaultNote);
   defaultNoteRef.current = preferences.defaultNote;
@@ -313,6 +344,65 @@ export const App: React.FC = () => {
     void recheckApplePhotosPermission();
   }, [recheckApplePhotosPermission]);
 
+  const openExportSettingsTab = useCallback(() => {
+    setSettingsInitialTab("export");
+    setIsSettingsOpen(true);
+  }, []);
+
+  const rescanExportTargets = useCallback(
+    async (customPaths: CustomExportTargetPaths) => {
+      setIsScanningExportTargets(true);
+      try {
+        const detected = await detectExportTargetsCommand(customPaths);
+        setExportTargets(detected);
+      } catch {
+        setExportTargets(getDefaultExportTargets(customPaths));
+      } finally {
+        setIsScanningExportTargets(false);
+      }
+    },
+    []
+  );
+
+  const handleLocateExportTarget = useCallback(
+    async (targetId: ExternalExportTargetId) => {
+      const picked = await pickExportTargetApp(targetId);
+      if (!picked) return;
+      const nextPaths: CustomExportTargetPaths = {
+        ...preferences.customExportTargetPaths,
+        [targetId]: picked,
+      };
+      handleUpdatePreferences({ customExportTargetPaths: nextPaths });
+      await rescanExportTargets(nextPaths);
+    },
+    [handleUpdatePreferences, preferences.customExportTargetPaths, rescanExportTargets]
+  );
+
+  const handleClearCustomExportTarget = useCallback(
+    (targetId: ExternalExportTargetId) => {
+      const nextPaths: CustomExportTargetPaths = {
+        ...preferences.customExportTargetPaths,
+      };
+      delete nextPaths[targetId];
+      handleUpdatePreferences({ customExportTargetPaths: nextPaths });
+      void rescanExportTargets(nextPaths);
+    },
+    [handleUpdatePreferences, preferences.customExportTargetPaths, rescanExportTargets]
+  );
+
+  useEffect(() => {
+    const initial = loadAppPreferences();
+    void rescanExportTargets(initial.customExportTargetPaths);
+    return () => {
+      if (toastTimerRef.current != null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+      if (exportToastTimerRef.current != null) {
+        window.clearTimeout(exportToastTimerRef.current);
+      }
+    };
+  }, [rescanExportTargets]);
+
   const effectiveAiProvider = useMemo(
     () => resolveEffectiveAiProvider(preferences),
     [preferences.aiProvider, preferences.aiGeminiMode]
@@ -384,6 +474,22 @@ export const App: React.FC = () => {
       setToastNotice(null);
     }, 3400);
   }, []);
+
+  const showExportResultToast = useCallback(
+    (kind: "success" | "launchFailed", message: string, outputDir: string) => {
+      if (exportToastTimerRef.current != null) {
+        window.clearTimeout(exportToastTimerRef.current);
+        exportToastTimerRef.current = null;
+      }
+      setExportToast({ kind, message, outputDir });
+      if (kind === "success") {
+        exportToastTimerRef.current = window.setTimeout(() => {
+          setExportToast(null);
+        }, 6000);
+      }
+    },
+    []
+  );
 
   // Evaluate first-launch onboarding or post-update What's New on startup
   useEffect(() => {
@@ -1907,7 +2013,8 @@ export const App: React.FC = () => {
         Boolean(aiLookupFramePath) ||
         Boolean(manualLocationFramePath) ||
         isReportModalOpen ||
-        Boolean(pendingDuplicateExportRolls) ||
+        Boolean(pendingExportModal) ||
+        Boolean(pendingDuplicateExport) ||
         Boolean(exportSummary)
       ) {
         return;
@@ -1956,17 +2063,18 @@ export const App: React.FC = () => {
     isPresetModalOpen,
     isReportModalOpen,
     isSettingsOpen,
-    pendingDuplicateExportRolls,
+    pendingDuplicateExport,
+    pendingExportModal,
     whatsNewRelease,
   ]);
 
   const pendingDuplicateInfo = useMemo(() => {
-    if (!pendingDuplicateExportRolls) {
+    if (!pendingDuplicateExport) {
       return { affectedRolls: [] as DuplicateAffectedRoll[], totalDuplicateFrames: 0 };
     }
     const affectedRolls: DuplicateAffectedRoll[] = [];
     let totalDuplicateFrames = 0;
-    for (const r of pendingDuplicateExportRolls) {
+    for (const r of pendingDuplicateExport.targetRolls) {
       const res = resolveRollTimestamps(r, preferences.incrementStepSeconds);
       if (res.duplicateFrameCount > 0) {
         affectedRolls.push({
@@ -1978,18 +2086,38 @@ export const App: React.FC = () => {
       }
     }
     return { affectedRolls, totalDuplicateFrames };
-  }, [pendingDuplicateExportRolls, preferences.incrementStepSeconds]);
+  }, [pendingDuplicateExport, preferences.incrementStepSeconds]);
 
-  const executeRollsExport = async (targetRolls: FilmRoll[]) => {
+  const executeRollsExport = async (options: {
+    targetRolls: FilmRoll[];
+    outputDir: string;
+    targetId: ExportTargetId;
+    generateXmpSidecar: boolean;
+    importToApplePhotos: boolean;
+  }) => {
+    const {
+      targetRolls,
+      outputDir,
+      targetId,
+      generateXmpSidecar,
+      importToApplePhotos,
+    } = options;
     if (targetRolls.length === 0) return;
 
-    let targetDir = baseOutputDir.trim();
+    let targetDir =
+      outputDir.trim() ||
+      resolveDefaultExportOutputDir(baseOutputDir, targetRolls);
     if (!targetDir) {
       const picked = await pickBaseOutputFolder();
       if (!picked) return;
       targetDir = picked;
-      setBaseOutputDir(picked);
     }
+    setBaseOutputDir(targetDir);
+
+    const targetMeta = exportTargets.find((item) => item.id === targetId);
+    const shouldWriteXmp = Boolean(
+      generateXmpSidecar && targetMeta?.supportsXmp
+    );
 
     const inputs: RollExportInput[] = targetRolls.map((r) => {
       const frameOverrides: Record<string, FrameLensOverride> = {};
@@ -2024,9 +2152,22 @@ export const App: React.FC = () => {
       };
     });
 
+    const totalFrameCount = targetRolls.reduce(
+      (acc, r) => acc + r.frames.length,
+      0
+    );
+
     setIsBusy(true);
     setErrorMessage(null);
+    setExportToast(null);
     setApplePhotosStatus(null);
+    setProgress({
+      phase: "exporting",
+      completed: 0,
+      total: totalFrameCount,
+      currentFile: "",
+    });
+
     try {
       const summary = await exportRollsCommand(
         targetDir,
@@ -2035,13 +2176,25 @@ export const App: React.FC = () => {
           createRollSubfolders: preferences.createRollSubfolders,
           incrementStepSeconds: preferences.incrementStepSeconds,
           scannerExifMode: preferences.scannerExifMode,
+          generateXmpSidecar: shouldWriteXmp,
+          exportTargetId: targetId,
         },
         (evt) => setProgress(evt)
       );
 
+      if (summary.succeededFrames > 0) {
+        const prefPatch: Partial<AppPreferences> = {
+          lastExportTargetId: targetId,
+        };
+        if (targetMeta?.supportsXmp) {
+          prefPatch.generateXmpSidecar = generateXmpSidecar;
+        }
+        handleUpdatePreferences(prefPatch);
+      }
+
       if (
         isMacOS &&
-        preferences.importToApplePhotosAfterExport &&
+        importToApplePhotos &&
         summary.succeededFrames > 0
       ) {
         const albumTitleByRollId = new Map<string, string>();
@@ -2101,9 +2254,60 @@ export const App: React.FC = () => {
         };
       }
 
-      setExportSummary(summary);
-      if (preferences.revealInFinderAfterExport) {
-        await revealInFinderCommand(summary.outputDir).catch(() => { });
+      const exportedPaths = (summary.exportedRolls ?? []).flatMap(
+        (r) => r.exportedPaths
+      );
+
+      if (summary.succeededFrames > 0 && targetId !== "folder") {
+        const targetLabel = targetMeta?.label ?? targetId;
+        const customPath = preferences.customExportTargetPaths[targetId] ?? null;
+        try {
+          await launchExportTargetCommand(
+            targetId,
+            summary.outputDir,
+            exportedPaths,
+            customPath
+          );
+          showExportResultToast(
+            "success",
+            t("export.toast.success", { count: summary.succeededFrames }),
+            summary.outputDir
+          );
+        } catch {
+          // Degraded protection: keep export successful and offer Show in Folder
+          showExportResultToast(
+            "launchFailed",
+            t("export.toast.launchFailed", { target: targetLabel }),
+            summary.outputDir
+          );
+        }
+        if (summary.failedFrames > 0 || summary.applePhotos?.attempted) {
+          setExportSummary(summary);
+        } else {
+          const exportedRollIds = new Set(targetRolls.map((r) => r.id));
+          const remainingRolls = rolls.filter((r) => !exportedRollIds.has(r.id));
+          if (remainingRolls.length === 0) {
+            handleDoneAndResetToEmpty();
+          } else {
+            setRolls(remainingRolls);
+            if (activeRollId && exportedRollIds.has(activeRollId)) {
+              setActiveRollId(remainingRolls[0]?.id ?? null);
+            }
+          }
+        }
+      } else {
+        setExportSummary(summary);
+        if (targetId === "folder" && preferences.revealInFinderAfterExport) {
+          await revealInFileManagerCommand(summary.outputDir).catch(() => {
+            showExportResultToast(
+              "launchFailed",
+              t("export.toast.launchFailed", {
+                target: t(`platform.fileManager.${getFileManagerKey()}`),
+              }),
+              summary.outputDir
+            );
+          });
+        }
       }
     } catch (err) {
       setErrorMessage(String(err));
@@ -2114,18 +2318,59 @@ export const App: React.FC = () => {
     }
   };
 
-  const runRollsExport = async (targetRolls: FilmRoll[]) => {
-    if (targetRolls.length === 0) return;
-    const hasDuplicates = targetRolls.some(
+  const checkDuplicatesAndExport = async (options: {
+    targetRolls: FilmRoll[];
+    outputDir: string;
+    targetId: ExportTargetId;
+    generateXmpSidecar: boolean;
+    importToApplePhotos: boolean;
+  }) => {
+    if (options.targetRolls.length === 0) return;
+    const hasDuplicates = options.targetRolls.some(
       (r) =>
         resolveRollTimestamps(r, preferences.incrementStepSeconds)
           .duplicateFrameCount > 0
     );
     if (hasDuplicates) {
-      setPendingDuplicateExportRolls(targetRolls);
+      setPendingDuplicateExport(options);
       return;
     }
-    await executeRollsExport(targetRolls);
+    await executeRollsExport(options);
+  };
+
+  const requestRollsExport = (
+    targetRolls: FilmRoll[],
+    requestedTargetId: ExportTargetId
+  ) => {
+    if (targetRolls.length === 0) return;
+    const initialOutputDir = resolveDefaultExportOutputDir(
+      baseOutputDir,
+      targetRolls
+    );
+    const validTargetId: ExportTargetId =
+      requestedTargetId !== "folder" &&
+      exportTargets.some(
+        (target) => target.id === requestedTargetId && target.detected
+      )
+        ? requestedTargetId
+        : "folder";
+
+    if (!preferences.skipExportModal) {
+      setPendingExportModal({
+        targetRolls,
+        targetId: validTargetId,
+        initialOutputDir,
+      });
+      return;
+    }
+
+    void checkDuplicatesAndExport({
+      targetRolls,
+      outputDir: initialOutputDir,
+      targetId: validTargetId,
+      generateXmpSidecar: preferences.generateXmpSidecar,
+      importToApplePhotos: isMacOS && preferences.importToApplePhotosAfterExport,
+    });
   };
 
   const handleDoneAndResetToEmpty = useCallback(() => {
@@ -2247,7 +2492,7 @@ export const App: React.FC = () => {
                 onResetRollConfig={handleResetActiveRollConfig}
                 onCopyCameraLensToAllRolls={handleCopyCameraLensToAllRolls}
                 onExportCurrentRollOnly={() =>
-                  void runRollsExport([activeRoll])
+                  requestRollsExport([activeRoll], preferences.lastExportTargetId)
                 }
                 presets={presets}
                 onSelectPreset={handleSelectPresetForRoll}
@@ -2277,12 +2522,14 @@ export const App: React.FC = () => {
               busyStatusLabel={
                 applePhotosStatus ??
                 (progress?.phase === "exporting" && progress.total > 0
-                  ? t("exportBar.exportingProgress", {
+                  ? t("export.toast.writing", {
                       completed: progress.completed,
                       total: progress.total,
                     })
                   : null)
               }
+              exportTargets={exportTargets}
+              lastExportTargetId={preferences.lastExportTargetId}
               onToggleImportToApplePhotos={() =>
                 handleUpdatePreferences({
                   importToApplePhotosAfterExport:
@@ -2290,8 +2537,11 @@ export const App: React.FC = () => {
                 })
               }
               onOpenApplePhotosSettings={openApplePhotosExportSettings}
+              onOpenExportSettings={openExportSettingsTab}
               onChooseBaseOutputDir={handleChooseBaseOutputDir}
-              onPrimaryExport={() => void runRollsExport(rolls)}
+              onExportWithTarget={(targetId) =>
+                requestRollsExport(rolls, targetId)
+              }
             />
           </>
         )
@@ -2361,6 +2611,16 @@ export const App: React.FC = () => {
           void refreshCartoKeyStatus();
         }}
         onResetAiLocationTutorial={handleResetAiLocationTutorial}
+        exportTargets={exportTargets}
+        isScanningExportTargets={isScanningExportTargets}
+        onRescanExportTargets={() => {
+          void rescanExportTargets(preferences.customExportTargetPaths);
+          if (isMacOS && preferences.importToApplePhotosAfterExport) {
+            void recheckApplePhotosPermission();
+          }
+        }}
+        onLocateExportTarget={(id) => void handleLocateExportTarget(id)}
+        onClearCustomExportTarget={handleClearCustomExportTarget}
       />
 
       <AiLocationTutorialModal
@@ -2443,17 +2703,71 @@ export const App: React.FC = () => {
         }}
       />
 
+      <ExportModal
+        isOpen={Boolean(pendingExportModal)}
+        isMacOS={isMacOS}
+        photoCount={
+          pendingExportModal
+            ? pendingExportModal.targetRolls.reduce(
+                (acc, r) => acc + r.frames.length,
+                0
+              )
+            : 0
+        }
+        initialOutputDir={pendingExportModal?.initialOutputDir ?? baseOutputDir}
+        initialTargetId={pendingExportModal?.targetId ?? "folder"}
+        initialGenerateXmp={preferences.generateXmpSidecar}
+        initialImportToApplePhotos={preferences.importToApplePhotosAfterExport}
+        applePhotosPermissionStatus={applePhotosPermissionStatus}
+        exportTargets={exportTargets}
+        onChooseOutputDir={pickBaseOutputFolder}
+        onOpenExportSettings={openExportSettingsTab}
+        onClose={() => setPendingExportModal(null)}
+        onConfirm={({
+          outputDir,
+          targetId,
+          generateXmpSidecar,
+          importToApplePhotos,
+          dontAskAgain,
+        }) => {
+          const modalRolls = pendingExportModal?.targetRolls;
+          setPendingExportModal(null);
+          const prefPatch: Partial<AppPreferences> = {};
+          if (dontAskAgain) {
+            prefPatch.skipExportModal = true;
+          }
+          if (
+            isMacOS &&
+            importToApplePhotos !== preferences.importToApplePhotosAfterExport
+          ) {
+            prefPatch.importToApplePhotosAfterExport = importToApplePhotos;
+          }
+          if (Object.keys(prefPatch).length > 0) {
+            handleUpdatePreferences(prefPatch);
+          }
+          if (modalRolls && modalRolls.length > 0) {
+            void checkDuplicatesAndExport({
+              targetRolls: modalRolls,
+              outputDir,
+              targetId,
+              generateXmpSidecar,
+              importToApplePhotos,
+            });
+          }
+        }}
+      />
+
       <DuplicateTimestampModal
-        isOpen={Boolean(pendingDuplicateExportRolls)}
+        isOpen={Boolean(pendingDuplicateExport)}
         affectedRolls={pendingDuplicateInfo.affectedRolls}
         totalDuplicateFrames={pendingDuplicateInfo.totalDuplicateFrames}
-        onClose={() => setPendingDuplicateExportRolls(null)}
+        onClose={() => setPendingDuplicateExport(null)}
         onAutoStaggerAndExport={() => {
-          const pending = pendingDuplicateExportRolls;
-          setPendingDuplicateExportRolls(null);
+          const pending = pendingDuplicateExport;
+          setPendingDuplicateExport(null);
           if (!pending) return;
           const staggeredMap = new Map(
-            pending.map((r) => [
+            pending.targetRolls.map((r) => [
               r.id,
               computeAutoStaggeredRoll(r, preferences.incrementStepSeconds),
             ])
@@ -2461,13 +2775,16 @@ export const App: React.FC = () => {
           setRolls((prev) =>
             prev.map((r) => staggeredMap.get(r.id) ?? r)
           );
-          void executeRollsExport(
-            pending.map((r) => staggeredMap.get(r.id) ?? r)
-          );
+          void executeRollsExport({
+            ...pending,
+            targetRolls: pending.targetRolls.map(
+              (r) => staggeredMap.get(r.id) ?? r
+            ),
+          });
         }}
         onExportAnyway={() => {
-          const pending = pendingDuplicateExportRolls;
-          setPendingDuplicateExportRolls(null);
+          const pending = pendingDuplicateExport;
+          setPendingDuplicateExport(null);
           if (pending) {
             void executeRollsExport(pending);
           }
@@ -2493,7 +2810,7 @@ export const App: React.FC = () => {
 
       <CompletionModal
         summary={exportSummary}
-        onShowInFinder={revealInFinderCommand}
+        onShowInFinder={revealInFileManagerCommand}
         onOpenAutomationSettings={() => {
           openExternalUrlCommand(APPLE_PHOTOS_AUTOMATION_SETTINGS_URL).catch(
             (err) => setErrorMessage(String(err))
@@ -2502,6 +2819,93 @@ export const App: React.FC = () => {
         onDoneAndReset={handleDoneAndResetToEmpty}
         onDismissKeepEditing={() => setExportSummary(null)}
       />
+
+      {isBusy && progress?.phase === "exporting" && progress.total > 0 && (
+        <div
+          data-testid="export-writing-toast"
+          className="fixed bottom-16 right-5 z-[60] max-w-sm rounded-full border border-[#8B7355]/30 dark:border-white/[0.1] bg-[#2C2218]/95 dark:bg-[#1D1915]/95 text-[#F4EFE6] backdrop-blur-md shadow-xl px-3.5 py-2 text-xs flex items-center gap-2 tabular-nums"
+        >
+          <Loader2 className="w-3.5 h-3.5 text-amber-400 animate-spin shrink-0" />
+          <span className="truncate">
+            {t("export.toast.writing", {
+              completed: progress.completed,
+              total: progress.total,
+            })}
+          </span>
+        </div>
+      )}
+
+      {exportToast &&
+        !(isBusy && progress?.phase === "exporting" && progress.total > 0) &&
+        (exportToast.kind === "launchFailed" ? (
+          <div
+            data-testid="export-launch-failed-toast"
+            className="fixed bottom-16 right-5 z-[60] max-w-md rounded-xl border border-amber-500/45 bg-[#FAF7F2]/95 dark:bg-[#1D1915]/95 backdrop-blur-md shadow-xl px-3.5 py-2.5 text-xs flex items-center justify-between gap-3"
+          >
+            <div className="flex items-start gap-2 min-w-0">
+              <AlertTriangle className="w-4 h-4 text-[#8C5A1E] dark:text-amber-400 shrink-0 mt-0.5" />
+              <span className="text-[#2C2218] dark:text-[#F4EFE6] break-words">
+                {exportToast.message}
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                data-testid="export-toast-show-in-folder-btn"
+                onClick={() => {
+                  void revealInFileManagerCommand(exportToast.outputDir).catch(
+                    () => {}
+                  );
+                }}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[0.6875rem] font-semibold bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-zinc-950 transition-colors whitespace-nowrap"
+              >
+                <FolderOpen className="w-3 h-3 shrink-0" />
+                <span>{t("export.toast.showInFolder")}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setExportToast(null)}
+                aria-label={t("notifications.dismiss")}
+                className="p-0.5 text-[#8B7355] hover:text-[#2C2218] dark:text-[#A89C8E] dark:hover:text-[#F4EFE6] transition-colors"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div
+            data-testid="export-result-toast"
+            className="fixed bottom-16 right-5 z-[60] max-w-md rounded-xl border border-[#8B7355]/25 dark:border-white/[0.1] bg-[#2C2218]/95 dark:bg-[#1D1915]/95 text-[#F4EFE6] backdrop-blur-md shadow-xl px-3.5 py-2 text-xs flex items-center justify-between gap-3"
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+              <span className="truncate">{exportToast.message}</span>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                data-testid="export-toast-show-in-folder-btn"
+                onClick={() => {
+                  void revealInFileManagerCommand(exportToast.outputDir).catch(
+                    () => {}
+                  );
+                }}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[0.6875rem] font-medium bg-white/10 hover:bg-white/20 text-[#F4EFE6] transition-colors whitespace-nowrap"
+              >
+                <FolderOpen className="w-3 h-3 shrink-0" />
+                <span>{t("export.toast.showInFolder")}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setExportToast(null)}
+                aria-label={t("notifications.dismiss")}
+                className="p-0.5 text-[#A89C8E] hover:text-[#F4EFE6] transition-colors shrink-0"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            </div>
+          </div>
+        ))}
 
       {toastNotice && (
         <div

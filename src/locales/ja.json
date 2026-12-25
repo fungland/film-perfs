@@ -138,6 +138,46 @@
     "exportSingle": "ロールを書き出し",
     "exportAll": "一括書き出し（{{count}} ロール）"
   },
+  "export": {
+    "splitButton": {
+      "folder": "書き出し",
+      "openIn": "書き出して {{target}} で開く",
+      "menuAria": "書き出し先を選択"
+    },
+    "target": {
+      "folder": "フォルダに保存",
+      "folderOnly": "フォルダに保存のみ",
+      "notDetected": "未検出",
+      "notDetectedHint": "見つかりませんでした — クリックして設定から手動指定",
+      "settings": "書き出し設定…",
+      "applePhotosMenuLabel": "Apple 写真アルバムにも読み込む",
+      "permissionNeeded": "権限が必要"
+    },
+    "modal": {
+      "title": "スキャンを書き出し",
+      "destinationLabel": "出力先フォルダ",
+      "changeFolder": "変更…",
+      "notSet": "未設定（書き出し時に選択）",
+      "safeNotice": "元のファイルは変更・上書きされません。",
+      "openAfter": "書き出し後の動作",
+      "locateInSettings": "設定で指定…",
+      "xmpOption": ".xmp サイドカーファイルも生成する",
+      "xmpHint": "他のアプリでメタデータを読み込めるよう、書き出しコピーの横に .xmp を生成します。",
+      "applePhotosOption": "Apple 写真のアルバムにも読み込む",
+      "applePhotosHint": "EXIF 書き出し後に Apple 写真へロール別アルバムを自動作成して読み込みます。",
+      "applePhotosPermissionWarning": "現在「写真」への macOS オートメーション権限がオフになっています。",
+      "openExportSettings": "設定を開く",
+      "dontAskAgain": "次回から表示しない",
+      "cancel": "キャンセル",
+      "confirm": "書き出し（{{count}}）"
+    },
+    "toast": {
+      "writing": "EXIF を書き込み中 {{completed}} / {{total}}…",
+      "success": "{{count}} 枚を書き出しました。",
+      "launchFailed": "EXIF の書き込みは完了しましたが、{{target}} を自動で開けませんでした。",
+      "showInFolder": "フォルダを開く"
+    }
+  },
   "presetModal": {
     "title": "プリセットを保存",
     "nameLabel": "名前",
@@ -254,7 +294,19 @@
       "scannerKeepDesc": "元のMake/Modelを維持し、撮影カメラ名は画像の説明タグに記録します。",
       "defaultNoteTitle": "デフォルトのロールメモ",
       "defaultNoteDesc": "新規ロール読み込み時に自動入力されるメモ（現像所名など）。",
-      "defaultNotePlaceholder": "例: ポパイカメラで現像・スキャン…"
+      "defaultNotePlaceholder": "例: ポパイカメラで現像・スキャン…",
+      "title": "書き出し先アプリ",
+      "rescan": "再スキャン",
+      "locateManually": "手動で指定…",
+      "detected": "検出済み",
+      "notFound": "見つかりません",
+      "customPathBadge": "カスタム",
+      "clearCustomPath": "クリア",
+      "showModalLabel": "書き出し前に確認ダイアログを表示",
+      "showModalDesc": "EXIF 書き込み前に出力先フォルダ、連携アプリ、.xmp サイドカー設定を確認します。",
+      "applePhotosStatusReady": "利用可能",
+      "applePhotosStatusPermissionNeeded": "権限が必要",
+      "applePhotosStatusOff": "オフ"
     },
     "catalog": {
       "onlineSyncTitle": "オンライン機材同期",

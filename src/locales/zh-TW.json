@@ -138,6 +138,46 @@
     "exportSingle": "匯出底片捲",
     "exportAll": "匯出全部（{{count}} 捲底片）"
   },
+  "export": {
+    "splitButton": {
+      "folder": "匯出",
+      "openIn": "匯出並在 {{target}} 中開啟",
+      "menuAria": "選擇匯出目的地"
+    },
+    "target": {
+      "folder": "儲存至資料夾",
+      "folderOnly": "僅儲存至資料夾",
+      "notDetected": "未偵測到",
+      "notDetectedHint": "未偵測到此應用程式，點擊前往設定手動指定路徑",
+      "settings": "匯出設定…",
+      "applePhotosMenuLabel": "同時匯入 Apple 照片相簿",
+      "permissionNeeded": "需要權限"
+    },
+    "modal": {
+      "title": "匯出掃描照片",
+      "destinationLabel": "輸出資料夾",
+      "changeFolder": "變更…",
+      "notSet": "未設定（匯出時選擇）",
+      "safeNotice": "原始檔案不會被修改或覆蓋。",
+      "openAfter": "完成後開啟方式",
+      "locateInSettings": "在設定中指定…",
+      "xmpOption": "同時產生 .xmp sidecar 檔案",
+      "xmpHint": ".xmp sidecar 會跟隨輸出副本建立，方便跨軟體讀取中繼資料。",
+      "applePhotosOption": "同時匯入至 Apple 照片相簿",
+      "applePhotosHint": "寫入 EXIF 副本後自動於 Apple 照片建立底片捲相簿並匯入照片。",
+      "applePhotosPermissionWarning": "目前未開啟 Apple 照片的 macOS 自動化權限。",
+      "openExportSettings": "前往設定",
+      "dontAskAgain": "下次不再顯示",
+      "cancel": "取消",
+      "confirm": "匯出（{{count}}）"
+    },
+    "toast": {
+      "writing": "正在寫入 EXIF {{completed}} / {{total}}…",
+      "success": "已成功匯出 {{count}} 張照片。",
+      "launchFailed": "EXIF 已成功寫入，但無法自動開啟 {{target}}",
+      "showInFolder": "在資料夾中顯示"
+    }
+  },
   "presetModal": {
     "title": "儲存預設集",
     "nameLabel": "名稱",
@@ -254,7 +294,19 @@
       "scannerKeepDesc": "保留原始掃描器 Make/Model，並將底片相機型號記錄於照片描述欄位。",
       "defaultNoteTitle": "預設底片備註",
       "defaultNoteDesc": "匯入新底片捲時自動預填的備註（例如常用沖印店名稱）。",
-      "defaultNotePlaceholder": "例如：沖洗於東區沖印…"
+      "defaultNotePlaceholder": "例如：沖洗於東區沖印…",
+      "title": "匯出目的地",
+      "rescan": "重新掃描",
+      "locateManually": "手動指定…",
+      "detected": "已偵測",
+      "notFound": "找不到",
+      "customPathBadge": "自訂",
+      "clearCustomPath": "清除",
+      "showModalLabel": "匯出前顯示確認視窗",
+      "showModalDesc": "寫入 EXIF 前確認輸出資料夾、開啟應用程式與 .xmp sidecar 選項。",
+      "applePhotosStatusReady": "已就緒",
+      "applePhotosStatusPermissionNeeded": "需要權限",
+      "applePhotosStatusOff": "已關閉"
     },
     "catalog": {
       "onlineSyncTitle": "線上器材庫同步",

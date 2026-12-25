@@ -16,17 +16,23 @@ import {
   type CatalogLens,
   type CatalogSyncResult,
   createDefaultRollExifConfig,
+  type CustomExportTargetPaths,
   type CustomGearCategory,
   type CustomGearMutationResult,
   type CustomGearStore,
   type DiagnosticInfo,
   type ExifPreset,
   type ExportedRollFiles,
+  type ExportMetadataPayload,
   type ExportPreferences,
+  type ExportTargetId,
+  type ExportTargetStatus,
+  type ExternalExportTargetId,
   extractLensOpticsFromModel,
   type GDriveDownloadProgress,
   type GearCatalog,
   getBundledDefaultCatalog,
+  getDefaultExportTargets,
   type ImageItem,
   type ImportedRollGroup,
   type RollExportInput,
@@ -771,6 +777,101 @@ export async function revealInFinderCommand(path: string): Promise<void> {
     return;
   }
   await invoke("reveal_in_finder", { path });
+}
+
+export async function revealInFileManagerCommand(path: string): Promise<void> {
+  if (!isTauri()) {
+    return;
+  }
+  await invoke("reveal_in_file_manager", { path });
+}
+
+export async function detectExportTargetsCommand(
+  customPaths?: CustomExportTargetPaths
+): Promise<ExportTargetStatus[]> {
+  const cleanedEntries = Object.entries(customPaths ?? {})
+    .map(([k, v]) => [k, typeof v === "string" ? v.trim() : ""] as const)
+    .filter(([, v]) => v.length > 0);
+  const cleanedMap =
+    cleanedEntries.length > 0
+      ? Object.fromEntries(cleanedEntries)
+      : null;
+
+  if (!isTauri()) {
+    return getDefaultExportTargets(
+      cleanedMap ? (cleanedMap as CustomExportTargetPaths) : undefined
+    );
+  }
+
+  return invoke<ExportTargetStatus[]>("detect_export_targets", {
+    customPaths: cleanedMap,
+  });
+}
+
+export async function writeXmpSidecarCommand(
+  imagePath: string,
+  metadata: ExportMetadataPayload,
+  targetId?: ExportTargetId
+): Promise<string> {
+  if (!isTauri()) {
+    return targetId === "darktable"
+      ? `${imagePath}.xmp`
+      : imagePath.replace(/\.[^./\\]+$/, ".xmp");
+  }
+  return invoke<string>("write_xmp_sidecar", {
+    imagePath,
+    metadata,
+    targetId: targetId ?? null,
+  });
+}
+
+export async function launchExportTargetCommand(
+  targetId: ExportTargetId,
+  outputDir: string,
+  filePaths: string[],
+  customPath?: string | null
+): Promise<void> {
+  if (!isTauri()) {
+    return;
+  }
+  await invoke("launch_export_target", {
+    targetId,
+    outputDir,
+    filePaths,
+    customPath: customPath?.trim() || null,
+  });
+}
+
+export async function pickExportTargetApp(
+  targetId: ExternalExportTargetId
+): Promise<string | null> {
+  const labelMap: Record<ExternalExportTargetId, string> = {
+    lightroom_classic: "Adobe Lightroom Classic",
+    lightroom: "Adobe Lightroom",
+    darktable: "Darktable",
+  };
+  const label = labelMap[targetId];
+  const platform = getAppPlatform();
+
+  if (!isTauri()) {
+    if (platform === "windows") {
+      return `C:\\Program Files\\${label}\\app.exe`;
+    }
+    return `/Applications/${label}.app`;
+  }
+
+  const selected = await open({
+    directory: false,
+    multiple: false,
+    defaultPath: platform === "macos" ? "/Applications" : undefined,
+    title: `Locate ${label}`,
+    filters:
+      platform === "windows"
+        ? [{ name: "Executable", extensions: ["exe"] }]
+        : undefined,
+  });
+  if (!selected || Array.isArray(selected)) return null;
+  return selected;
 }
 
 export async function listPresetsCommand(): Promise<ExifPreset[]> {

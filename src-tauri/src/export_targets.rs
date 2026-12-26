@@ -76,6 +76,8 @@ pub struct ExportMetadata {
     pub gps_longitude: Option<f64>,
     pub gps_heading_deg: Option<f64>,
     pub location_name: Option<String>,
+    #[serde(default)]
+    pub orientation: Option<u16>,
 }
 
 fn find_target_spec(target_id: &str) -> Option<&'static ExportTargetSpec> {
@@ -657,6 +659,11 @@ pub fn build_xmp_xml(metadata: &ExportMetadata) -> String {
     if let Some(model) = non_empty_trimmed(&metadata.model) {
         lines.push(format!("      <tiff:Model>{}</tiff:Model>", escape_xml(model)));
     }
+    if let Some(orient) = metadata.orientation {
+        if (1..=8).contains(&orient) {
+            lines.push(format!("      <tiff:Orientation>{orient}</tiff:Orientation>"));
+        }
+    }
 
     let lens_make = non_empty_trimmed(&metadata.lens_make);
     let lens_model = non_empty_trimmed(&metadata.lens_model);
@@ -787,6 +794,7 @@ pub fn build_export_metadata_for_frame(
     prefs: &ExportPreferences,
     resolved_datetime: Option<String>,
     frame_gps: Option<&FrameGpsOverride>,
+    orientation: Option<u16>,
 ) -> ExportMetadata {
     let keep_scanner_tags = prefs.scanner_exif_mode.trim().eq_ignore_ascii_case("keep");
 
@@ -867,6 +875,7 @@ pub fn build_export_metadata_for_frame(
         gps_longitude: frame_gps.map(|g| g.longitude),
         gps_heading_deg: frame_gps.and_then(|g| g.heading_deg),
         location_name: frame_gps.and_then(|g| g.location_name.clone()),
+        orientation: orientation.filter(|v| (1..=8).contains(v)),
     }
 }
 
@@ -1318,11 +1327,14 @@ HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\darktable
             &prefs,
             Some("2026:12:25 10:00:00".to_string()),
             Some(&gps),
+            Some(6),
         );
         let xmp_path = write_xmp_sidecar_for_path(&exported, &meta).unwrap();
 
         assert!(xmp_path.exists());
         assert_eq!(xmp_path, out_dir.path().join("0001.xmp"));
+        let xmp_content = fs::read_to_string(&xmp_path).unwrap();
+        assert!(xmp_content.contains("<tiff:Orientation>6</tiff:Orientation>"));
         assert!(!src_dir.path().join("0001.xmp").exists());
         assert_eq!(fs::read(&src_img).unwrap(), original_bytes);
         assert_eq!(

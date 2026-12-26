@@ -14,6 +14,8 @@ import {
   Lightbulb,
   MapPin,
   RotateCcw,
+  RotateCw,
+  Undo2,
   UploadCloud,
   X,
 } from "lucide-react";
@@ -37,6 +39,14 @@ import {
   type SvgNegativeFilterSpec,
   type TimeIncrementStepSeconds,
 } from "../types/exif";
+import {
+  formatDeltaDegBadge,
+  getPreviewDeltaDeg,
+  isMirroredOrientation,
+  isOrientationModified,
+  isRotatableOrientation,
+  type RotationDirection,
+} from "../utils/orientation";
 import {
   getPrimaryModLabel,
   isMacPlatform,
@@ -76,6 +86,11 @@ interface FileTableProps {
     mode: NegativePreviewMode
   ) => void;
   onRestoreOriginalNegativePreview: () => void;
+  onRotateFrames: (
+    targetFramePaths: string[],
+    direction: RotationDirection
+  ) => void;
+  onResetFramesOrientation: (targetFramePaths: string[]) => void;
 }
 
 function renderTipWithKeycaps(text: string, isMac: boolean): React.ReactNode {
@@ -161,6 +176,8 @@ export const FileTable: React.FC<FileTableProps> = ({
   onDismissNegativePrompt,
   onSetFramesNegativePreviewOverride,
   onRestoreOriginalNegativePreview,
+  onRotateFrames,
+  onResetFramesOrientation,
 }) => {
   const { t } = useTranslation();
   const { frames, config, selectedFrameIds } = roll;
@@ -206,6 +223,32 @@ export const FileTable: React.FC<FileTableProps> = ({
     () => new Set(selectedFrameIds),
     [selectedFrameIds]
   );
+
+  const selectedFrames = useMemo(
+    () =>
+      selectedFrameIds.length === 0
+        ? []
+        : frames.filter((f) => selectedSet.has(f.path)),
+    [frames, selectedFrameIds.length, selectedSet]
+  );
+
+  const hasRotatableSelected = selectedFrames.some(
+    (f) =>
+      isRotatableOrientation(f.originalOrientation) &&
+      isRotatableOrientation(f.targetOrientation)
+  );
+  const hasModifiedSelectedOrientation = selectedFrames.some((f) =>
+    isOrientationModified(f.originalOrientation, f.targetOrientation)
+  );
+  const selectedMirroredTooltip =
+    !hasRotatableSelected && selectedFrames.length > 0
+      ? selectedFrames.length === 1 &&
+        isMirroredOrientation(selectedFrames[0].originalOrientation)
+        ? t("orientation.mirroredUnsupportedTooltip", {
+            value: selectedFrames[0].originalOrientation,
+          })
+        : t("orientation.allMirroredTooltip")
+      : undefined;
 
   const negativeSummary = useMemo(
     () => summarizeRollNegativeDetection(roll, catalogFilms),
@@ -472,6 +515,58 @@ export const FileTable: React.FC<FileTableProps> = ({
               </button>
             )
           )}
+          {selectedFrameIds.length > 0 && (
+            <div
+              data-testid="contact-sheet-orientation-controls"
+              onClick={(e) => e.stopPropagation()}
+              className="inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-[#EFE8DC]/85 dark:bg-[#221D18] border border-[#8B7355]/20 dark:border-white/[0.08]"
+            >
+              <button
+                type="button"
+                data-testid="toolbar-rotate-ccw-btn"
+                disabled={!hasRotatableSelected}
+                onClick={() => onRotateFrames(selectedFrameIds, "ccw")}
+                title={
+                  selectedMirroredTooltip ??
+                  t("orientation.rotateCCWShortcutTooltip", {
+                    modKey: getPrimaryModLabel(),
+                  })
+                }
+                aria-label={t("contextMenu.rotateCCW")}
+                className="p-1 rounded-md text-[#5C4934] hover:text-[#2C2218] hover:bg-white/80 dark:text-[#D5C9BA] dark:hover:text-amber-300 dark:hover:bg-[#2C2620] disabled:opacity-35 disabled:hover:bg-transparent disabled:cursor-not-allowed transition-colors"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                data-testid="toolbar-rotate-cw-btn"
+                disabled={!hasRotatableSelected}
+                onClick={() => onRotateFrames(selectedFrameIds, "cw")}
+                title={
+                  selectedMirroredTooltip ??
+                  t("orientation.rotateCWShortcutTooltip", {
+                    modKey: getPrimaryModLabel(),
+                  })
+                }
+                aria-label={t("contextMenu.rotateCW")}
+                className="p-1 rounded-md text-[#5C4934] hover:text-[#2C2218] hover:bg-white/80 dark:text-[#D5C9BA] dark:hover:text-amber-300 dark:hover:bg-[#2C2620] disabled:opacity-35 disabled:hover:bg-transparent disabled:cursor-not-allowed transition-colors"
+              >
+                <RotateCw className="w-3.5 h-3.5" />
+              </button>
+              {hasModifiedSelectedOrientation && (
+                <button
+                  type="button"
+                  data-testid="toolbar-reset-orientation-btn"
+                  onClick={() => onResetFramesOrientation(selectedFrameIds)}
+                  title={t("contextMenu.resetOrientation")}
+                  aria-label={t("contextMenu.resetOrientation")}
+                  className="p-1 rounded-md text-[#8C5A1E] hover:text-[#2C2218] hover:bg-white/80 dark:text-amber-300 dark:hover:text-amber-200 dark:hover:bg-[#2C2620] transition-colors"
+                >
+                  <Undo2 className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          )}
           <span className="text-[0.6875rem] font-mono tabular-nums text-[#8B7355] dark:text-[#786D61] px-1.5">
             {t("contactSheet.framesBadge", { count: frames.length })}
           </span>
@@ -571,6 +666,17 @@ export const FileTable: React.FC<FileTableProps> = ({
           const negativeFilterSpec = negativePreview.isInverted
             ? negativeFilterMap.get(item.path)
             : undefined;
+          const deltaDeg = getPreviewDeltaDeg(
+            item.originalOrientation,
+            item.targetOrientation
+          );
+          const isQuarterTurn = deltaDeg === 90 || deltaDeg === 270;
+          const orientationModified = isOrientationModified(
+            item.originalOrientation,
+            item.targetOrientation
+          );
+          const isMirrored = isMirroredOrientation(item.originalOrientation);
+          const deltaBadge = formatDeltaDegBadge(deltaDeg);
 
           return (
             <div
@@ -646,13 +752,20 @@ export const FileTable: React.FC<FileTableProps> = ({
                     <img
                       src={item.thumbnail}
                       alt={item.fileName}
-                      className="w-full h-full object-cover"
+                      className={`perfs-oriented-img object-contain transition-transform duration-150 ${
+                        isQuarterTurn
+                          ? "w-[66.6667%] h-[150%] shrink-0"
+                          : "w-full h-full"
+                      }`}
                       style={
-                        negativeFilterSpec
-                          ? {
-                              filter: `url(#${negativeFilterSpec.id}) contrast(1.04)`,
-                            }
-                          : undefined
+                        {
+                          "--delta-deg": `${deltaDeg}deg`,
+                          ...(negativeFilterSpec
+                            ? {
+                                filter: `url(#${negativeFilterSpec.id}) contrast(1.04)`,
+                              }
+                            : {}),
+                        } as React.CSSProperties
                       }
                       loading="lazy"
                       decoding="async"
@@ -685,6 +798,68 @@ export const FileTable: React.FC<FileTableProps> = ({
                       <span>GPS</span>
                     </span>
                   )}
+
+                  {/* Modified Orientation Indicator */}
+                  {orientationModified && (
+                    <span
+                      data-testid={`frame-orientation-badge-${frameIndex + 1}`}
+                      title={t("orientation.modifiedTooltip", {
+                        delta: deltaBadge,
+                      })}
+                      className="absolute bottom-1.5 left-1.5 z-10 px-1.5 py-0.5 rounded-full bg-black/75 text-amber-300 backdrop-blur-sm inline-flex items-center gap-1 text-[0.5625rem] font-mono font-semibold shadow-sm pointer-events-none"
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0" />
+                      <span>{deltaBadge}</span>
+                    </span>
+                  )}
+
+                  {/* Hover Mini Rotate Controls */}
+                  <div
+                    data-testid={`frame-hover-rotate-${frameIndex + 1}`}
+                    onClick={(e) => e.stopPropagation()}
+                    className="absolute bottom-1.5 right-1.5 z-10 inline-flex items-center gap-0.5 p-0.5 rounded-full bg-black/70 backdrop-blur-sm text-[#F4EFE6] shadow-sm opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity"
+                  >
+                    <button
+                      type="button"
+                      data-testid={`frame-hover-rotate-ccw-${frameIndex + 1}`}
+                      disabled={isMirrored}
+                      title={
+                        isMirrored
+                          ? t("orientation.mirroredUnsupportedTooltip", {
+                              value: item.originalOrientation,
+                            })
+                          : t("contextMenu.rotateCCW")
+                      }
+                      aria-label={t("contextMenu.rotateCCW")}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onRotateFrames([item.path], "ccw");
+                      }}
+                      className="p-1 rounded-full hover:bg-white/15 hover:text-amber-300 disabled:opacity-35 disabled:hover:bg-transparent disabled:cursor-not-allowed transition-colors"
+                    >
+                      <RotateCcw className="w-3 h-3" />
+                    </button>
+                    <button
+                      type="button"
+                      data-testid={`frame-hover-rotate-cw-${frameIndex + 1}`}
+                      disabled={isMirrored}
+                      title={
+                        isMirrored
+                          ? t("orientation.mirroredUnsupportedTooltip", {
+                              value: item.originalOrientation,
+                            })
+                          : t("contextMenu.rotateCW")
+                      }
+                      aria-label={t("contextMenu.rotateCW")}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onRotateFrames([item.path], "cw");
+                      }}
+                      className="p-1 rounded-full hover:bg-white/15 hover:text-amber-300 disabled:opacity-35 disabled:hover:bg-transparent disabled:cursor-not-allowed transition-colors"
+                    >
+                      <RotateCw className="w-3 h-3" />
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -902,9 +1077,15 @@ export const FileTable: React.FC<FileTableProps> = ({
         (() => {
           const target = frames.find((f) => f.path === contextMenu.framePath);
           if (!target) return null;
+          const isTargetInMultiSelection =
+            selectedFrameIds.length > 1 && selectedSet.has(target.path);
+          const menuTargetFrames = isTargetInMultiSelection
+            ? selectedFrames
+            : [target];
           return (
             <ThumbnailContextMenu
               frame={target}
+              targetFrames={menuTargetFrames}
               rollConfig={config}
               resolvedTimestamp={timestampResolution.byPath[target.path]}
               selectedFrameIds={selectedFrameIds}
@@ -923,6 +1104,8 @@ export const FileTable: React.FC<FileTableProps> = ({
                   .isInverted
               }
               onSetPreviewOverride={onSetFramesNegativePreviewOverride}
+              onRotateFrames={onRotateFrames}
+              onResetFramesOrientation={onResetFramesOrientation}
             />
           );
         })()}

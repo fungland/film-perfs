@@ -19,6 +19,7 @@ import {
   MapPinOff,
   MoreHorizontal,
   RotateCcw,
+  RotateCw,
   ScanLine,
   Send,
   Sparkles,
@@ -50,6 +51,15 @@ import {
   summarizeRollNegativeDetection,
   type TimeIncrementStepSeconds,
 } from "../types/exif";
+import {
+  formatDeltaDegBadge,
+  getPreviewDeltaDeg,
+  isMirroredOrientation,
+  isOrientationModified,
+  isRotatableOrientation,
+  type RotationDirection,
+} from "../utils/orientation";
+import { getPrimaryModLabel } from "../utils/platform";
 import { type ComboboxGroup, GroupedCombobox } from "./GroupedCombobox";
 
 interface BatchInspectorProps {
@@ -98,6 +108,11 @@ interface BatchInspectorProps {
     mode: NegativeColorMode
   ) => void;
   onRestoreOriginalNegativePreview: () => void;
+  onRotateFrames: (
+    targetFramePaths: string[],
+    direction: RotationDirection
+  ) => void;
+  onResetFramesOrientation: (targetFramePaths: string[]) => void;
 }
 
 function normalizeBrandToken(raw: string): string {
@@ -234,6 +249,8 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
   onSetRollNegativeColorMode,
   onSetFramesNegativeColorOverride,
   onRestoreOriginalNegativePreview,
+  onRotateFrames,
+  onResetFramesOrientation,
 }) => {
   const { t } = useTranslation();
   const { config, selectedPresetId } = roll;
@@ -1688,6 +1705,122 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
             );
           })()}
         </div>
+
+        {/* Section 4.5: Lossless EXIF Orientation (Selected Frames Only) */}
+        {isFrameMode &&
+          (() => {
+            const targetPaths = selectedFrames.map((f) => f.path);
+            const hasRotatable = selectedFrames.some(
+              (f) =>
+                isRotatableOrientation(f.originalOrientation) &&
+                isRotatableOrientation(f.targetOrientation)
+            );
+            const anyModified = selectedFrames.some((f) =>
+              isOrientationModified(f.originalOrientation, f.targetOrientation)
+            );
+            const deltaBadges = selectedFrames.map((f) =>
+              formatDeltaDegBadge(
+                getPreviewDeltaDeg(f.originalOrientation, f.targetOrientation)
+              )
+            );
+            const allSameDelta = deltaBadges.every((d) => d === deltaBadges[0]);
+            const singleMirrored =
+              selectedFrames.length === 1 &&
+              isMirroredOrientation(selectedFrames[0].originalOrientation);
+            const statusText = !hasRotatable
+              ? singleMirrored
+                ? t("orientation.mirroredLabel", {
+                    value: selectedFrames[0].originalOrientation,
+                  })
+                : t("orientation.allMirroredTooltip")
+              : allSameDelta
+                ? deltaBadges[0] || t("orientation.originalLabel")
+                : t("orientation.mixedLabel");
+            const disabledTooltip = !hasRotatable
+              ? singleMirrored
+                ? t("orientation.mirroredUnsupportedTooltip", {
+                    value: selectedFrames[0].originalOrientation,
+                  })
+                : t("orientation.allMirroredTooltip")
+              : undefined;
+            const modKey = getPrimaryModLabel();
+
+            return (
+              <div
+                data-testid="orientation-inspector-card"
+                className="px-4 py-4 border-t border-[#8B7355]/15 dark:border-[#2C2621] space-y-2.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[0.625rem] font-mono font-semibold uppercase tracking-wider text-[#8B7355] dark:text-[#786D61] inline-flex items-center gap-1.5">
+                    <RotateCw className="w-3 h-3 text-[#8C5A1E] dark:text-amber-400" />
+                    <span>{t("orientation.sectionTitle")}</span>
+                  </span>
+
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {anyModified && (
+                      <button
+                        type="button"
+                        data-testid="inspector-reset-orientation-btn"
+                        onClick={() => onResetFramesOrientation(targetPaths)}
+                        className="text-[0.625rem] font-semibold text-[#8C5A1E] dark:text-amber-300 hover:underline"
+                      >
+                        {t("orientation.resetBtn")}
+                      </button>
+                    )}
+                    <span
+                      data-testid="inspector-orientation-status"
+                      className={`text-[0.625rem] font-mono ${
+                        anyModified
+                          ? "text-[#8C5A1E] dark:text-amber-300 font-semibold"
+                          : "text-[#8B7355] dark:text-[#786D61]"
+                      }`}
+                    >
+                      {statusText}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    data-testid="inspector-rotate-ccw-btn"
+                    disabled={!hasRotatable}
+                    title={
+                      disabledTooltip ??
+                      t("orientation.rotateCCWShortcutTooltip", { modKey })
+                    }
+                    onClick={() => onRotateFrames(targetPaths, "ccw")}
+                    className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[0.6875rem] font-medium bg-white dark:bg-[#161310] border border-[#8B7355]/25 dark:border-[#2C2621] text-[#5C4934] dark:text-[#D5C9BA] hover:bg-[#FAF7F2] dark:hover:bg-[#26201A] hover:text-[#2C2218] dark:hover:text-[#F4EFE6] disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-400 shrink-0" />
+                    <span className="whitespace-nowrap">
+                      {t("orientation.rotateCCWShort")}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="inspector-rotate-cw-btn"
+                    disabled={!hasRotatable}
+                    title={
+                      disabledTooltip ??
+                      t("orientation.rotateCWShortcutTooltip", { modKey })
+                    }
+                    onClick={() => onRotateFrames(targetPaths, "cw")}
+                    className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[0.6875rem] font-medium bg-white dark:bg-[#161310] border border-[#8B7355]/25 dark:border-[#2C2621] text-[#5C4934] dark:text-[#D5C9BA] hover:bg-[#FAF7F2] dark:hover:bg-[#26201A] hover:text-[#2C2218] dark:hover:text-[#F4EFE6] disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
+                  >
+                    <RotateCw className="w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-400 shrink-0" />
+                    <span className="whitespace-nowrap">
+                      {t("orientation.rotateCWShort")}
+                    </span>
+                  </button>
+                </div>
+
+                <p className="text-[0.625rem] leading-snug text-[#8B7355] dark:text-[#8E8275]">
+                  {t("orientation.helperNote")}
+                </p>
+              </div>
+            );
+          })()}
 
         {/* Section 5: Opt-In Negative Preview (Adaptive SVG Thumbnail-Only, Non-Destructive) */}
         {(() => {

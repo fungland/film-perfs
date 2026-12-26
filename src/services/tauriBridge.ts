@@ -3,6 +3,7 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { open, save } from "@tauri-apps/plugin-dialog";
+import { normalizeExifOrientation } from "../utils/orientation";
 import { getAppPlatform, isMacPlatform } from "../utils/platform";
 import {
   type AddCustomGearInput,
@@ -155,6 +156,8 @@ function buildDemoFrame(
     fileSize: 16_420_800,
     dimensions: [5444, 3648],
     thumbnail: svgFilmFrameThumb(c1, c2, accent, frameBadge),
+    originalOrientation: 1,
+    targetOrientation: 1,
     error: null,
     exif: {
       make: "NORITSU KOKI",
@@ -169,6 +172,7 @@ function buildDemoFrame(
       createDate: "2026:12:04 18:12:00",
       userComment: null,
       imageDescription: null,
+      orientation: 1,
       hasGps,
       gpsSummary: hasGps ? "Scanner Lab Location Tag" : null,
       rawTags: [
@@ -707,7 +711,24 @@ export async function importPathsIntoRollsCommand(
     }
     return getBrowserDemoRollGroups();
   }
-  return invoke<ImportedRollGroup[]>("import_paths_into_rolls", { paths });
+  const groups = await invoke<ImportedRollGroup[]>("import_paths_into_rolls", {
+    paths,
+  });
+  return groups.map((group) => ({
+    ...group,
+    frames: group.frames.map((frame) => {
+      const originalOrientation = normalizeExifOrientation(
+        frame.originalOrientation ?? frame.exif?.orientation
+      );
+      return {
+        ...frame,
+        originalOrientation,
+        targetOrientation: normalizeExifOrientation(
+          frame.targetOrientation ?? originalOrientation
+        ),
+      };
+    }),
+  }));
 }
 
 export async function exportRollsCommand(

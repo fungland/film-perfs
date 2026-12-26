@@ -638,5 +638,27 @@
     "colorModeMono": "モノクロ",
     "restoreOriginalBtn": "元に戻す",
     "restoreOriginalTooltip": "反転プレビューをオフにしてロール全体のサムネイルをオリジナル表示に戻す"
+  },
+  "contextMenu": {
+    "rotateCW": "時計回りに 90° 回転",
+    "rotateCCW": "反時計回りに 90° 回転",
+    "resetOrientation": "向きをリセット"
+  },
+  "orientation": {
+    "sectionTitle": "画像の向き",
+    "rotateCWShort": "右に 90°",
+    "rotateCCWShort": "左に 90°",
+    "resetBtn": "リセット",
+    "originalLabel": "オリジナル",
+    "mixedLabel": "混在",
+    "mirroredLabel": "反転 EXIF ({{value}})",
+    "modifiedTooltip": "向きを変更済み（{{delta}}）— 書き出し時に EXIF へ記録",
+    "mirroredUnsupportedTooltip": "反転を含む EXIF 向き（{{value}}）はそのまま保持され、90° 回転には非対応です",
+    "allMirroredTooltip": "選択された反転 EXIF コマはそのまま保持され、90° 回転できません",
+    "skippedMirroredToast_one": "反転 EXIF の 1 コマをスキップしました（そのまま保持）",
+    "skippedMirroredToast_other": "反転 EXIF の {{count}} コマをスキップしました（そのまま保持）",
+    "helperNote": "無劣化の EXIF 向きタグのみ — 書き出しコピーに記録され、元ファイルは不変です。",
+    "rotateCWShortcutTooltip": "時計回りに 90° 回転（{{modKey}}+]）",
+    "rotateCCWShortcutTooltip": "反時計回りに 90° 回転（{{modKey}}+[）"
   }
 }

@@ -11,7 +11,10 @@ import {
   Film,
   MapPin,
   MapPinned,
+  RotateCcw,
+  RotateCw,
   Sparkles,
+  Undo2,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
@@ -30,6 +33,12 @@ import {
   type ResolvedFrameTimestamp,
   type RollExifConfig,
 } from "../types/exif";
+import {
+  isMirroredOrientation,
+  isOrientationModified,
+  isRotatableOrientation,
+  type RotationDirection,
+} from "../utils/orientation";
 
 export interface FrameCopyMetadata {
   camera: string | null;
@@ -320,6 +329,7 @@ export async function copyTextToClipboard(text: string): Promise<boolean> {
 
 interface ThumbnailContextMenuProps {
   frame: ImageItem;
+  targetFrames: ImageItem[];
   rollConfig: RollExifConfig;
   resolvedTimestamp?: ResolvedFrameTimestamp;
   selectedFrameIds: string[];
@@ -341,6 +351,11 @@ interface ThumbnailContextMenuProps {
     targetFramePaths: string[],
     mode: NegativePreviewMode
   ) => void;
+  onRotateFrames: (
+    targetFramePaths: string[],
+    direction: RotationDirection
+  ) => void;
+  onResetFramesOrientation: (targetFramePaths: string[]) => void;
 }
 
 const VIEWPORT_PADDING = 8;
@@ -367,6 +382,7 @@ function resolveCopiedFieldLabel(
 
 export const ThumbnailContextMenu: React.FC<ThumbnailContextMenuProps> = ({
   frame,
+  targetFrames,
   rollConfig,
   resolvedTimestamp,
   selectedFrameIds,
@@ -382,6 +398,8 @@ export const ThumbnailContextMenu: React.FC<ThumbnailContextMenuProps> = ({
   onOpenManualLocation,
   isFrameInverted,
   onSetPreviewOverride,
+  onRotateFrames,
+  onResetFramesOrientation,
 }) => {
   const { t } = useTranslation();
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -462,6 +480,26 @@ export const ThumbnailContextMenu: React.FC<ThumbnailContextMenuProps> = ({
   const pasteTargetPaths = isFrameInMultiSelection
     ? selectedFrameIds
     : [frame.path];
+  const effectiveTargetFrames =
+    targetFrames.length > 0 ? targetFrames : [frame];
+  const hasRotatableTarget = effectiveTargetFrames.some(
+    (f) =>
+      isRotatableOrientation(f.originalOrientation) &&
+      isRotatableOrientation(f.targetOrientation)
+  );
+  const anyTargetOrientationModified = effectiveTargetFrames.some((f) =>
+    isOrientationModified(f.originalOrientation, f.targetOrientation)
+  );
+  const mirroredOrientationTooltip = !hasRotatableTarget
+    ? effectiveTargetFrames.length === 1 &&
+      isMirroredOrientation(frame.originalOrientation)
+      ? t("orientation.mirroredUnsupportedTooltip", {
+          value: frame.originalOrientation,
+        })
+      : t("orientation.allMirroredTooltip")
+    : undefined;
+  const batchTargetCountHint =
+    pasteTargetPaths.length > 1 ? `×${pasteTargetPaths.length}` : null;
 
   const isRollLevelPaste =
     copiedMetadata?.type === "camera" || copiedMetadata?.type === "film";
@@ -745,6 +783,49 @@ export const ThumbnailContextMenu: React.FC<ThumbnailContextMenuProps> = ({
           onClick: () => {
             onClose();
             onOpenManualLocation(frame.path);
+          },
+        })}
+      </div>
+
+      <div className="my-1 border-t border-[#8B7355]/15 dark:border-white/[0.06]" />
+
+      <div className="space-y-0.5">
+        {renderItem({
+          key: "rotate-cw",
+          testId: "ctx-rotate-cw",
+          icon: <RotateCw className="w-3.5 h-3.5" />,
+          label: t("contextMenu.rotateCW"),
+          hint: batchTargetCountHint,
+          title: mirroredOrientationTooltip,
+          disabled: !hasRotatableTarget,
+          onClick: () => {
+            onRotateFrames(pasteTargetPaths, "cw");
+            onClose();
+          },
+        })}
+        {renderItem({
+          key: "rotate-ccw",
+          testId: "ctx-rotate-ccw",
+          icon: <RotateCcw className="w-3.5 h-3.5" />,
+          label: t("contextMenu.rotateCCW"),
+          hint: batchTargetCountHint,
+          title: mirroredOrientationTooltip,
+          disabled: !hasRotatableTarget,
+          onClick: () => {
+            onRotateFrames(pasteTargetPaths, "ccw");
+            onClose();
+          },
+        })}
+        {renderItem({
+          key: "reset-orientation",
+          testId: "ctx-reset-orientation",
+          icon: <Undo2 className="w-3.5 h-3.5" />,
+          label: t("contextMenu.resetOrientation"),
+          hint: batchTargetCountHint,
+          disabled: !anyTargetOrientationModified,
+          onClick: () => {
+            onResetFramesOrientation(pasteTargetPaths);
+            onClose();
           },
         })}
       </div>

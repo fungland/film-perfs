@@ -638,5 +638,27 @@
     "colorModeMono": "B&W",
     "restoreOriginalBtn": "Restore Original",
     "restoreOriginalTooltip": "Turn off inverted preview and restore original thumbnails for this roll"
+  },
+  "contextMenu": {
+    "rotateCW": "Rotate 90° CW",
+    "rotateCCW": "Rotate 90° CCW",
+    "resetOrientation": "Reset Orientation"
+  },
+  "orientation": {
+    "sectionTitle": "Orientation",
+    "rotateCWShort": "90° CW",
+    "rotateCCWShort": "90° CCW",
+    "resetBtn": "Reset",
+    "originalLabel": "Original",
+    "mixedLabel": "Mixed",
+    "mirroredLabel": "Mirrored (EXIF {{value}})",
+    "modifiedTooltip": "Orientation changed ({{delta}}) — written to EXIF on export",
+    "mirroredUnsupportedTooltip": "Mirrored EXIF orientation ({{value}}) is preserved as-is and cannot be rotated by 90°",
+    "allMirroredTooltip": "Selected mirrored frames are preserved as-is and cannot be rotated by 90°",
+    "skippedMirroredToast_one": "Skipped 1 mirrored EXIF frame (preserved as-is)",
+    "skippedMirroredToast_other": "Skipped {{count}} mirrored EXIF frames (preserved as-is)",
+    "helperNote": "Lossless EXIF tag only — written to exported copies; originals stay untouched.",
+    "rotateCWShortcutTooltip": "Rotate 90° CW ({{modKey}}+])",
+    "rotateCCWShortcutTooltip": "Rotate 90° CCW ({{modKey}}+[)"
   }
 }

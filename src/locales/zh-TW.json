@@ -638,5 +638,27 @@
     "colorModeMono": "黑白",
     "restoreOriginalBtn": "還原原圖",
     "restoreOriginalTooltip": "關閉反轉預覽並將整捲縮圖還原為原圖顯示"
+  },
+  "contextMenu": {
+    "rotateCW": "順時針旋轉 90°",
+    "rotateCCW": "逆時針旋轉 90°",
+    "resetOrientation": "重設定向"
+  },
+  "orientation": {
+    "sectionTitle": "照片方向",
+    "rotateCWShort": "順時針 90°",
+    "rotateCCWShort": "逆時針 90°",
+    "resetBtn": "重設",
+    "originalLabel": "原始方向",
+    "mixedLabel": "多種方向",
+    "mirroredLabel": "鏡像方向（EXIF {{value}}）",
+    "modifiedTooltip": "已修改方向（{{delta}}）— 匯出時寫入 EXIF",
+    "mirroredUnsupportedTooltip": "鏡像 EXIF 方向（{{value}}）會原樣保留，不支援直接 90° 旋轉",
+    "allMirroredTooltip": "所選照片為鏡像 EXIF 方向，會原樣保留而不進行 90° 旋轉",
+    "skippedMirroredToast_one": "已略過 1 張鏡像 EXIF 方向照片（原樣保留）",
+    "skippedMirroredToast_other": "已略過 {{count}} 張鏡像 EXIF 方向照片（原樣保留）",
+    "helperNote": "無損 EXIF 方向標籤 — 僅於匯出時寫入副本，原始檔案絕不會被修改。",
+    "rotateCWShortcutTooltip": "順時針旋轉 90°（{{modKey}}+]）",
+    "rotateCCWShortcutTooltip": "逆時針旋轉 90°（{{modKey}}+[）"
   }
 }

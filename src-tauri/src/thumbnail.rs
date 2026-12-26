@@ -329,20 +329,40 @@ pub fn analyze_negative_from_rgb(rgb: &RgbImage) -> NegativeHint {
     }
 }
 
-/// Generates a crisp JPEG data-URL thumbnail (max 800px width/height) and returns
-/// `(dimensions, data_url, negative_hint)`.
-pub fn generate_thumbnail_dimensions_and_hint(
+/// Applies an EXIF Orientation tag (1..=8) to an in-memory decoded image so preview thumbnails
+/// render upright without touching or re-encoding the original scan file on disk.
+pub fn apply_exif_orientation(
+    img: image::DynamicImage,
+    orientation: u16,
+) -> image::DynamicImage {
+    match orientation {
+        2 => img.fliph(),
+        3 => img.rotate180(),
+        4 => img.flipv(),
+        5 => img.rotate90().fliph(),
+        6 => img.rotate90(),
+        7 => img.rotate270().fliph(),
+        8 => img.rotate270(),
+        _ => img,
+    }
+}
+
+/// Generates a crisp upright JPEG data-URL thumbnail (max 800px width/height) applying
+/// `original_orientation` strictly in memory, returning `(dimensions, data_url, negative_hint)`.
+pub fn generate_thumbnail_dimensions_and_hint_with_orientation(
     path: &Path,
+    original_orientation: u16,
 ) -> Result<((u32, u32), String, NegativeHint), String> {
     let reader = image::ImageReader::open(path)
         .map_err(|e| format!("Failed to open image for thumbnail: {e}"))?
         .with_guessed_format()
         .map_err(|e| format!("Failed to guess image format: {e}"))?;
 
-    let img = reader
+    let decoded = reader
         .decode()
         .map_err(|e| format!("Failed to decode image: {e}"))?;
 
+    let img = apply_exif_orientation(decoded, original_orientation);
     let (width, height) = img.dimensions();
     let thumb = if width > MAX_THUMBNAIL_WIDTH || height > MAX_THUMBNAIL_HEIGHT {
         img.resize(
@@ -372,6 +392,14 @@ pub fn generate_thumbnail_dimensions_and_hint(
         format!("data:image/jpeg;base64,{encoded}"),
         negative_hint,
     ))
+}
+
+/// Generates a crisp JPEG data-URL thumbnail (max 800px width/height) and returns
+/// `(dimensions, data_url, negative_hint)`.
+pub fn generate_thumbnail_dimensions_and_hint(
+    path: &Path,
+) -> Result<((u32, u32), String, NegativeHint), String> {
+    generate_thumbnail_dimensions_and_hint_with_orientation(path, 1)
 }
 
 #[cfg(test)]
@@ -529,5 +557,53 @@ mod tests {
             stats.r_low > 0.10 && stats.g_low > 0.20 && stats.b_low > 0.25,
             "black scanner mask should not drag inner low percentiles to zero: {stats:?}"
         );
+    }
+
+    #[test]
+    fn test_apply_exif_orientation_all_variants() {
+        // 3x2 asymmetric test image with a distinct red marker at top-left (0, 0)
+        let mut raw = RgbImage::from_pixel(3, 2, Rgb([10, 20, 30]));
+        raw.put_pixel(0, 0, Rgb([255, 0, 0]));
+        let base = image::DynamicImage::ImageRgb8(raw);
+
+        // 1: identity -> (0,0) stays (0,0), dims 3x2
+        let o1 = apply_exif_orientation(base.clone(), 1);
+        assert_eq!(o1.dimensions(), (3, 2));
+        assert_eq!(o1.to_rgb8().get_pixel(0, 0), &Rgb([255, 0, 0]));
+
+        // 2: fliph -> (0,0) moves to (2,0), dims 3x2
+        let o2 = apply_exif_orientation(base.clone(), 2);
+        assert_eq!(o2.dimensions(), (3, 2));
+        assert_eq!(o2.to_rgb8().get_pixel(2, 0), &Rgb([255, 0, 0]));
+
+        // 3: 180 -> (0,0) moves to (2,1), dims 3x2
+        let o3 = apply_exif_orientation(base.clone(), 3);
+        assert_eq!(o3.dimensions(), (3, 2));
+        assert_eq!(o3.to_rgb8().get_pixel(2, 1), &Rgb([255, 0, 0]));
+
+        // 4: flipv -> (0,0) moves to (0,1), dims 3x2
+        let o4 = apply_exif_orientation(base.clone(), 4);
+        assert_eq!(o4.dimensions(), (3, 2));
+        assert_eq!(o4.to_rgb8().get_pixel(0, 1), &Rgb([255, 0, 0]));
+
+        // 5: transpose -> (0,0) stays (0,0), dims 2x3
+        let o5 = apply_exif_orientation(base.clone(), 5);
+        assert_eq!(o5.dimensions(), (2, 3));
+        assert_eq!(o5.to_rgb8().get_pixel(0, 0), &Rgb([255, 0, 0]));
+
+        // 6: 90 CW -> (0,0) moves to (1,0), dims 2x3
+        let o6 = apply_exif_orientation(base.clone(), 6);
+        assert_eq!(o6.dimensions(), (2, 3));
+        assert_eq!(o6.to_rgb8().get_pixel(1, 0), &Rgb([255, 0, 0]));
+
+        // 7: transverse -> (0,0) moves to (1,2), dims 2x3
+        let o7 = apply_exif_orientation(base.clone(), 7);
+        assert_eq!(o7.dimensions(), (2, 3));
+        assert_eq!(o7.to_rgb8().get_pixel(1, 2), &Rgb([255, 0, 0]));
+
+        // 8: 270 CW / 90 CCW -> (0,0) moves to (0,2), dims 2x3
+        let o8 = apply_exif_orientation(base, 8);
+        assert_eq!(o8.dimensions(), (2, 3));
+        assert_eq!(o8.to_rgb8().get_pixel(0, 2), &Rgb([255, 0, 0]));
     }
 }

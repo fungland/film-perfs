@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Check, Image as ImageIcon, Layers } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { ImageItem } from "../types/exif";
+import { getPreviewDeltaDeg } from "../utils/orientation";
 
 interface FrameRangeSelectorProps {
   frames: ImageItem[];
@@ -119,6 +120,11 @@ export const FrameRangeSelector: React.FC<FrameRangeSelectorProps> = ({
         {frames.map((frame, idx) => {
           const isInRange = idx >= startIdx && idx <= endIdx;
           const isAnchor = idx === safeAnchor;
+          const deltaDeg = getPreviewDeltaDeg(
+            frame.originalOrientation,
+            frame.targetOrientation
+          );
+          const isQuarterTurn = deltaDeg === 90 || deltaDeg === 270;
           return (
             <button
               key={frame.path}
@@ -132,12 +138,19 @@ export const FrameRangeSelector: React.FC<FrameRangeSelectorProps> = ({
                   : "border-[#8B7355]/20 dark:border-[#2C2621] opacity-45 hover:opacity-80"
               }`}
             >
-              <div className="w-full h-8 bg-[#EAE2D6] dark:bg-[#120F0D] flex items-center justify-center">
+              <div className="w-full h-8 overflow-hidden bg-[#EAE2D6] dark:bg-[#120F0D] flex items-center justify-center">
                 {frame.thumbnail ? (
                   <img
                     src={frame.thumbnail}
                     alt={frame.fileName}
-                    className="w-full h-full object-cover"
+                    className={`perfs-oriented-img object-contain ${
+                      isQuarterTurn
+                        ? "w-[66.6667%] h-[150%] shrink-0"
+                        : "w-full h-full"
+                    }`}
+                    style={
+                      { "--delta-deg": `${deltaDeg}deg` } as React.CSSProperties
+                    }
                     loading="lazy"
                     decoding="async"
                   />

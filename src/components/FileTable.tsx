@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   AlertTriangle,
@@ -14,7 +14,8 @@ import {
   Lightbulb,
   MapPin,
   RotateCcw,
-  RotateCw,
+  RotateCcwSquare,
+  RotateCwSquare,
   Undo2,
   UploadCloud,
   X,
@@ -45,6 +46,7 @@ import {
   isMirroredOrientation,
   isOrientationModified,
   isRotatableOrientation,
+  resolveShortestVisualAngle,
   type RotationDirection,
 } from "../utils/orientation";
 import {
@@ -181,6 +183,7 @@ export const FileTable: React.FC<FileTableProps> = ({
 }) => {
   const { t } = useTranslation();
   const { frames, config, selectedFrameIds } = roll;
+  const visualAngleMapRef = useRef<Map<string, number>>(new Map());
   const [openInfoPath, setOpenInfoPath] = useState<string | null>(null);
   const [contextMenu, setContextMenu] = useState<{
     framePath: string;
@@ -199,6 +202,15 @@ export const FileTable: React.FC<FileTableProps> = ({
   useEffect(() => {
     setContextMenu(null);
   }, [roll.id, selectedFrameIds]);
+
+  useEffect(() => {
+    const activeKeys = new Set(frames.map((f) => `${roll.id}::${f.path}`));
+    for (const key of visualAngleMapRef.current.keys()) {
+      if (!activeKeys.has(key)) {
+        visualAngleMapRef.current.delete(key);
+      }
+    }
+  }, [roll.id, frames]);
 
   useEffect(() => {
     const onTipsReset = () => setHasDismissedMultiSelectTip(false);
@@ -535,7 +547,7 @@ export const FileTable: React.FC<FileTableProps> = ({
                 aria-label={t("contextMenu.rotateCCW")}
                 className="p-1 rounded-md text-[#5C4934] hover:text-[#2C2218] hover:bg-white/80 dark:text-[#D5C9BA] dark:hover:text-amber-300 dark:hover:bg-[#2C2620] disabled:opacity-35 disabled:hover:bg-transparent disabled:cursor-not-allowed transition-colors"
               >
-                <RotateCcw className="w-3.5 h-3.5" />
+                <RotateCcwSquare className="w-3.5 h-3.5" />
               </button>
               <button
                 type="button"
@@ -551,7 +563,7 @@ export const FileTable: React.FC<FileTableProps> = ({
                 aria-label={t("contextMenu.rotateCW")}
                 className="p-1 rounded-md text-[#5C4934] hover:text-[#2C2218] hover:bg-white/80 dark:text-[#D5C9BA] dark:hover:text-amber-300 dark:hover:bg-[#2C2620] disabled:opacity-35 disabled:hover:bg-transparent disabled:cursor-not-allowed transition-colors"
               >
-                <RotateCw className="w-3.5 h-3.5" />
+                <RotateCwSquare className="w-3.5 h-3.5" />
               </button>
               {hasModifiedSelectedOrientation && (
                 <button
@@ -670,6 +682,14 @@ export const FileTable: React.FC<FileTableProps> = ({
             item.originalOrientation,
             item.targetOrientation
           );
+          const angleKey = `${roll.id}::${item.path}`;
+          const prevVisualDeg = visualAngleMapRef.current.get(angleKey);
+          const initialVisualDeg = deltaDeg === 270 ? -90 : deltaDeg;
+          const visualDeg =
+            prevVisualDeg === undefined
+              ? initialVisualDeg
+              : resolveShortestVisualAngle(prevVisualDeg, deltaDeg);
+          visualAngleMapRef.current.set(angleKey, visualDeg);
           const isQuarterTurn = deltaDeg === 90 || deltaDeg === 270;
           const orientationModified = isOrientationModified(
             item.originalOrientation,
@@ -752,14 +772,14 @@ export const FileTable: React.FC<FileTableProps> = ({
                     <img
                       src={item.thumbnail}
                       alt={item.fileName}
-                      className={`perfs-oriented-img object-contain transition-transform duration-150 ${
+                      className={`perfs-oriented-img object-contain transition-[transform,width,height] duration-150 ease-out ${
                         isQuarterTurn
                           ? "w-[66.6667%] h-[150%] shrink-0"
                           : "w-full h-full"
                       }`}
                       style={
                         {
-                          "--delta-deg": `${deltaDeg}deg`,
+                          "--delta-deg": `${visualDeg}deg`,
                           ...(negativeFilterSpec
                             ? {
                                 filter: `url(#${negativeFilterSpec.id}) contrast(1.04)`,
@@ -837,7 +857,7 @@ export const FileTable: React.FC<FileTableProps> = ({
                       }}
                       className="p-1 rounded-full hover:bg-white/15 hover:text-amber-300 disabled:opacity-35 disabled:hover:bg-transparent disabled:cursor-not-allowed transition-colors"
                     >
-                      <RotateCcw className="w-3 h-3" />
+                      <RotateCcwSquare className="w-3 h-3" />
                     </button>
                     <button
                       type="button"
@@ -857,7 +877,7 @@ export const FileTable: React.FC<FileTableProps> = ({
                       }}
                       className="p-1 rounded-full hover:bg-white/15 hover:text-amber-300 disabled:opacity-35 disabled:hover:bg-transparent disabled:cursor-not-allowed transition-colors"
                     >
-                      <RotateCw className="w-3 h-3" />
+                      <RotateCwSquare className="w-3 h-3" />
                     </button>
                   </div>
                 </div>

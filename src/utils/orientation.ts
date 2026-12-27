@@ -123,3 +123,20 @@ export function formatDeltaDegBadge(deltaDeg: number): string {
   if (norm === 270) return "-90°";
   return "";
 }
+
+/**
+ * Computes the next continuous (unwrapped) visual angle in degrees so CSS
+ * `transform: rotate(...)` always takes the shortest path (±90° / ±180°)
+ * instead of spinning 270° backwards across the 0°/360° boundary.
+ */
+export function resolveShortestVisualAngle(
+  prevVisualDeg: number,
+  nextModDeg: number
+): number {
+  const prevMod = ((prevVisualDeg % 360) + 360) % 360;
+  const targetMod = ((nextModDeg % 360) + 360) % 360;
+  let diff = targetMod - prevMod;
+  if (diff > 180) diff -= 360;
+  if (diff < -180) diff += 360;
+  return prevVisualDeg + diff;
+}

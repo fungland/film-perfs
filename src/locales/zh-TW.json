@@ -642,7 +642,7 @@
   "contextMenu": {
     "rotateCW": "順時針旋轉 90°",
     "rotateCCW": "逆時針旋轉 90°",
-    "resetOrientation": "重設定向"
+    "resetOrientation": "重設方向"
   },
   "orientation": {
     "sectionTitle": "照片方向",

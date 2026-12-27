@@ -19,7 +19,8 @@ import {
   MapPinOff,
   MoreHorizontal,
   RotateCcw,
-  RotateCw,
+  RotateCcwSquare,
+  RotateCwSquare,
   ScanLine,
   Send,
   Sparkles,
@@ -1752,7 +1753,7 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[0.625rem] font-mono font-semibold uppercase tracking-wider text-[#8B7355] dark:text-[#786D61] inline-flex items-center gap-1.5">
-                    <RotateCw className="w-3 h-3 text-[#8C5A1E] dark:text-amber-400" />
+                    <RotateCwSquare className="w-3 h-3 text-[#8C5A1E] dark:text-amber-400" />
                     <span>{t("orientation.sectionTitle")}</span>
                   </span>
 
@@ -1792,7 +1793,7 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
                     onClick={() => onRotateFrames(targetPaths, "ccw")}
                     className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[0.6875rem] font-medium bg-white dark:bg-[#161310] border border-[#8B7355]/25 dark:border-[#2C2621] text-[#5C4934] dark:text-[#D5C9BA] hover:bg-[#FAF7F2] dark:hover:bg-[#26201A] hover:text-[#2C2218] dark:hover:text-[#F4EFE6] disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
                   >
-                    <RotateCcw className="w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-400 shrink-0" />
+                    <RotateCcwSquare className="w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-400 shrink-0" />
                     <span className="whitespace-nowrap">
                       {t("orientation.rotateCCWShort")}
                     </span>
@@ -1808,7 +1809,7 @@ export const BatchInspector: React.FC<BatchInspectorProps> = ({
                     onClick={() => onRotateFrames(targetPaths, "cw")}
                     className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[0.6875rem] font-medium bg-white dark:bg-[#161310] border border-[#8B7355]/25 dark:border-[#2C2621] text-[#5C4934] dark:text-[#D5C9BA] hover:bg-[#FAF7F2] dark:hover:bg-[#26201A] hover:text-[#2C2218] dark:hover:text-[#F4EFE6] disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
                   >
-                    <RotateCw className="w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-400 shrink-0" />
+                    <RotateCwSquare className="w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-400 shrink-0" />
                     <span className="whitespace-nowrap">
                       {t("orientation.rotateCWShort")}
                     </span>

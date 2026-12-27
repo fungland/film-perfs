@@ -11,8 +11,8 @@ import {
   Film,
   MapPin,
   MapPinned,
-  RotateCcw,
-  RotateCw,
+  RotateCcwSquare,
+  RotateCwSquare,
   Sparkles,
   Undo2,
 } from "lucide-react";
@@ -793,7 +793,7 @@ export const ThumbnailContextMenu: React.FC<ThumbnailContextMenuProps> = ({
         {renderItem({
           key: "rotate-cw",
           testId: "ctx-rotate-cw",
-          icon: <RotateCw className="w-3.5 h-3.5" />,
+          icon: <RotateCwSquare className="w-3.5 h-3.5" />,
           label: t("contextMenu.rotateCW"),
           hint: batchTargetCountHint,
           title: mirroredOrientationTooltip,
@@ -806,7 +806,7 @@ export const ThumbnailContextMenu: React.FC<ThumbnailContextMenuProps> = ({
         {renderItem({
           key: "rotate-ccw",
           testId: "ctx-rotate-ccw",
-          icon: <RotateCcw className="w-3.5 h-3.5" />,
+          icon: <RotateCcwSquare className="w-3.5 h-3.5" />,
           label: t("contextMenu.rotateCCW"),
           hint: batchTargetCountHint,
           title: mirroredOrientationTooltip,

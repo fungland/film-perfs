@@ -138,7 +138,7 @@ export const FrameRangeSelector: React.FC<FrameRangeSelectorProps> = ({
                   : "border-[#8B7355]/20 dark:border-[#2C2621] opacity-45 hover:opacity-80"
               }`}
             >
-              <div className="w-full h-8 overflow-hidden bg-[#EAE2D6] dark:bg-[#120F0D] flex items-center justify-center">
+              <div className="w-full aspect-[3/2] overflow-hidden bg-[#EAE2D6] dark:bg-[#120F0D] flex items-center justify-center">
                 {frame.thumbnail ? (
                   <img
                     src={frame.thumbnail}

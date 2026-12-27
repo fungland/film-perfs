@@ -6,8 +6,9 @@ use crate::catalog::{
 };
 use crate::exif_ops::{
     apply_frame_timestamp_override, compute_frame_sequential_datetime_with_step,
-    export_roll_frame_with_gps, is_supported_image, load_single_image_item, natural_cmp,
-    resolve_effective_frame_config, sanitize_roll_subfolder_name,
+    export_roll_frame_with_gps_and_orientation, is_supported_image, load_single_image_item,
+    natural_cmp, read_exif_orientation, resolve_effective_frame_config,
+    sanitize_roll_subfolder_name,
 };
 #[cfg(test)]
 use crate::exif_ops::export_roll_frame_with_options;
@@ -246,6 +247,7 @@ struct FrameExportJob {
     source_path: PathBuf,
     config: RollExifConfig,
     gps_override: Option<FrameGpsOverride>,
+    orientation_override: Option<u16>,
 }
 
 #[tauri::command]
@@ -346,6 +348,11 @@ pub async fn export_rolls(
                     source_path: PathBuf::from(&raw_path),
                     config: effective_cfg,
                     gps_override: roll.frame_gps.get(&raw_path).cloned(),
+                    orientation_override: roll
+                        .frame_orientations
+                        .get(&raw_path)
+                        .copied()
+                        .filter(|v| (1..=8).contains(v)),
                 });
             }
         }
@@ -363,7 +370,7 @@ pub async fn export_rolls(
                     .unwrap_or("frame")
                     .to_string();
 
-                let res = export_roll_frame_with_gps(
+                let res = export_roll_frame_with_gps_and_orientation(
                     &job.source_path,
                     &job.roll_output_dir,
                     job.dest_file_prefix.as_deref(),
@@ -371,6 +378,7 @@ pub async fn export_rolls(
                     &job.config,
                     &prefs,
                     job.gps_override.as_ref(),
+                    job.orientation_override,
                 )
                 .map(|dest_path| {
                     let mut wrote_xmp = false;
@@ -388,11 +396,15 @@ pub async fn export_rolls(
                         } else {
                             None
                         };
+                        let final_orientation = job
+                            .orientation_override
+                            .unwrap_or_else(|| read_exif_orientation(&dest_path));
                         let xmp_meta = crate::export_targets::build_export_metadata_for_frame(
                             &job.config,
                             &prefs,
                             resolved_datetime,
                             job.gps_override.as_ref(),
+                            Some(final_orientation),
                         );
                         if crate::export_targets::write_xmp_sidecar_for_target(
                             &dest_path,

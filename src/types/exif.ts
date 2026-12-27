@@ -19,6 +19,7 @@ export interface ExifMetadata {
   createDate: string | null;
   userComment: string | null;
   imageDescription: string | null;
+  orientation?: number | null;
   hasGps: boolean;
   gpsSummary: string | null;
   rawTags: RawExifTag[];
@@ -62,6 +63,8 @@ export interface ImageItem {
   dimensions: [number, number] | null;
   thumbnail: string | null;
   exif: ExifMetadata;
+  originalOrientation: number;
+  targetOrientation: number;
   error: string | null;
   lensOverride?: FrameLensOverride | null;
   timestampOverride?: string | null;
@@ -129,6 +132,7 @@ export interface RollExportInput {
   frameOverrides?: Record<string, FrameLensOverride>;
   frameTimestamps?: Record<string, string>;
   frameGps?: Record<string, FrameGpsOverride>;
+  frameOrientations?: Record<string, number>;
 }
 
 export interface ResolvedFrameTimestamp {
@@ -454,6 +458,7 @@ export interface ExportMetadataPayload {
   gpsLongitude?: number | null;
   gpsHeadingDeg?: number | null;
   locationName?: string | null;
+  orientation?: number | null;
 }
 
 export type CustomExportTargetPaths = Partial<

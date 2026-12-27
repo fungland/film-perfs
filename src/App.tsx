@@ -132,9 +132,31 @@ import {
   type RollExportSummary,
   saveAppPreferences,
 } from "./types/exif";
+import {
+  isMirroredOrientation,
+  isOrientationModified,
+  isRotatableOrientation,
+  normalizeExifOrientation,
+  rotateOrientation,
+  type RotationDirection,
+} from "./utils/orientation";
 
 const RELAUNCH_SESSION_STORAGE_KEY = "perfs_pending_relaunch_session_v1";
 const DATE_IMPRINT_ORDER_STORAGE_KEY = "perfs_date_imprint_order";
+
+function normalizeFrameOrientation(frame: ImageItem): ImageItem {
+  const originalOrientation = normalizeExifOrientation(
+    frame.originalOrientation ?? frame.exif?.orientation
+  );
+  const targetOrientation = normalizeExifOrientation(
+    frame.targetOrientation ?? originalOrientation
+  );
+  return {
+    ...frame,
+    originalOrientation,
+    targetOrientation,
+  };
+}
 
 interface PersistedRelaunchSession {
   rolls: FilmRoll[];
@@ -634,30 +656,39 @@ export const App: React.FC = () => {
           savedSessionRaw
         ) as PersistedRelaunchSession;
         if (Array.isArray(restored.rolls) && restored.rolls.length > 0) {
-          setRolls(restored.rolls);
-          setActiveRollId(restored.activeRollId ?? restored.rolls[0].id);
+          const normalizedRestoredRolls = restored.rolls.map((r) => ({
+            ...r,
+            frames: r.frames.map(normalizeFrameOrientation),
+          }));
+          setRolls(normalizedRestoredRolls);
+          setActiveRollId(
+            restored.activeRollId ?? normalizedRestoredRolls[0].id
+          );
 
           // Re-hydrate thumbnails asynchronously in native Tauri mode
           if (runningInTauri()) {
-            const allFramePaths = restored.rolls.flatMap((r) =>
+            const allFramePaths = normalizedRestoredRolls.flatMap((r) =>
               r.frames.map((f) => f.path)
             );
             if (allFramePaths.length > 0) {
               importPathsIntoRollsCommand(allFramePaths)
                 .then((hydratedGroups) => {
-                  const thumbByPath = new Map<string, string | null>();
+                  const hydratedByPath = new Map<string, ImageItem>();
                   for (const g of hydratedGroups) {
                     for (const f of g.frames) {
-                      thumbByPath.set(f.path, f.thumbnail);
+                      hydratedByPath.set(f.path, f);
                     }
                   }
                   setRolls((curr) =>
                     curr.map((r) => ({
                       ...r,
-                      frames: r.frames.map((f) => ({
-                        ...f,
-                        thumbnail: thumbByPath.get(f.path) ?? f.thumbnail,
-                      })),
+                      frames: r.frames.map((f) => {
+                        const hydrated = hydratedByPath.get(f.path);
+                        return {
+                          ...f,
+                          thumbnail: hydrated?.thumbnail ?? f.thumbnail,
+                        };
+                      }),
                     }))
                   );
                 })
@@ -722,10 +753,15 @@ export const App: React.FC = () => {
         if (existingIdx >= 0) {
           const existing = next[existingIdx];
           const frameMap = new Map(existing.frames.map((f) => [f.path, f]));
-          for (const frame of grp.frames) {
+          for (const rawFrame of grp.frames) {
+            const frame = normalizeFrameOrientation(rawFrame);
             const prior = frameMap.get(frame.path);
             frameMap.set(frame.path, {
               ...frame,
+              originalOrientation: frame.originalOrientation,
+              targetOrientation: prior
+                ? normalizeExifOrientation(prior.targetOrientation)
+                : frame.targetOrientation,
               lensOverride: prior?.lensOverride ?? frame.lensOverride ?? null,
               timestampOverride:
                 prior?.timestampOverride ?? frame.timestampOverride ?? null,
@@ -761,7 +797,7 @@ export const App: React.FC = () => {
             folderName,
             isLoose: grp.isLoose,
             looseIndex: currentLooseIdx,
-            frames: grp.frames,
+            frames: grp.frames.map(normalizeFrameOrientation),
             config: createDefaultRollExifConfig(defaultNote),
             selectedPresetId: "",
             selectedFrameIds: [],
@@ -911,6 +947,8 @@ export const App: React.FC = () => {
         fileSize: file.size,
         dimensions: null,
         thumbnail: url,
+        originalOrientation: 1,
+        targetOrientation: 1,
         error: null,
         exif: {
           make: null,
@@ -925,6 +963,7 @@ export const App: React.FC = () => {
           createDate: null,
           userComment: null,
           imageDescription: null,
+          orientation: 1,
           hasGps: false,
           gpsSummary: null,
           rawTags: [],
@@ -2000,7 +2039,94 @@ export const App: React.FC = () => {
     [activeRoll, showTimedToast, t]
   );
 
-  // Contact sheet keyboard shortcuts: Cmd/Ctrl + A (select all frames) & Escape (clear selection)
+  const handleRotateFrames = useCallback(
+    (targetFramePaths: string[], direction: RotationDirection) => {
+      if (!activeRoll || targetFramePaths.length === 0) return;
+      const targetSet = new Set(targetFramePaths);
+      let rotatedCount = 0;
+      let skippedMirroredCount = 0;
+
+      for (const frame of activeRoll.frames) {
+        if (!targetSet.has(frame.path)) continue;
+        if (
+          isRotatableOrientation(frame.originalOrientation) &&
+          isRotatableOrientation(frame.targetOrientation)
+        ) {
+          rotatedCount += 1;
+        } else if (isMirroredOrientation(frame.originalOrientation)) {
+          skippedMirroredCount += 1;
+        }
+      }
+
+      if (rotatedCount > 0) {
+        const targetRollId = activeRoll.id;
+        setRolls((prev) =>
+          prev.map((r) => {
+            if (r.id !== targetRollId) return r;
+            return {
+              ...r,
+              frames: r.frames.map((frame) => {
+                if (!targetSet.has(frame.path)) return frame;
+                if (
+                  !isRotatableOrientation(frame.originalOrientation) ||
+                  !isRotatableOrientation(frame.targetOrientation)
+                ) {
+                  return frame;
+                }
+                return {
+                  ...frame,
+                  targetOrientation: rotateOrientation(
+                    frame.targetOrientation,
+                    direction
+                  ),
+                };
+              }),
+            };
+          })
+        );
+      }
+
+      if (skippedMirroredCount > 0) {
+        showTimedToast(
+          t("orientation.skippedMirroredToast", {
+            count: skippedMirroredCount,
+          })
+        );
+      }
+    },
+    [activeRoll, showTimedToast, t]
+  );
+
+  const handleResetFramesOrientation = useCallback(
+    (targetFramePaths: string[]) => {
+      if (!activeRoll || targetFramePaths.length === 0) return;
+      const targetSet = new Set(targetFramePaths);
+      const targetRollId = activeRoll.id;
+      setRolls((prev) =>
+        prev.map((r) => {
+          if (r.id !== targetRollId) return r;
+          return {
+            ...r,
+            frames: r.frames.map((frame) => {
+              if (!targetSet.has(frame.path)) return frame;
+              const normalizedOriginal = normalizeExifOrientation(
+                frame.originalOrientation
+              );
+              if (frame.targetOrientation === normalizedOriginal) return frame;
+              return {
+                ...frame,
+                originalOrientation: normalizedOriginal,
+                targetOrientation: normalizedOriginal,
+              };
+            }),
+          };
+        })
+      );
+    },
+    [activeRoll]
+  );
+
+  // Contact sheet keyboard shortcuts: Cmd/Ctrl + A (select all), Cmd/Ctrl + [ / ] (rotate selected), Escape (clear selection)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (
@@ -2044,6 +2170,19 @@ export const App: React.FC = () => {
             };
           })
         );
+      } else if (
+        isPrimaryModifierPressed(e) &&
+        !e.altKey &&
+        (e.key === "]" ||
+          e.key === "[" ||
+          e.code === "BracketRight" ||
+          e.code === "BracketLeft")
+      ) {
+        if (isTextInput || activeRoll.selectedFrameIds.length === 0) return;
+        e.preventDefault();
+        const direction: RotationDirection =
+          e.key === "]" || e.code === "BracketRight" ? "cw" : "ccw";
+        handleRotateFrames(activeRoll.selectedFrameIds, direction);
       } else if (e.key === "Escape") {
         if (activeRoll.selectedFrameIds.length > 0) {
           e.preventDefault();
@@ -2056,13 +2195,17 @@ export const App: React.FC = () => {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [
     activeRoll,
+    aiLookupFramePath,
     exportSummary,
     handleClearFrameSelection,
+    handleRotateFrames,
     isGDriveModalOpen,
     isOnboardingOpen,
     isPresetModalOpen,
     isReportModalOpen,
     isSettingsOpen,
+    manualLocationFramePath,
+    pendingAiTutorialFramePath,
     pendingDuplicateExport,
     pendingExportModal,
     whatsNewRelease,
@@ -2132,6 +2275,7 @@ export const App: React.FC = () => {
       );
       const frameTimestamps: Record<string, string> = {};
       const frameGps: Record<string, FrameGpsOverride> = {};
+      const frameOrientations: Record<string, number> = {};
       for (const f of r.frames) {
         const writeTs = tsResolution.byPath[f.path]?.writeTimestamp;
         if (writeTs) {
@@ -2139,6 +2283,12 @@ export const App: React.FC = () => {
         }
         if (f.gpsOverride) {
           frameGps[f.path] = f.gpsOverride;
+        }
+        if (
+          isOrientationModified(f.originalOrientation, f.targetOrientation) &&
+          isRotatableOrientation(f.targetOrientation)
+        ) {
+          frameOrientations[f.path] = f.targetOrientation;
         }
       }
       return {
@@ -2149,6 +2299,7 @@ export const App: React.FC = () => {
         frameOverrides,
         frameTimestamps,
         frameGps,
+        frameOrientations,
       };
     });
 
@@ -2456,6 +2607,8 @@ export const App: React.FC = () => {
                 onRestoreOriginalNegativePreview={
                   handleRestoreOriginalNegativePreview
                 }
+                onRotateFrames={handleRotateFrames}
+                onResetFramesOrientation={handleResetFramesOrientation}
               />
 
               <BatchInspector
@@ -2509,6 +2662,8 @@ export const App: React.FC = () => {
                 onRestoreOriginalNegativePreview={
                   handleRestoreOriginalNegativePreview
                 }
+                onRotateFrames={handleRotateFrames}
+                onResetFramesOrientation={handleResetFramesOrientation}
               />
             </main>
 

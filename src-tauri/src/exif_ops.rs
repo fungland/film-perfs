@@ -2,7 +2,7 @@ use crate::models::{
     ExifMetadata, ExportPreferences, FieldToggle, FrameGpsOverride, FrameLensOverride, ImageItem,
     RawExifTag, RollDateConfig, RollExifConfig,
 };
-use crate::thumbnail::generate_thumbnail_dimensions_and_hint;
+use crate::thumbnail::generate_thumbnail_dimensions_and_hint_with_orientation;
 use chrono::{Duration, NaiveDateTime};
 use little_exif::exif_tag::ExifTag;
 use little_exif::filetype::FileExtension;
@@ -440,6 +440,14 @@ pub fn read_exif_metadata(path: &Path) -> ExifMetadata {
                     gps_parts.push(format!("Lon {}", coords.join("° ")));
                 }
             }
+            ExifTag::Orientation(vals) => {
+                if let Some(&val) = vals.first() {
+                    if (1..=8).contains(&val) {
+                        out.orientation = Some(val);
+                    }
+                    tag_val = val.to_string();
+                }
+            }
             _ => {}
         }
 
@@ -465,6 +473,17 @@ pub fn read_exif_metadata(path: &Path) -> ExifMetadata {
     out
 }
 
+pub fn normalize_exif_orientation(raw: Option<u16>) -> u16 {
+    match raw {
+        Some(v) if (1..=8).contains(&v) => v,
+        _ => 1,
+    }
+}
+
+pub fn read_exif_orientation(path: &Path) -> u16 {
+    normalize_exif_orientation(read_exif_metadata(path).orientation)
+}
+
 pub fn load_single_image_item(path: &Path) -> ImageItem {
     let file_name = path
         .file_name()
@@ -473,8 +492,9 @@ pub fn load_single_image_item(path: &Path) -> ImageItem {
         .to_string();
     let file_size = fs::metadata(path).map(|m| m.len()).unwrap_or(0);
     let exif = read_exif_metadata(path);
+    let original_orientation = normalize_exif_orientation(exif.orientation);
 
-    match generate_thumbnail_dimensions_and_hint(path) {
+    match generate_thumbnail_dimensions_and_hint_with_orientation(path, original_orientation) {
         Ok((dims, thumb, negative_hint)) => ImageItem {
             path: path.to_string_lossy().to_string(),
             file_name,
@@ -484,6 +504,7 @@ pub fn load_single_image_item(path: &Path) -> ImageItem {
             exif,
             error: None,
             negative_hint: Some(negative_hint),
+            original_orientation,
         },
         Err(err) => ImageItem {
             path: path.to_string_lossy().to_string(),
@@ -494,6 +515,7 @@ pub fn load_single_image_item(path: &Path) -> ImageItem {
             exif,
             error: Some(err),
             negative_hint: None,
+            original_orientation,
         },
     }
 }
@@ -640,6 +662,30 @@ pub fn export_roll_frame_with_gps(
     config: &RollExifConfig,
     prefs: &ExportPreferences,
     frame_gps: Option<&FrameGpsOverride>,
+) -> Result<PathBuf, String> {
+    export_roll_frame_with_gps_and_orientation(
+        source_path,
+        roll_output_dir,
+        dest_file_prefix,
+        frame_index,
+        config,
+        prefs,
+        frame_gps,
+        None,
+    )
+}
+
+/// Copies a single frame into `roll_output_dir` with export preferences, optional GPS coordinates/heading,
+/// and an optional lossless EXIF Orientation override (written only when the user changed orientation).
+pub fn export_roll_frame_with_gps_and_orientation(
+    source_path: &Path,
+    roll_output_dir: &Path,
+    dest_file_prefix: Option<&str>,
+    frame_index: usize,
+    config: &RollExifConfig,
+    prefs: &ExportPreferences,
+    frame_gps: Option<&FrameGpsOverride>,
+    orientation_override: Option<u16>,
 ) -> Result<PathBuf, String> {
     if !source_path.exists() {
         return Err("Source scan file does not exist".to_string());
@@ -850,6 +896,12 @@ pub fn export_roll_frame_with_gps(
                     }]));
                 }
             }
+        }
+    }
+
+    if let Some(orient) = orientation_override {
+        if (1..=8).contains(&orient) {
+            metadata.set_tag(ExifTag::Orientation(vec![orient]));
         }
     }
 
@@ -1251,5 +1303,69 @@ mod tests {
             .raw_tags
             .iter()
             .any(|t| t.name == "GPSImgDirection"));
+    }
+
+    #[test]
+    fn test_orientation_read_thumbnail_and_non_destructive_export() {
+        let in_dir = tempdir().unwrap();
+        let out_dir = tempdir().unwrap();
+
+        let src = in_dir.path().join("portrait_tag6.jpg");
+        create_sample_jpeg(&src);
+
+        // Seed EXIF Orientation = 6 (90° CW) on the 240x160 sample JPEG
+        let mut seed = Metadata::new();
+        seed.set_tag(ExifTag::Orientation(vec![6]));
+        seed.write_to_file(&src).unwrap();
+
+        let original_bytes = fs::read(&src).unwrap();
+        let original_mtime = fs::metadata(&src).unwrap().modified().unwrap();
+
+        let loaded = load_single_image_item(&src);
+        assert_eq!(loaded.exif.orientation, Some(6));
+        assert_eq!(loaded.original_orientation, 6);
+        // Orientation 6 swaps 240x160 -> 160x240 in memory for upright thumbnail preview
+        assert_eq!(loaded.dimensions, Some((160, 240)));
+
+        let cfg = RollExifConfig::default();
+        let prefs = ExportPreferences::default();
+
+        // 1) Export without override preserves existing Orientation = 6
+        let unchanged_dir = out_dir.path().join("unchanged");
+        let unchanged_copy = export_roll_frame_with_gps_and_orientation(
+            &src,
+            &unchanged_dir,
+            None,
+            0,
+            &cfg,
+            &prefs,
+            None,
+            None,
+        )
+        .unwrap();
+        assert_eq!(read_exif_metadata(&unchanged_copy).orientation, Some(6));
+
+        // 2) Export with override = 3 overwrites Orientation to 3 on copy only
+        let rotated_dir = out_dir.path().join("rotated");
+        let rotated_copy = export_roll_frame_with_gps_and_orientation(
+            &src,
+            &rotated_dir,
+            None,
+            0,
+            &cfg,
+            &prefs,
+            None,
+            Some(3),
+        )
+        .unwrap();
+        assert_eq!(read_exif_metadata(&rotated_copy).orientation, Some(3));
+
+        // Source file must remain completely untouched (bytes, mtime, and Orientation = 6)
+        assert_eq!(fs::read(&src).unwrap(), original_bytes);
+        assert_eq!(
+            fs::metadata(&src).unwrap().modified().unwrap(),
+            original_mtime
+        );
+        assert_eq!(read_exif_metadata(&src).orientation, Some(6));
     }
 }

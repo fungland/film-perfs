@@ -85,6 +85,12 @@
   }
 }
 
+/* EXIF-aware preview rotation: honor image-orientation and only apply delta */
+.perfs-oriented-img {
+  image-orientation: from-image;
+  transform: rotate(var(--delta-deg, 0deg));
+}
+
 /* Scoped Leaflet map styling so controls stay below app dropdowns/modals */
 .perfs-leaflet-container .leaflet-pane {
   z-index: 10;

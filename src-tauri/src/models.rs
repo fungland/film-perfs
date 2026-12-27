@@ -25,7 +25,13 @@ pub struct ExifMetadata {
     pub image_description: Option<String>,
     pub has_gps: bool,
     pub gps_summary: Option<String>,
+    #[serde(default)]
+    pub orientation: Option<u16>,
     pub raw_tags: Vec<RawExifTag>,
+}
+
+fn default_orientation() -> u16 {
+    1
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -63,6 +69,8 @@ pub struct ImageItem {
     pub error: Option<String>,
     #[serde(default)]
     pub negative_hint: Option<NegativeHint>,
+    #[serde(default = "default_orientation")]
+    pub original_orientation: u16,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -232,6 +240,8 @@ pub struct RollExportInput {
     pub frame_timestamps: std::collections::HashMap<String, String>,
     #[serde(default)]
     pub frame_gps: std::collections::HashMap<String, FrameGpsOverride>,
+    #[serde(default)]
+    pub frame_orientations: std::collections::HashMap<String, u16>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

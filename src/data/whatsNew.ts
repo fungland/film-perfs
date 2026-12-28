@@ -28,6 +28,57 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW_RELEASES: WhatsNewRelease[] = [
   {
+    version: "1.0.0-beta.15",
+    date: "2026-12-28",
+    highlights: [
+      {
+        icon: "Images",
+        title: {
+          en: "Lossless EXIF Orientation Rotation",
+          "zh-HK": "無損 EXIF 相片旋轉與防重複旋轉預覽",
+          "zh-TW": "無損 EXIF 照片旋轉與防重複旋轉預覽",
+          ja: "無劣化の EXIF 回転＆二重回転防止プレビュー",
+        },
+        description: {
+          en: "Rotate single or multi-selected frames 90° CW/CCW from hover buttons, the right-click menu, the Inspector, or Cmd/Ctrl + ] / [. Previews honor existing EXIF orientation without double rotation, protect mirrored EXIF frames, and write lossless EXIF + XMP orientation tags only to exported copies.",
+          "zh-HK": "支援從縮圖懸浮掣、右鍵選單、右側面板或 Cmd/Ctrl + ] / [ 單張／批次順逆時針旋轉 90°，預覽自動讀取原有 EXIF 定向唔會重複旋轉，同時保護鏡像定向相片，並只於匯出副本無損寫入 EXIF 同 XMP 定向標記。",
+          "zh-TW": "支援透過縮圖懸浮鈕、右鍵選單、右側面板或 Cmd/Ctrl + ] / [ 單張或批次順逆時針旋轉 90°，預覽會正確讀取既有 EXIF 方向避免重複旋轉，同時保護鏡像方向照片，並僅於匯出副本無損寫入 EXIF 與 XMP 方向標籤。",
+          ja: "サムネイルのホバーボタン・右クリックメニュー・インスペクタ・Cmd/Ctrl + ] / [ から単一・複数コマを 90° 回転できます。既存の EXIF 向きを二重回転せず正しく表示し、反転 EXIF コマを保護しつつ書き出しコピーのみへ無劣化で EXIF／XMP を記録します。",
+        },
+      },
+      {
+        icon: "Sparkles",
+        title: {
+          en: "Cloudflare AI (BYOK) & Vision Model Picker",
+          "zh-HK": "新增 Cloudflare AI（BYOK）與視覺模型選單",
+          "zh-TW": "新增 Cloudflare AI（BYOK）與視覺模型選單",
+          ja: "Cloudflare AI（BYOK）＆ビジョンモデル選択に対応",
+        },
+        description: {
+          en: "AI Location Lookup now supports Cloudflare Workers AI and Cloudflare AI Gateway (/compat with Stored Keys), with isolated OS Keychain tokens and a unified searchable model combobox combining curated vision presets and on-demand Cloudflare account model fetching.",
+          "zh-HK": "AI 搵地點功能新增支援 Cloudflare Workers AI 與 AI Gateway（/compat + Stored Keys），Token 獨立加密儲存於系統鑰匙圈；模型欄位升級為可搜尋下拉選單，結合精選視覺模型與手動讀取帳戶模型清單。",
+          "zh-TW": "AI 地點推測功能新增支援 Cloudflare Workers AI 與 AI Gateway（/compat + Stored Keys），Token 獨立加密儲存於系統憑證庫；模型欄位升級為可搜尋下拉選單，整合精選視覺模型與手動讀取帳戶模型清單。",
+          ja: "AI 撮影場所推測が Cloudflare Workers AI と AI Gateway（/compat・Stored Keys）に対応し、トークンは OS キーチェーンへ個別に安全保存されます。モデル入力欄も精選リストと手動取得を統合した検索対応コンボボックスに進化しました。",
+        },
+      },
+      {
+        icon: "MapPin",
+        title: {
+          en: "Automatic Landmark Coordinate Calibration",
+          "zh-HK": "AI 座標自動依地標校準（OpenStreetMap）",
+          "zh-TW": "AI 座標自動依地標校準（OpenStreetMap）",
+          ja: "OpenStreetMap によるランドマーク座標の自動補正",
+        },
+        description: {
+          en: "When an AI model identifies the right landmark name but drifts in raw coordinates, Perfs cross-checks OpenStreetMap Nominatim (within a 0.3–50 km guard) to snap the pin to the real landmark—with a clear banner and one-click toggle back to the raw AI estimate.",
+          "zh-HK": "當 AI 認啱地標名但估算經緯度偏離太遠時，Perfs 會自動向 OpenStreetMap Nominatim 核對（限 0.3–50 km 合理範圍）並校準大頭針位置，同時顯示偏移距離提示，可一鍵切回原 AI 座標。",
+          "zh-TW": "當 AI 辨識出正確地標名稱但估算經緯度偏離時，Perfs 會自動透過 OpenStreetMap Nominatim 核對（限 0.3–50 km 合理範圍）並校準大頭針位置，同時顯示偏移距離提示，並可一鍵切回原始 AI 座標。",
+          ja: "AI が正しいランドマーク名を特定しつつ座標が大きくずれた場合、OpenStreetMap Nominatim と自動照合（0.3〜50 km の安全範囲内）してピン位置を補正します。ずれ幅の通知とともに元の AI 座標へワンクリックで戻すことも可能です。",
+        },
+      },
+    ],
+  },
+  {
     version: "1.0.0-beta.14",
     date: "2026-12-25",
     highlights: [

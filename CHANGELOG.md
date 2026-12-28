@@ -4,6 +4,18 @@ All notable changes to **Perfs** are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v1.0.0-beta.15] - 2026-12-28
+
+### Added
+- **Lossless EXIF Orientation Rotation & Preview (`src-tauri/src/thumbnail.rs`, `exif_ops.rs`, `export_targets.rs`, `src/utils/orientation.ts`):** Added reading of original `EXIF Orientation`, in-memory upright thumbnail normalization (`apply_exif_orientation` for EXIF `1..=8`), double-rotation-free preview rendering (`.perfs-oriented-img` with shortest-path `resolveShortestVisualAngle` interpolation and swapped 3:2 box sizing), lossless `ExifTag::Orientation` writing on modified export copies, and `<tiff:Orientation>` XMP sidecar sync for all exported copies.
+- **Rotation UI & Mirrored EXIF Protection (`FileTable.tsx`, `BatchInspector.tsx`, `ThumbnailContextMenu.tsx`, `FrameRangeSelector.tsx`, `App.tsx`):** Added `RotateCcwSquare` / `RotateCwSquare` rotation and reset entry points across thumbnail hover controls, Contact Sheet selection toolbar, context menu, Inspector Orientation card, and `Cmd/Ctrl + ]` / `[` shortcuts, protecting mirrored EXIF frames (`2/4/5/7`) with disabled single-select controls and multi-select skip toasts.
+- **Cloudflare AI (BYOK) Providers (`src-tauri/src/ai_location.rs`, `commands.rs`, `SettingsModal.tsx`, `AiLocationModal.tsx`):** Added **Cloudflare Workers AI** (`Authorization: Bearer`, default `@cf/meta/llama-4-scout-17b-16e-instruct`, `/ai/models/search` connection test) and **Cloudflare AI Gateway** (`/compat` with optional `cf-aig-authorization`, omitting `Authorization` for Dashboard Stored Keys injection, default `workers-ai/@cf/meta/llama-4-scout-17b-16e-instruct`), isolated OS Keychain accounts, Cloudflare `errors[0]` parsing with secret redaction, and `list_cloudflare_vision_models` manual model discovery.
+- **Unified Vision Model Combobox (`GroupedCombobox.tsx`, `SettingsModal.tsx`):** Replaced plain model inputs with `GroupedCombobox` combining curated offline vision-model presets and manually fetched Cloudflare account models (deduplicated and filterable), with `matchTriggerWidth` and `Escape` guard polish.
+- **Automatic Nominatim Coordinate Calibration (`ai_location.rs`, `AiLocationModal.tsx`):** Added best-effort post-AI OpenStreetMap Nominatim calibration (5s timeout, 0.3–50 km drift/homonym bounds) with a drift notice banner and one-click toggle between calibrated and original AI coordinates.
+
+### Changed
+- **Localization:** Added localized strings for EXIF orientation controls, Cloudflare Workers AI / AI Gateway settings, unified model combobox groups, and Nominatim coordinate calibration across `en.json`, `zh-HK.json`, `zh-TW.json`, and `ja.json` (605 synchronized keys).
+
 ## [v1.0.0-beta.14] - 2026-12-25
 
 ### Added

@@ -38,11 +38,15 @@ import {
 } from "../i18n";
 import {
   deleteApiKeyCommand,
+  listCloudflareVisionModelsCommand,
   setApiKeyCommand,
   testApiKeyCommand,
 } from "../services/tauriBridge";
 import {
   type AiProviderId,
+  type CloudflareBackendMode,
+  type CloudflareModelOption,
+  CURATED_AI_VISION_MODELS,
   type ApiKeyTestResult,
   APPLE_PHOTOS_ALBUM_PRESETS,
   APPLE_PHOTOS_ALBUM_TOKENS,
@@ -68,6 +72,7 @@ import {
   type TimeIncrementStepSeconds,
 } from "../types/exif";
 import { getFileManagerKey } from "../utils/platform";
+import { GroupedCombobox, type ComboboxGroup } from "./GroupedCombobox";
 import { PerfsLogo } from "./PerfsLogo";
 
 export type SettingsTabId = "general" | "export" | "catalog" | "ai" | "about";
@@ -221,6 +226,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     ok: boolean;
     message: string;
   } | null>(null);
+  const [fetchedCfModels, setFetchedCfModels] = useState<
+    CloudflareModelOption[]
+  >([]);
+  const [isFetchingCfModels, setIsFetchingCfModels] = useState<boolean>(false);
+  const [cfModelsFeedback, setCfModelsFeedback] = useState<{
+    ok: boolean;
+    message: string;
+  } | null>(null);
   const [cartoKeyDraft, setCartoKeyDraft] = useState<string>("");
   const [isSavingCartoKey, setIsSavingCartoKey] = useState<boolean>(false);
   const [cartoKeyFeedback, setCartoKeyFeedback] = useState<{
@@ -268,13 +281,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       setActiveTab(initialTab);
       setApiKeyFeedback(null);
       setApiKeyDraft("");
+      setCfModelsFeedback(null);
     }
   }, [isOpen, initialTab]);
 
   useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
+      if (e.key === "Escape" && !e.defaultPrevented) {
         e.preventDefault();
         onClose();
       }
@@ -1754,6 +1768,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             "gemini",
                             "openai",
                             "openrouter",
+                            "cloudflare",
                             "custom",
                           ] as AiProviderId[]
                         ).map((prov) => {
@@ -1765,7 +1780,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                 ? "OpenAI"
                                 : prov === "openrouter"
                                   ? "OpenRouter"
-                                  : t("settings.ai.providerCustom");
+                                  : prov === "cloudflare"
+                                    ? "Cloudflare"
+                                    : t("settings.ai.providerCustom");
                           return (
                             <button
                               key={prov}
@@ -1890,6 +1907,128 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         </div>
                       )}
 
+                    {/* Cloudflare Workers AI / AI Gateway sub-mode toggle & IDs */}
+                    {preferences.aiProvider === "cloudflare" && (
+                      <>
+                        <div className="space-y-1.5">
+                          <label className="block font-medium text-[#2C2218] dark:text-[#F4EFE6]">
+                            {t("settings.ai.cloudflareModeLabel")}
+                          </label>
+                          <div className="inline-flex flex-wrap rounded-lg p-0.5 bg-[#EFE8DC]/80 dark:bg-[#14110E] border border-[#8B7355]/15 dark:border-[#2C2621]">
+                            {(
+                              [
+                                {
+                                  mode: "workers_ai",
+                                  label: t(
+                                    "settings.ai.modeCloudflareWorkersAi"
+                                  ),
+                                },
+                                {
+                                  mode: "ai_gateway",
+                                  label: t(
+                                    "settings.ai.modeCloudflareAiGateway"
+                                  ),
+                                },
+                              ] as Array<{
+                                mode: CloudflareBackendMode;
+                                label: string;
+                              }>
+                            ).map((item) => {
+                              const active =
+                                preferences.aiCloudflareMode === item.mode;
+                              return (
+                                <button
+                                  key={item.mode}
+                                  type="button"
+                                  data-testid={`ai-cloudflare-mode-${item.mode}`}
+                                  onClick={() => {
+                                    setApiKeyDraft("");
+                                    setApiKeyFeedback(null);
+                                    onUpdatePreferences({
+                                      aiCloudflareMode: item.mode,
+                                    });
+                                  }}
+                                  className={`px-2.5 py-1 rounded-md text-[0.6875rem] font-medium transition-colors ${
+                                    active
+                                      ? "bg-white dark:bg-[#2A241E] text-[#8C5A1E] dark:text-amber-300 shadow-sm"
+                                      : "text-[#6E563D] dark:text-[#A89C8E] hover:text-[#2C2218] dark:hover:text-[#F4EFE6]"
+                                  }`}
+                                >
+                                  {item.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        {preferences.aiCloudflareMode === "ai_gateway" ? (
+                          <div className="grid grid-cols-2 gap-2.5">
+                            <div className="space-y-1">
+                              <label className="block font-medium text-[#2C2218] dark:text-[#F4EFE6]">
+                                {t("settings.ai.cloudflareAccountIdLabel")}
+                              </label>
+                              <input
+                                type="text"
+                                spellCheck={false}
+                                data-testid="ai-cloudflare-account-input"
+                                value={preferences.aiCloudflareAccountId}
+                                onChange={(e) =>
+                                  onUpdatePreferences({
+                                    aiCloudflareAccountId: e.target.value,
+                                  })
+                                }
+                                placeholder={t(
+                                  "settings.ai.cloudflareAccountIdPlaceholder"
+                                )}
+                                className="w-full px-2.5 py-1.5 rounded-lg text-xs font-mono bg-white dark:bg-[#161310] border border-[#8B7355]/20 dark:border-[#2C2621] text-[#2C2218] dark:text-[#F4EFE6] outline-none focus:border-amber-500/60"
+                              />
+                            </div>
+                            <div className="space-y-1">
+                              <label className="block font-medium text-[#2C2218] dark:text-[#F4EFE6]">
+                                {t("settings.ai.cloudflareGatewayIdLabel")}
+                              </label>
+                              <input
+                                type="text"
+                                spellCheck={false}
+                                data-testid="ai-cloudflare-gateway-input"
+                                value={preferences.aiCloudflareGatewayId}
+                                onChange={(e) =>
+                                  onUpdatePreferences({
+                                    aiCloudflareGatewayId: e.target.value,
+                                  })
+                                }
+                                placeholder={t(
+                                  "settings.ai.cloudflareGatewayIdPlaceholder"
+                                )}
+                                className="w-full px-2.5 py-1.5 rounded-lg text-xs font-mono bg-white dark:bg-[#161310] border border-[#8B7355]/20 dark:border-[#2C2621] text-[#2C2218] dark:text-[#F4EFE6] outline-none focus:border-amber-500/60"
+                              />
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="space-y-1.5">
+                            <label className="block font-medium text-[#2C2218] dark:text-[#F4EFE6]">
+                              {t("settings.ai.cloudflareAccountIdLabel")}
+                            </label>
+                            <input
+                              type="text"
+                              spellCheck={false}
+                              data-testid="ai-cloudflare-account-input"
+                              value={preferences.aiCloudflareAccountId}
+                              onChange={(e) =>
+                                onUpdatePreferences({
+                                  aiCloudflareAccountId: e.target.value,
+                                })
+                              }
+                              placeholder={t(
+                                "settings.ai.cloudflareAccountIdPlaceholder"
+                              )}
+                              className="w-full px-2.5 py-1.5 rounded-lg text-xs font-mono bg-white dark:bg-[#161310] border border-[#8B7355]/20 dark:border-[#2C2621] text-[#2C2218] dark:text-[#F4EFE6] outline-none focus:border-amber-500/60"
+                            />
+                          </div>
+                        )}
+                      </>
+                    )}
+
                     {/* Custom Base URL (OpenAI-compatible / Ollama / LM Studio) */}
                     {preferences.aiProvider === "custom" && (
                       <div className="space-y-1.5">
@@ -1912,33 +2051,181 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       </div>
                     )}
 
-                    {/* Model name */}
-                    <div className="space-y-1.5">
-                      <label className="block font-medium text-[#2C2218] dark:text-[#F4EFE6]">
-                        {preferences.aiProvider === "custom"
-                          ? t("settings.ai.modelLabelRequired")
-                          : t("settings.ai.modelLabel")}
-                      </label>
-                      <input
-                        type="text"
-                        spellCheck={false}
-                        data-testid="ai-model-input"
-                        value={preferences.aiModel}
-                        onChange={(e) =>
-                          onUpdatePreferences({ aiModel: e.target.value })
-                        }
-                        placeholder={
-                          preferences.aiProvider === "openai"
-                            ? "gpt-4o-mini"
-                            : preferences.aiProvider === "openrouter"
-                              ? "google/gemini-2.5-flash"
+                    {/* Model name + curated vision quick-picks + optional manual Cloudflare fetch */}
+                    {(() => {
+                      const effectiveProvider =
+                        resolveEffectiveAiProvider(preferences);
+                      const isCloudflareWorkersAi =
+                        effectiveProvider === "cloudflare_workers_ai";
+                      const curatedModels =
+                        CURATED_AI_VISION_MODELS[effectiveProvider] ?? [];
+                      const curatedSet = new Set(curatedModels);
+                      const modelPlaceholder =
+                        preferences.aiProvider === "openai"
+                          ? "gpt-4o-mini"
+                          : preferences.aiProvider === "openrouter"
+                            ? "google/gemini-2.5-flash"
+                            : preferences.aiProvider === "cloudflare"
+                              ? preferences.aiCloudflareMode === "ai_gateway"
+                                ? "workers-ai/@cf/meta/llama-4-scout-17b-16e-instruct"
+                                : "@cf/meta/llama-4-scout-17b-16e-instruct"
                               : preferences.aiProvider === "custom"
                                 ? "llava / qwen2.5vl"
-                                : "gemini-2.5-flash"
+                                : "gemini-2.5-flash";
+
+                      const modelGroups: ComboboxGroup[] = [];
+                      if (curatedModels.length > 0) {
+                        modelGroups.push({
+                          label: t("settings.ai.suggestedModelsGroupLabel"),
+                          options: curatedModels.map((modelId, idx) => ({
+                            id: `curated:${modelId}`,
+                            label: modelId,
+                            value: modelId,
+                            badge:
+                              idx === 0
+                                ? t("settings.ai.defaultModelBadge")
+                                : undefined,
+                          })),
+                        });
+                      }
+                      if (isCloudflareWorkersAi && fetchedCfModels.length > 0) {
+                        const extraFetched = fetchedCfModels.filter(
+                          (m) => !curatedSet.has(m.id)
+                        );
+                        if (extraFetched.length > 0) {
+                          modelGroups.push({
+                            label: t("settings.ai.fetchedModelsGroupLabel"),
+                            options: extraFetched.map((m) => ({
+                              id: `cf:${m.id}`,
+                              label: m.id,
+                              value: m.id,
+                              searchKeywords: m.description,
+                            })),
+                          });
                         }
-                        className="w-full px-2.5 py-1.5 rounded-lg text-xs font-mono bg-white dark:bg-[#161310] border border-[#8B7355]/20 dark:border-[#2C2621] text-[#2C2218] dark:text-[#F4EFE6] outline-none focus:border-amber-500/60"
-                      />
-                    </div>
+                      }
+
+                      return (
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <label className="block font-medium text-[#2C2218] dark:text-[#F4EFE6]">
+                              {preferences.aiProvider === "custom"
+                                ? t("settings.ai.modelLabelRequired")
+                                : t("settings.ai.modelLabel")}
+                            </label>
+
+                            {isCloudflareWorkersAi && (
+                              <button
+                                type="button"
+                                data-testid="ai-fetch-cf-models-btn"
+                                disabled={
+                                  isFetchingCfModels ||
+                                  !hasAiApiKey ||
+                                  !preferences.aiCloudflareAccountId.trim()
+                                }
+                                title={t("settings.ai.fetchModelsTooltip")}
+                                onClick={async () => {
+                                  setIsFetchingCfModels(true);
+                                  setCfModelsFeedback(null);
+                                  try {
+                                    const models =
+                                      await listCloudflareVisionModelsCommand(
+                                        preferences.aiCloudflareAccountId
+                                      );
+                                    setFetchedCfModels(models);
+                                    setCfModelsFeedback(
+                                      models.length > 0
+                                        ? {
+                                            ok: true,
+                                            message: t(
+                                              "settings.ai.fetchModelsCount",
+                                              { count: models.length }
+                                            ),
+                                          }
+                                        : {
+                                            ok: false,
+                                            message: t(
+                                              "settings.ai.fetchModelsEmpty"
+                                            ),
+                                          }
+                                    );
+                                  } catch (err) {
+                                    setCfModelsFeedback({
+                                      ok: false,
+                                      message: String(err).replace(
+                                        /^AI_[A-Z_]+:\s*/,
+                                        ""
+                                      ),
+                                    });
+                                  } finally {
+                                    setIsFetchingCfModels(false);
+                                  }
+                                }}
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[0.6875rem] font-medium bg-white dark:bg-[#25201B] hover:bg-[#EFE8DC]/75 dark:hover:bg-[#2E2822] text-[#6E563D] dark:text-[#D5C9BA] ring-1 ring-[#8B7355]/15 dark:ring-white/[0.08] disabled:opacity-45 disabled:cursor-not-allowed transition-colors shrink-0"
+                              >
+                                <RefreshCw
+                                  className={`w-3 h-3 ${
+                                    isFetchingCfModels ? "animate-spin" : ""
+                                  }`}
+                                />
+                                <span>
+                                  {isFetchingCfModels
+                                    ? t("settings.ai.fetchingModelsBtn")
+                                    : t("settings.ai.fetchModelsBtn")}
+                                </span>
+                              </button>
+                            )}
+                          </div>
+
+                          {modelGroups.length > 0 ? (
+                            <GroupedCombobox
+                              ariaLabel={t("settings.ai.modelLabel")}
+                              placeholder={modelPlaceholder}
+                              value={preferences.aiModel}
+                              groups={modelGroups}
+                              testId="ai-model-input"
+                              containerClassName="w-full"
+                              inputClassName="font-mono"
+                              dropdownClassName="z-[60] font-mono"
+                              spellCheck={false}
+                              matchTriggerWidth
+                              allowClear
+                              showCatalogStatus={false}
+                              onInputChange={(rawValue) =>
+                                onUpdatePreferences({ aiModel: rawValue })
+                              }
+                              onSelectOption={(opt) =>
+                                onUpdatePreferences({ aiModel: opt.value })
+                              }
+                            />
+                          ) : (
+                            <input
+                              type="text"
+                              spellCheck={false}
+                              data-testid="ai-model-input"
+                              value={preferences.aiModel}
+                              onChange={(e) =>
+                                onUpdatePreferences({ aiModel: e.target.value })
+                              }
+                              placeholder={modelPlaceholder}
+                              className="w-full px-2.5 py-1.5 rounded-lg text-xs font-mono bg-white dark:bg-[#161310] border border-[#8B7355]/20 dark:border-[#2C2621] text-[#2C2218] dark:text-[#F4EFE6] outline-none focus:border-amber-500/60"
+                            />
+                          )}
+
+                          {isCloudflareWorkersAi && cfModelsFeedback && (
+                            <p
+                              className={`text-[0.6875rem] ${
+                                cfModelsFeedback.ok
+                                  ? "text-emerald-700 dark:text-emerald-300"
+                                  : "text-rose-600 dark:text-rose-300"
+                              }`}
+                            >
+                              {cfModelsFeedback.message}
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })()}
 
                     {/* OS Keychain / Credential Manager API Key / OAuth Token */}
                     {(() => {
@@ -1946,6 +2233,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         resolveEffectiveAiProvider(preferences);
                       const isVertexProjectMode =
                         effectiveProvider === "vertex_project";
+                      const isCloudflareWorkersAi =
+                        effectiveProvider === "cloudflare_workers_ai";
+                      const isCloudflareAiGateway =
+                        effectiveProvider === "cloudflare_ai_gateway";
                       return (
                         <div className="space-y-1.5 pt-1 border-t border-[#8B7355]/15 dark:border-[#2C2621]">
                           <div className="flex items-center justify-between gap-2">
@@ -1954,7 +2245,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                               <span>
                                 {isVertexProjectMode
                                   ? t("settings.ai.vertexTokenLabel")
-                                  : t("settings.ai.apiKeyLabel")}
+                                  : isCloudflareWorkersAi
+                                    ? t("settings.ai.cloudflareApiTokenLabel")
+                                    : isCloudflareAiGateway
+                                      ? t(
+                                          "settings.ai.cloudflareGatewayTokenLabel"
+                                        )
+                                      : t("settings.ai.apiKeyLabel")}
                               </span>
                             </label>
                             {hasAiApiKey && aiApiKeyPreview ? (
@@ -1986,7 +2283,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                   ? t("settings.ai.apiKeyReplacePlaceholder")
                                   : isVertexProjectMode
                                     ? t("settings.ai.vertexTokenPlaceholder")
-                                    : t("settings.ai.apiKeyPlaceholder")
+                                    : isCloudflareWorkersAi
+                                      ? t(
+                                          "settings.ai.cloudflareApiTokenPlaceholder"
+                                        )
+                                      : isCloudflareAiGateway
+                                        ? t(
+                                            "settings.ai.cloudflareGatewayTokenPlaceholder"
+                                          )
+                                        : t("settings.ai.apiKeyPlaceholder")
                               }
                               className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg text-xs font-mono bg-white dark:bg-[#161310] border border-[#8B7355]/20 dark:border-[#2C2621] text-[#2C2218] dark:text-[#F4EFE6] outline-none focus:border-amber-500/60"
                             />
@@ -2034,7 +2339,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                     ? !hasAiApiKey ||
                                       !preferences.aiVertexProjectId.trim() ||
                                       !preferences.aiVertexLocation.trim()
-                                    : !hasAiApiKey)
+                                    : effectiveProvider ===
+                                        "cloudflare_workers_ai"
+                                      ? !hasAiApiKey ||
+                                        !preferences.aiCloudflareAccountId.trim()
+                                      : effectiveProvider ===
+                                          "cloudflare_ai_gateway"
+                                        ? !preferences.aiCloudflareAccountId.trim() ||
+                                          !preferences.aiCloudflareGatewayId.trim()
+                                        : !hasAiApiKey)
                               }
                               onClick={async () => {
                                 setIsTestingApiKey(true);
@@ -2046,7 +2359,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                       preferences.aiModel,
                                       preferences.aiCustomBaseUrl,
                                       preferences.aiVertexProjectId,
-                                      preferences.aiVertexLocation
+                                      preferences.aiVertexLocation,
+                                      preferences.aiCloudflareAccountId,
+                                      preferences.aiCloudflareGatewayId
                                     );
                                   setApiKeyFeedback({
                                     ok: res.ok,
@@ -2073,7 +2388,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                               )}
                               <span>
                                 {effectiveProvider === "custom" ||
-                                isVertexProjectMode
+                                isVertexProjectMode ||
+                                isCloudflareWorkersAi ||
+                                isCloudflareAiGateway
                                   ? t("settings.ai.testConnectionBtn")
                                   : t("settings.ai.testKeyBtn")}
                               </span>
@@ -2122,6 +2439,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           {isVertexProjectMode && (
                             <p className="text-[0.6875rem] text-[#6E563D] dark:text-[#A89C8E]">
                               {t("settings.ai.vertexTokenHint")}
+                            </p>
+                          )}
+
+                          {isCloudflareWorkersAi && (
+                            <p className="text-[0.6875rem] text-[#6E563D] dark:text-[#A89C8E]">
+                              {t("settings.ai.cloudflareApiTokenHint")}
+                            </p>
+                          )}
+
+                          {isCloudflareAiGateway && (
+                            <p className="text-[0.6875rem] text-[#6E563D] dark:text-[#A89C8E]">
+                              {t("settings.ai.cloudflareGatewayTokenHint")}
                             </p>
                           )}
 

@@ -427,7 +427,11 @@ export const App: React.FC = () => {
 
   const effectiveAiProvider = useMemo(
     () => resolveEffectiveAiProvider(preferences),
-    [preferences.aiProvider, preferences.aiGeminiMode]
+    [
+      preferences.aiProvider,
+      preferences.aiGeminiMode,
+      preferences.aiCloudflareMode,
+    ]
   );
 
   const refreshAiKeyStatus = useCallback(async () => {
@@ -2807,6 +2811,8 @@ export const App: React.FC = () => {
         baseUrl={preferences.aiCustomBaseUrl}
         vertexProjectId={preferences.aiVertexProjectId}
         vertexLocation={preferences.aiVertexLocation}
+        cloudflareAccountId={preferences.aiCloudflareAccountId}
+        cloudflareGatewayId={preferences.aiCloudflareGatewayId}
         redactFaces={preferences.aiRedactFaces}
         mapStyle={preferences.mapStyle}
         hasCartoApiKey={hasCartoApiKey}

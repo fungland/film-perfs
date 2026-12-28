@@ -90,6 +90,7 @@ pub fn run() {
             commands::test_api_key,
             commands::prepare_location_lookup_image,
             commands::lookup_location_by_ai,
+            commands::list_cloudflare_vision_models,
             commands::search_location_places,
             commands::fetch_carto_tile,
             export_targets::detect_export_targets,

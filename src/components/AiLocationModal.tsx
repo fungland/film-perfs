@@ -40,6 +40,8 @@ interface AiLocationModalProps {
   baseUrl: string;
   vertexProjectId: string;
   vertexLocation: string;
+  cloudflareAccountId: string;
+  cloudflareGatewayId: string;
   redactFaces: boolean;
   mapStyle: MapStyleId;
   hasCartoApiKey: boolean;
@@ -99,6 +101,8 @@ export const AiLocationModal: React.FC<AiLocationModalProps> = ({
   baseUrl,
   vertexProjectId,
   vertexLocation,
+  cloudflareAccountId,
+  cloudflareGatewayId,
   redactFaces,
   mapStyle,
   hasCartoApiKey,
@@ -128,6 +132,7 @@ export const AiLocationModal: React.FC<AiLocationModalProps> = ({
   const [headingInput, setHeadingInput] = useState<string>("");
   const [flyToKey, setFlyToKey] = useState<number>(0);
   const [isRangePickerOpen, setIsRangePickerOpen] = useState<boolean>(false);
+  const [usingAiRawCoords, setUsingAiRawCoords] = useState<boolean>(false);
 
   useEffect(() => {
     if (!isOpen || !targetFrame) return;
@@ -146,6 +151,7 @@ export const AiLocationModal: React.FC<AiLocationModalProps> = ({
     setEditedHeading(null);
     setHeadingInput("");
     setIsRangePickerOpen(false);
+    setUsingAiRawCoords(false);
 
     void prepareLocationLookupImageCommand(targetFrame.path, redactFaces)
       .then((res) => {
@@ -223,20 +229,32 @@ export const AiLocationModal: React.FC<AiLocationModalProps> = ({
           ? t("settings.ai.modeVertexApiKey")
           : provider === "vertex_project"
             ? `${t("settings.ai.modeVertexProject")} (${vertexLocation.trim() || "global"})`
-            : provider === "custom"
-              ? t("settings.ai.providerCustom")
-              : "Google Gemini";
+            : provider === "cloudflare_workers_ai"
+              ? t("settings.ai.modeCloudflareWorkersAi")
+              : provider === "cloudflare_ai_gateway"
+                ? `${t("settings.ai.modeCloudflareAiGateway")}${
+                    cloudflareGatewayId.trim()
+                      ? ` (${cloudflareGatewayId.trim()})`
+                      : ""
+                  }`
+                : provider === "custom"
+                  ? t("settings.ai.providerCustom")
+                  : "Google Gemini";
   const resolvedModel =
     model.trim() ||
     (provider === "openai"
       ? "gpt-4o-mini"
       : provider === "openrouter"
         ? "google/gemini-2.5-flash"
-        : provider === "gemini" ||
-            provider === "vertex_api_key" ||
-            provider === "vertex_project"
-          ? "gemini-2.5-flash"
-          : "");
+        : provider === "cloudflare_workers_ai"
+          ? "@cf/meta/llama-4-scout-17b-16e-instruct"
+          : provider === "cloudflare_ai_gateway"
+            ? "workers-ai/@cf/meta/llama-4-scout-17b-16e-instruct"
+            : provider === "gemini" ||
+                provider === "vertex_api_key" ||
+                provider === "vertex_project"
+              ? "gemini-2.5-flash"
+              : "");
   const providerDisplayName = resolvedModel
     ? `${providerName} · ${resolvedModel}`
     : providerName;
@@ -258,6 +276,7 @@ export const AiLocationModal: React.FC<AiLocationModalProps> = ({
     }
     setFlyToKey((k) => k + 1);
     setIsRangePickerOpen(false);
+    setUsingAiRawCoords(false);
   };
 
   const handleSendToAi = async () => {
@@ -276,7 +295,9 @@ export const AiLocationModal: React.FC<AiLocationModalProps> = ({
           : undefined,
         baseUrl,
         vertexProjectId,
-        vertexLocation
+        vertexLocation,
+        cloudflareAccountId,
+        cloudflareGatewayId
       );
       setResult(res);
       applyAiResultToEditState(res);
@@ -610,6 +631,60 @@ export const AiLocationModal: React.FC<AiLocationModalProps> = ({
 
               {/* Interactive Leaflet Map Preview & Fine-Tuning */}
               <div className="space-y-1.5">
+                {result.geocodedCalibrated &&
+                  typeof result.aiRawLatitude === "number" &&
+                  typeof result.aiRawLongitude === "number" && (
+                    <div
+                      data-testid="ai-calibration-banner"
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/25 bg-amber-500/[0.08] dark:bg-amber-500/[0.12] px-2.5 py-1.5 text-[0.6875rem] text-[#6E563D] dark:text-[#D5C9BA]"
+                    >
+                      <span className="inline-flex items-center gap-1.5 min-w-0">
+                        <MapPin className="w-3.5 h-3.5 text-[#8C5A1E] dark:text-amber-400 shrink-0" />
+                        <span>
+                          {usingAiRawCoords
+                            ? t("aiLocationModal.usingAiRawCoordsNotice")
+                            : t("aiLocationModal.calibrationNotice", {
+                                distance:
+                                  result.calibrationDistanceKm != null
+                                    ? result.calibrationDistanceKm.toFixed(1)
+                                    : "?",
+                              })}
+                        </span>
+                      </span>
+                      <button
+                        type="button"
+                        data-testid="ai-calibration-toggle-btn"
+                        onClick={() => {
+                          if (usingAiRawCoords) {
+                            const lat = roundCoord(result.latitude);
+                            const lng = roundCoord(result.longitude);
+                            setEditedLat(lat);
+                            setEditedLng(lng);
+                            setLatInput(formatCoordInput(lat));
+                            setLngInput(formatCoordInput(lng));
+                            setUsingAiRawCoords(false);
+                          } else if (
+                            typeof result.aiRawLatitude === "number" &&
+                            typeof result.aiRawLongitude === "number"
+                          ) {
+                            const lat = roundCoord(result.aiRawLatitude);
+                            const lng = roundCoord(result.aiRawLongitude);
+                            setEditedLat(lat);
+                            setEditedLng(lng);
+                            setLatInput(formatCoordInput(lat));
+                            setLngInput(formatCoordInput(lng));
+                            setUsingAiRawCoords(true);
+                          }
+                          setFlyToKey((k) => k + 1);
+                        }}
+                        className="font-semibold text-[#8C5A1E] dark:text-amber-300 hover:underline shrink-0"
+                      >
+                        {usingAiRawCoords
+                          ? t("aiLocationModal.useCalibratedCoordsBtn")
+                          : t("aiLocationModal.revertToAiCoordsBtn")}
+                      </button>
+                    </div>
+                  )}
                 <LocationMapPicker
                   latitude={editedLat}
                   longitude={editedLng}

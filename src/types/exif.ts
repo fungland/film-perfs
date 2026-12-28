@@ -314,15 +314,56 @@ export interface CustomGearMutationResult {
 export type ThemeMode = "system" | "light" | "dark";
 export type TimeIncrementStepSeconds = 10 | 30 | 60 | 120 | 300;
 export type ScannerExifMode = "replace" | "keep";
-export type AiProviderId = "gemini" | "openai" | "openrouter" | "custom";
+export type AiProviderId =
+  | "gemini"
+  | "openai"
+  | "openrouter"
+  | "cloudflare"
+  | "custom";
 export type GeminiBackendMode = "ai_studio" | "vertex_api_key" | "vertex_project";
+export type CloudflareBackendMode = "workers_ai" | "ai_gateway";
 export type EffectiveAiProviderId =
   | "gemini"
   | "vertex_api_key"
   | "vertex_project"
   | "openai"
   | "openrouter"
+  | "cloudflare_workers_ai"
+  | "cloudflare_ai_gateway"
   | "custom";
+
+export interface CloudflareModelOption {
+  id: string;
+  description: string;
+}
+
+export const CURATED_AI_VISION_MODELS: Record<
+  EffectiveAiProviderId,
+  readonly string[]
+> = {
+  gemini: ["gemini-2.5-flash", "gemini-2.5-pro"],
+  vertex_api_key: ["gemini-2.5-flash", "gemini-2.5-pro"],
+  vertex_project: ["gemini-2.5-flash", "gemini-2.5-pro"],
+  openai: ["gpt-4o-mini", "gpt-4.1-mini", "gpt-4o"],
+  openrouter: [
+    "google/gemini-2.5-flash",
+    "openai/gpt-4o-mini",
+    "anthropic/claude-3.5-sonnet",
+  ],
+  cloudflare_workers_ai: [
+    "@cf/meta/llama-4-scout-17b-16e-instruct",
+    "@cf/google/gemma-3-12b-it",
+    "@cf/mistralai/mistral-small-3.1-24b-instruct",
+    "@cf/meta/llama-3.2-11b-vision-instruct",
+  ],
+  cloudflare_ai_gateway: [
+    "workers-ai/@cf/meta/llama-4-scout-17b-16e-instruct",
+    "workers-ai/@cf/google/gemma-3-12b-it",
+    "google-ai-studio/gemini-2.5-flash",
+    "openai/gpt-4o-mini",
+  ],
+  custom: [],
+};
 
 export interface FrameGpsOverride {
   latitude: number;
@@ -375,6 +416,10 @@ export interface AiLocationResult {
   headingDeg: number | null;
   confidence: "high" | "medium" | "low";
   reason: string;
+  geocodedCalibrated?: boolean;
+  aiRawLatitude?: number;
+  aiRawLongitude?: number;
+  calibrationDistanceKm?: number;
 }
 
 export interface GeocodingSearchResult {
@@ -494,6 +539,9 @@ export interface AppPreferences {
   aiGeminiMode: GeminiBackendMode;
   aiVertexProjectId: string;
   aiVertexLocation: string;
+  aiCloudflareMode: CloudflareBackendMode;
+  aiCloudflareAccountId: string;
+  aiCloudflareGatewayId: string;
   aiModel: string;
   aiCustomBaseUrl: string;
   aiRedactFaces: boolean;
@@ -720,6 +768,9 @@ export const DEFAULT_APP_PREFERENCES: AppPreferences = {
   aiGeminiMode: "ai_studio",
   aiVertexProjectId: "",
   aiVertexLocation: "global",
+  aiCloudflareMode: "workers_ai",
+  aiCloudflareAccountId: "",
+  aiCloudflareGatewayId: "",
   aiModel: "",
   aiCustomBaseUrl: "",
   aiRedactFaces: true,
@@ -912,6 +963,7 @@ export function loadAppPreferences(): AppPreferences {
       aiProvider:
         parsed.aiProvider === "openai" ||
         parsed.aiProvider === "openrouter" ||
+        parsed.aiProvider === "cloudflare" ||
         parsed.aiProvider === "custom"
           ? parsed.aiProvider
           : "gemini",
@@ -929,6 +981,16 @@ export function loadAppPreferences(): AppPreferences {
         parsed.aiVertexLocation.trim().length > 0
           ? parsed.aiVertexLocation
           : "global",
+      aiCloudflareMode:
+        parsed.aiCloudflareMode === "ai_gateway" ? "ai_gateway" : "workers_ai",
+      aiCloudflareAccountId:
+        typeof parsed.aiCloudflareAccountId === "string"
+          ? parsed.aiCloudflareAccountId
+          : "",
+      aiCloudflareGatewayId:
+        typeof parsed.aiCloudflareGatewayId === "string"
+          ? parsed.aiCloudflareGatewayId
+          : "",
       aiModel: typeof parsed.aiModel === "string" ? parsed.aiModel : "",
       aiCustomBaseUrl:
         typeof parsed.aiCustomBaseUrl === "string"
@@ -1690,12 +1752,20 @@ export function formatHeadingCardinal(deg: number): string {
 }
 
 export function resolveEffectiveAiProvider(
-  prefs: Pick<AppPreferences, "aiProvider" | "aiGeminiMode">
+  prefs: Pick<
+    AppPreferences,
+    "aiProvider" | "aiGeminiMode" | "aiCloudflareMode"
+  >
 ): EffectiveAiProviderId {
   if (prefs.aiProvider === "gemini") {
     if (prefs.aiGeminiMode === "vertex_api_key") return "vertex_api_key";
     if (prefs.aiGeminiMode === "vertex_project") return "vertex_project";
     return "gemini";
+  }
+  if (prefs.aiProvider === "cloudflare") {
+    return prefs.aiCloudflareMode === "ai_gateway"
+      ? "cloudflare_ai_gateway"
+      : "cloudflare_workers_ai";
   }
   return prefs.aiProvider;
 }
@@ -1710,6 +1780,15 @@ export function isAiLocationConfigured(
       hasSavedKey &&
       prefs.aiVertexProjectId.trim().length > 0 &&
       prefs.aiVertexLocation.trim().length > 0
+    );
+  }
+  if (effective === "cloudflare_workers_ai") {
+    return hasSavedKey && prefs.aiCloudflareAccountId.trim().length > 0;
+  }
+  if (effective === "cloudflare_ai_gateway") {
+    return (
+      prefs.aiCloudflareAccountId.trim().length > 0 &&
+      prefs.aiCloudflareGatewayId.trim().length > 0
     );
   }
   if (effective === "custom") {

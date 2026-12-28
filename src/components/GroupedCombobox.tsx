@@ -35,6 +35,9 @@ interface GroupedComboboxProps<TMeta = unknown> {
   dropdownClassName?: string;
   dropdownAlign?: "left" | "right";
   dropdownWidthPx?: number;
+  matchTriggerWidth?: boolean;
+  inputClassName?: string;
+  spellCheck?: boolean;
   allowClear?: boolean;
   showCatalogStatus?: boolean;
   isInCatalog?: boolean;
@@ -61,6 +64,9 @@ export function GroupedCombobox<TMeta = unknown>({
   dropdownClassName = "",
   dropdownAlign = "left",
   dropdownWidthPx,
+  matchTriggerWidth = false,
+  inputClassName = "",
+  spellCheck,
   allowClear = false,
   showCatalogStatus = true,
   isInCatalog = false,
@@ -103,10 +109,12 @@ export function GroupedCombobox<TMeta = unknown>({
     const scaledDropdownWidth = dropdownWidthPx
       ? dropdownWidthPx * scale
       : rect.width;
-    const targetWidth = Math.min(
-      Math.max(scaledDropdownWidth, rect.width),
-      Math.min(360 * scale, vw - margin * 2)
-    );
+    const targetWidth = matchTriggerWidth
+      ? Math.min(rect.width, vw - margin * 2)
+      : Math.min(
+          Math.max(scaledDropdownWidth, rect.width),
+          Math.min(360 * scale, vw - margin * 2)
+        );
 
     let left =
       dropdownAlign === "right" ? rect.right - targetWidth : rect.left;
@@ -137,7 +145,7 @@ export function GroupedCombobox<TMeta = unknown>({
         maxHeight: Math.max(minListH, Math.min(preferredMaxH, spaceBelow)),
       });
     }
-  }, [dropdownAlign, dropdownWidthPx]);
+  }, [dropdownAlign, dropdownWidthPx, matchTriggerWidth]);
 
   useLayoutEffect(() => {
     if (!isOpen) return;
@@ -307,6 +315,7 @@ export function GroupedCombobox<TMeta = unknown>({
           data-testid={testId}
           value={value}
           placeholder={placeholder}
+          spellCheck={spellCheck}
           onFocus={() => {
             setIsOpen(true);
             setFilterText("");
@@ -320,7 +329,7 @@ export function GroupedCombobox<TMeta = unknown>({
             setHighlightedIndex(-1);
           }}
           onKeyDown={handleKeyDown}
-          className={`w-full pl-2.5 ${paddingRightClass} py-1.5 rounded-lg text-xs border outline-none transition-colors ${
+          className={`w-full pl-2.5 ${paddingRightClass} py-1.5 rounded-lg text-xs border outline-none transition-colors ${inputClassName} ${
             hasValue
               ? "bg-white dark:bg-[#221D19] border-[#8B7355]/20 dark:border-white/[0.08] focus:border-amber-500/65 text-[#2C2218] dark:text-[#F4EFE6] shadow-[0_1px_2px_rgba(44,34,24,0.04)]"
               : "bg-[#EFE8DC]/65 dark:bg-[#1D1915] border-transparent hover:bg-[#E8DFCF]/80 dark:hover:bg-[#25201B] focus:bg-white dark:focus:bg-[#221D19] focus:border-amber-500/60 text-[#2C2218] dark:text-[#F4EFE6] placeholder-[#8B7355]/80 dark:placeholder-[#786D61]"

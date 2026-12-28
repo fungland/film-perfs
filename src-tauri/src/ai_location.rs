@@ -3,7 +3,7 @@ use image::codecs::jpeg::JpegEncoder;
 use image::imageops::FilterType;
 use image::{GenericImageView, ImageEncoder, RgbImage};
 use keyring::Entry;
-use reqwest::header::{AUTHORIZATION, CONTENT_TYPE};
+use reqwest::header::CONTENT_TYPE;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::path::Path;
@@ -12,6 +12,13 @@ use std::time::Duration;
 const KEYRING_SERVICE: &str = "com.fungland.film-perfs";
 const AI_CONNECTION_TEST_TIMEOUT_SECS: u64 = 20;
 const AI_LOOKUP_TIMEOUT_SECS: u64 = 90;
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct CloudflareModelOption {
+    pub id: String,
+    pub description: String,
+}
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -46,6 +53,14 @@ pub struct AiLocationResult {
     pub heading_deg: Option<f64>,
     pub confidence: String,
     pub reason: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub geocoded_calibrated: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ai_raw_latitude: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ai_raw_longitude: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub calibration_distance_km: Option<f64>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -75,6 +90,20 @@ pub(crate) fn normalize_provider(
         "openrouter" | "open-router" => {
             Ok(("openrouter", "openrouter_api_key", "google/gemini-2.5-flash"))
         }
+        "cloudflare_workers_ai"
+        | "cloudflare-workers-ai"
+        | "cloudflare"
+        | "workers_ai"
+        | "workers-ai" => Ok((
+            "cloudflare_workers_ai",
+            "cloudflare_workers_ai_api_key",
+            "@cf/meta/llama-4-scout-17b-16e-instruct",
+        )),
+        "cloudflare_ai_gateway" | "cloudflare-ai-gateway" | "ai_gateway" | "ai-gateway" => Ok((
+            "cloudflare_ai_gateway",
+            "cloudflare_ai_gateway_token",
+            "workers-ai/@cf/meta/llama-4-scout-17b-16e-instruct",
+        )),
         "custom" | "ollama" | "lmstudio" | "openai-compatible" => {
             Ok(("custom", "custom_api_key", ""))
         }
@@ -133,6 +162,43 @@ pub(crate) fn normalize_custom_base_url(raw: Option<&str>) -> Result<String, Str
     Ok(clean)
 }
 
+pub(crate) fn normalize_cloudflare_account_id(raw: Option<&str>) -> Result<String, String> {
+    let trimmed = raw.map(str::trim).unwrap_or("");
+    if trimmed.is_empty()
+        || !trimmed
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+    {
+        return Err("AI_INVALID_CONFIG: Cloudflare Account ID is required.".to_string());
+    }
+    Ok(trimmed.to_string())
+}
+
+pub(crate) fn normalize_cloudflare_gateway_id(raw: Option<&str>) -> Result<String, String> {
+    let trimmed = raw.map(str::trim).unwrap_or("");
+    if trimmed.is_empty()
+        || !trimmed
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+    {
+        return Err("AI_INVALID_CONFIG: Cloudflare AI Gateway ID is required.".to_string());
+    }
+    Ok(trimmed.to_string())
+}
+
+pub(crate) fn build_openai_compat_auth_header(
+    canonical_provider: &str,
+    secret: Option<&str>,
+) -> Option<(&'static str, String)> {
+    let key = secret.map(str::trim).filter(|s| !s.is_empty())?;
+    if canonical_provider == "cloudflare_ai_gateway" {
+        // AI Gateway injects Dashboard Stored Keys only when `Authorization` is omitted.
+        Some(("cf-aig-authorization", format!("Bearer {key}")))
+    } else {
+        Some(("authorization", format!("Bearer {key}")))
+    }
+}
+
 struct ProviderRuntimeConfig {
     canonical: &'static str,
     base_url: String,
@@ -140,6 +206,7 @@ struct ProviderRuntimeConfig {
     secret: Option<String>,
     vertex_project_id: Option<String>,
     vertex_location: Option<String>,
+    cloudflare_account_id: Option<String>,
 }
 
 /// Normalizes an API key by trimming whitespace/quotes, removing accidental newlines,
@@ -405,7 +472,7 @@ fn read_optional_api_key_secret(provider: &str) -> Result<Option<String>, String
             let cleaned = sanitize_api_key(&val);
             if !cleaned.is_empty() {
                 Ok(Some(cleaned))
-            } else if canonical == "custom" {
+            } else if matches!(canonical, "custom" | "cloudflare_ai_gateway") {
                 Ok(None)
             } else {
                 Err(format!(
@@ -414,7 +481,7 @@ fn read_optional_api_key_secret(provider: &str) -> Result<Option<String>, String
             }
         }
         Err(keyring::Error::NoEntry) => {
-            if canonical == "custom" {
+            if matches!(canonical, "custom" | "cloudflare_ai_gateway") {
                 Ok(None)
             } else {
                 Err(format!(
@@ -431,32 +498,72 @@ fn resolve_provider_runtime(
     base_url: Option<&str>,
     vertex_project_id: Option<&str>,
     vertex_location: Option<&str>,
+    cloudflare_account_id: Option<&str>,
+    cloudflare_gateway_id: Option<&str>,
 ) -> Result<ProviderRuntimeConfig, String> {
     let (canonical, _, default_model) = normalize_provider(provider)?;
     let secret = read_optional_api_key_secret(canonical)?;
 
-    let (resolved_base_url, resolved_project, resolved_location) = match canonical {
-        "gemini" => (
-            "https://generativelanguage.googleapis.com/v1beta".to_string(),
-            None,
-            None,
-        ),
-        "vertex_api_key" => ("https://aiplatform.googleapis.com/v1".to_string(), None, None),
-        "vertex_project" => {
-            let proj = normalize_vertex_project_id(vertex_project_id)?;
-            let loc = normalize_vertex_location(vertex_location)?;
-            let host = if loc == "global" {
-                "https://aiplatform.googleapis.com".to_string()
-            } else {
-                format!("https://{loc}-aiplatform.googleapis.com")
-            };
-            (format!("{host}/v1"), Some(proj), Some(loc))
-        }
-        "openai" => ("https://api.openai.com/v1".to_string(), None, None),
-        "openrouter" => ("https://openrouter.ai/api/v1".to_string(), None, None),
-        "custom" => (normalize_custom_base_url(base_url)?, None, None),
-        _ => unreachable!(),
-    };
+    let (resolved_base_url, resolved_project, resolved_location, resolved_cf_account) =
+        match canonical {
+            "gemini" => (
+                "https://generativelanguage.googleapis.com/v1beta".to_string(),
+                None,
+                None,
+                None,
+            ),
+            "vertex_api_key" => (
+                "https://aiplatform.googleapis.com/v1".to_string(),
+                None,
+                None,
+                None,
+            ),
+            "vertex_project" => {
+                let proj = normalize_vertex_project_id(vertex_project_id)?;
+                let loc = normalize_vertex_location(vertex_location)?;
+                let host = if loc == "global" {
+                    "https://aiplatform.googleapis.com".to_string()
+                } else {
+                    format!("https://{loc}-aiplatform.googleapis.com")
+                };
+                (format!("{host}/v1"), Some(proj), Some(loc), None)
+            }
+            "openai" => (
+                "https://api.openai.com/v1".to_string(),
+                None,
+                None,
+                None,
+            ),
+            "openrouter" => (
+                "https://openrouter.ai/api/v1".to_string(),
+                None,
+                None,
+                None,
+            ),
+            "cloudflare_workers_ai" => {
+                let account_id = normalize_cloudflare_account_id(cloudflare_account_id)?;
+                (
+                    format!("https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1"),
+                    None,
+                    None,
+                    Some(account_id),
+                )
+            }
+            "cloudflare_ai_gateway" => {
+                let account_id = normalize_cloudflare_account_id(cloudflare_account_id)?;
+                let gateway_id = normalize_cloudflare_gateway_id(cloudflare_gateway_id)?;
+                (
+                    format!(
+                        "https://gateway.ai.cloudflare.com/v1/{account_id}/{gateway_id}/compat"
+                    ),
+                    None,
+                    None,
+                    Some(account_id),
+                )
+            }
+            "custom" => (normalize_custom_base_url(base_url)?, None, None, None),
+            _ => unreachable!(),
+        };
 
     Ok(ProviderRuntimeConfig {
         canonical,
@@ -465,6 +572,7 @@ fn resolve_provider_runtime(
         secret,
         vertex_project_id: resolved_project,
         vertex_location: resolved_location,
+        cloudflare_account_id: resolved_cf_account,
     })
 }
 
@@ -517,9 +625,17 @@ pub async fn test_api_key_connection(
     base_url: Option<&str>,
     vertex_project_id: Option<&str>,
     vertex_location: Option<&str>,
+    cloudflare_account_id: Option<&str>,
+    cloudflare_gateway_id: Option<&str>,
 ) -> Result<ApiKeyTestResult, String> {
-    let runtime =
-        resolve_provider_runtime(provider, base_url, vertex_project_id, vertex_location)?;
+    let runtime = resolve_provider_runtime(
+        provider,
+        base_url,
+        vertex_project_id,
+        vertex_location,
+        cloudflare_account_id,
+        cloudflare_gateway_id,
+    )?;
     let secret_str = runtime.secret.as_deref().unwrap_or("");
     let chosen_model = model
         .map(str::trim)
@@ -559,26 +675,63 @@ pub async fn test_api_key_connection(
                 .await
         }
         "openai" => {
-            client
-                .get(format!("{}/models", runtime.base_url))
-                .header(AUTHORIZATION, format!("Bearer {secret_str}"))
-                .send()
-                .await
+            let mut req = client.get(format!("{}/models", runtime.base_url));
+            if let Some((hdr, val)) =
+                build_openai_compat_auth_header(runtime.canonical, runtime.secret.as_deref())
+            {
+                req = req.header(hdr, val);
+            }
+            req.send().await
         }
         "openrouter" => {
             // Validate OpenRouter keys against `/api/v1/key` (unlike public `/models`, `/key` requires valid Bearer auth).
-            client
+            let mut req = client
                 .get(format!("{}/key", runtime.base_url))
-                .header(AUTHORIZATION, format!("Bearer {secret_str}"))
                 .header("HTTP-Referer", "https://github.com/fungland/film-perfs")
-                .header("X-Title", "Perfs")
-                .send()
-                .await
+                .header("X-Title", "Perfs");
+            if let Some((hdr, val)) =
+                build_openai_compat_auth_header(runtime.canonical, runtime.secret.as_deref())
+            {
+                req = req.header(hdr, val);
+            }
+            req.send().await
+        }
+        "cloudflare_workers_ai" => {
+            let account_id = runtime.cloudflare_account_id.as_deref().ok_or_else(|| {
+                "AI_INVALID_CONFIG: Cloudflare Account ID is required.".to_string()
+            })?;
+            let mut req = client.get(format!(
+                "https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/models/search?per_page=1"
+            ));
+            if let Some((hdr, val)) =
+                build_openai_compat_auth_header(runtime.canonical, runtime.secret.as_deref())
+            {
+                req = req.header(hdr, val);
+            }
+            req.send().await
+        }
+        "cloudflare_ai_gateway" => {
+            let mut req = client
+                .post(format!("{}/chat/completions", runtime.base_url))
+                .header(CONTENT_TYPE, "application/json")
+                .json(&json!({
+                    "model": chosen_model,
+                    "max_tokens": 1,
+                    "messages": [{ "role": "user", "content": "ping" }]
+                }));
+            if let Some((hdr, val)) =
+                build_openai_compat_auth_header(runtime.canonical, runtime.secret.as_deref())
+            {
+                req = req.header(hdr, val);
+            }
+            req.send().await
         }
         "custom" => {
             let mut req = client.get(format!("{}/models", runtime.base_url));
-            if let Some(ref key) = runtime.secret {
-                req = req.header(AUTHORIZATION, format!("Bearer {key}"));
+            if let Some((hdr, val)) =
+                build_openai_compat_auth_header(runtime.canonical, runtime.secret.as_deref())
+            {
+                req = req.header(hdr, val);
             }
             req.send().await
         }
@@ -617,6 +770,173 @@ pub async fn test_api_key_connection(
             ),
         }),
     }
+}
+
+pub(crate) fn parse_cloudflare_vision_models(
+    body: &str,
+) -> Result<Vec<CloudflareModelOption>, String> {
+    let val: Value = serde_json::from_str(body)
+        .map_err(|e| format!("AI_PARSE_ERROR: Invalid Cloudflare models response: {e}"))?;
+    let Some(items) = val.get("result").and_then(|v| v.as_array()) else {
+        return Err("AI_PARSE_ERROR: Cloudflare models response missing result array.".to_string());
+    };
+
+    const EXCLUDED_PATTERNS: &[&str] = &[
+        "resnet",
+        "stable-diffusion",
+        "flux",
+        "whisper",
+        "bge-",
+        "melotts",
+        "detr",
+        "uform",
+        "dreamshaper",
+        "m2m100",
+        "distilbert",
+        "bart-",
+        "reranker",
+    ];
+    const INCLUDED_SLUG_PATTERNS: &[&str] = &[
+        "vision",
+        "-vl",
+        "vl-",
+        "llama-4",
+        "gemma-3",
+        "gemma-4",
+        "mistral-small-3.1",
+        "pixtral",
+        "llava",
+        "molmo",
+        "phi-3.5-vision",
+        "phi-4-multimodal",
+    ];
+    const INCLUDED_TEXT_PATTERNS: &[&str] = &[
+        "vision",
+        "multimodal",
+        "image input",
+        "images and text",
+        "text and image",
+    ];
+
+    let mut seen = std::collections::HashSet::new();
+    let mut out = Vec::new();
+
+    for item in items {
+        let Some(id) = item
+            .get("name")
+            .and_then(|v| v.as_str())
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        else {
+            continue;
+        };
+
+        let mut is_deprecated = false;
+        let mut props_indicate_vision = false;
+        if let Some(props) = item.get("properties").and_then(|v| v.as_array()) {
+            for prop in props {
+                let prop_id = prop
+                    .get("property_id")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .trim()
+                    .to_ascii_lowercase();
+                let prop_val = prop
+                    .get("value")
+                    .map(|v| {
+                        v.as_str()
+                            .map(ToString::to_string)
+                            .unwrap_or_else(|| v.to_string())
+                    })
+                    .unwrap_or_default()
+                    .trim()
+                    .to_ascii_lowercase();
+                if prop_id == "deprecated" && prop_val == "true" {
+                    is_deprecated = true;
+                    break;
+                }
+                if INCLUDED_TEXT_PATTERNS
+                    .iter()
+                    .any(|p| prop_id.contains(p) || prop_val.contains(p))
+                {
+                    props_indicate_vision = true;
+                }
+            }
+        }
+        if is_deprecated {
+            continue;
+        }
+
+        let lower_id = id.to_ascii_lowercase();
+        if EXCLUDED_PATTERNS.iter().any(|p| lower_id.contains(p)) {
+            continue;
+        }
+
+        let description = item
+            .get("description")
+            .and_then(|v| v.as_str())
+            .map(str::trim)
+            .unwrap_or("")
+            .to_string();
+        let lower_desc = description.to_ascii_lowercase();
+
+        let looks_vision = INCLUDED_SLUG_PATTERNS.iter().any(|p| lower_id.contains(p))
+            || props_indicate_vision
+            || INCLUDED_TEXT_PATTERNS.iter().any(|p| lower_desc.contains(p));
+
+        if !looks_vision {
+            continue;
+        }
+
+        if seen.insert(id.to_string()) {
+            out.push(CloudflareModelOption {
+                id: id.to_string(),
+                description,
+            });
+        }
+    }
+
+    out.sort_by(|a, b| a.id.cmp(&b.id));
+    Ok(out)
+}
+
+pub async fn list_cloudflare_vision_models_async(
+    cloudflare_account_id: &str,
+) -> Result<Vec<CloudflareModelOption>, String> {
+    let account_id = normalize_cloudflare_account_id(Some(cloudflare_account_id))?;
+    let secret = read_optional_api_key_secret("cloudflare_workers_ai")?
+        .ok_or_else(|| "AI_KEY_MISSING: No API key configured for cloudflare_workers_ai.".to_string())?;
+
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(AI_CONNECTION_TEST_TIMEOUT_SECS))
+        .build()
+        .map_err(|e| format!("AI_NETWORK_ERROR: Failed to create HTTP client: {e}"))?;
+
+    let url = format!(
+        "https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/models/search?task=Text%20Generation&per_page=100"
+    );
+    let mut req = client.get(&url);
+    if let Some((hdr, val)) =
+        build_openai_compat_auth_header("cloudflare_workers_ai", Some(&secret))
+    {
+        req = req.header(hdr, val);
+    }
+
+    let resp = req
+        .send()
+        .await
+        .map_err(|e| map_reqwest_error(e, &secret))?;
+    let status = resp.status();
+    let resp_text = resp
+        .text()
+        .await
+        .map_err(|e| format!("AI_NETWORK_ERROR: Failed to read response body: {e}"))?;
+
+    if !status.is_success() {
+        return Err(map_http_status_error(status.as_u16(), &resp_text, &secret));
+    }
+
+    parse_cloudflare_vision_models(&resp_text)
 }
 
 fn redact_secret_if_present(msg: &str, secret: &str) -> String {
@@ -950,6 +1270,10 @@ pub fn parse_and_validate_ai_location_json(raw_text: &str) -> Result<AiLocationR
         heading_deg,
         confidence,
         reason,
+        geocoded_calibrated: None,
+        ai_raw_latitude: None,
+        ai_raw_longitude: None,
+        calibration_distance_km: None,
     })
 }
 
@@ -960,6 +1284,8 @@ pub async fn lookup_location_by_ai_async(
     base_url: Option<&str>,
     vertex_project_id: Option<&str>,
     vertex_location: Option<&str>,
+    cloudflare_account_id: Option<&str>,
+    cloudflare_gateway_id: Option<&str>,
     ocr_hints: Option<Vec<String>>,
 ) -> Result<AiLocationResult, String> {
     let trimmed_b64 = image_base64.trim();
@@ -967,8 +1293,14 @@ pub async fn lookup_location_by_ai_async(
         return Err("Preview image payload is empty.".to_string());
     }
 
-    let runtime =
-        resolve_provider_runtime(provider, base_url, vertex_project_id, vertex_location)?;
+    let runtime = resolve_provider_runtime(
+        provider,
+        base_url,
+        vertex_project_id,
+        vertex_location,
+        cloudflare_account_id,
+        cloudflare_gateway_id,
+    )?;
     let chosen_model = model
         .map(str::trim)
         .filter(|s| !s.is_empty())
@@ -1062,7 +1394,11 @@ pub async fn lookup_location_by_ai_async(
                     "AI_PARSE_ERROR: Gemini returned no candidate text for this image.".to_string()
                 })?
         }
-        "openai" | "openrouter" | "custom" => {
+        "openai"
+        | "openrouter"
+        | "cloudflare_workers_ai"
+        | "cloudflare_ai_gateway"
+        | "custom" => {
             let endpoint = format!("{}/chat/completions", runtime.base_url);
 
             call_openai_compatible_vision(
@@ -1079,7 +1415,8 @@ pub async fn lookup_location_by_ai_async(
         _ => unreachable!(),
     };
 
-    parse_and_validate_ai_location_json(&raw_model_text)
+    let parsed = parse_and_validate_ai_location_json(&raw_model_text)?;
+    Ok(calibrate_ai_location_with_nominatim(parsed).await)
 }
 
 async fn call_openai_compatible_vision(
@@ -1119,8 +1456,8 @@ async fn call_openai_compatible_vision(
             .post(endpoint)
             .header(CONTENT_TYPE, "application/json")
             .json(&body);
-        if let Some(key) = secret {
-            req = req.header(AUTHORIZATION, format!("Bearer {key}"));
+        if let Some((hdr, val)) = build_openai_compat_auth_header(canonical_provider, secret) {
+            req = req.header(hdr, val);
         }
         if canonical_provider == "openrouter" {
             req = req
@@ -1140,10 +1477,15 @@ async fn call_openai_compatible_vision(
         .await
         .map_err(|e| format!("AI_NETWORK_ERROR: Failed to read response body: {e}"))?;
 
-    // Some local OpenAI-compatible servers reject `response_format`; retry once without it.
-    if canonical_provider == "custom"
-        && status.as_u16() == 400
-        && resp_text.to_ascii_lowercase().contains("response_format")
+    // Some OpenAI-compatible servers and edge models reject `response_format`; retry once without it.
+    let lower_resp = resp_text.to_ascii_lowercase();
+    if matches!(
+        canonical_provider,
+        "custom" | "cloudflare_workers_ai" | "cloudflare_ai_gateway"
+    ) && status.as_u16() == 400
+        && (lower_resp.contains("response_format")
+            || lower_resp.contains("json_object")
+            || lower_resp.contains("schema"))
     {
         let retry_resp = send_once(false)
             .await
@@ -1294,9 +1636,76 @@ fn parse_nominatim_search_response(body: &str) -> Result<Vec<GeocodingSearchResu
     Ok(out)
 }
 
-pub async fn search_location_places_async(
+const NOMINATIM_CALIBRATION_MIN_DRIFT_KM: f64 = 0.3;
+const NOMINATIM_CALIBRATION_MAX_SANITY_KM: f64 = 50.0;
+const NOMINATIM_CALIBRATION_TIMEOUT_SECS: u64 = 5;
+
+pub(crate) fn haversine_distance_km(lat1: f64, lon1: f64, lat2: f64, lon2: f64) -> f64 {
+    const EARTH_RADIUS_KM: f64 = 6371.0;
+    let d_lat = (lat2 - lat1).to_radians();
+    let d_lon = (lon2 - lon1).to_radians();
+    let lat1_r = lat1.to_radians();
+    let lat2_r = lat2.to_radians();
+    let a = (d_lat / 2.0).sin().powi(2)
+        + lat1_r.cos() * lat2_r.cos() * (d_lon / 2.0).sin().powi(2);
+    let c = 2.0 * a.sqrt().atan2((1.0 - a).max(0.0).sqrt());
+    EARTH_RADIUS_KM * c
+}
+
+pub(crate) fn build_nominatim_calibration_queries(result: &AiLocationResult) -> Vec<String> {
+    let name = result.location_name.trim();
+    if name.is_empty() {
+        return Vec::new();
+    }
+    let region = result.region.trim();
+    let mut queries = Vec::new();
+    if !region.is_empty() && !name.to_ascii_lowercase().contains(&region.to_ascii_lowercase()) {
+        queries.push(format!("{name}, {region}"));
+        if let Some((first_region, _)) = region.split_once(',') {
+            let trimmed_first = first_region.trim();
+            if !trimmed_first.is_empty() {
+                let fallback = format!("{name}, {trimmed_first}");
+                if !queries.iter().any(|q| q.eq_ignore_ascii_case(&fallback)) {
+                    queries.push(fallback);
+                }
+            }
+        }
+    } else {
+        queries.push(name.to_string());
+    }
+    queries
+}
+
+pub(crate) fn apply_nominatim_calibration(
+    mut result: AiLocationResult,
+    candidates: &[GeocodingSearchResult],
+) -> AiLocationResult {
+    let matched = candidates.iter().find_map(|c| {
+        let dist = haversine_distance_km(result.latitude, result.longitude, c.latitude, c.longitude);
+        if dist.is_finite() && dist <= NOMINATIM_CALIBRATION_MAX_SANITY_KM {
+            Some((c, dist))
+        } else {
+            None
+        }
+    });
+
+    if let Some((candidate, dist_km)) = matched {
+        if dist_km >= NOMINATIM_CALIBRATION_MIN_DRIFT_KM {
+            result.ai_raw_latitude = Some(result.latitude);
+            result.ai_raw_longitude = Some(result.longitude);
+            result.latitude = candidate.latitude;
+            result.longitude = candidate.longitude;
+            result.geocoded_calibrated = Some(true);
+            result.calibration_distance_km = Some((dist_km * 10.0).round() / 10.0);
+        }
+    }
+    result
+}
+
+async fn search_nominatim_with_timeout(
     query: &str,
     accept_language: Option<&str>,
+    timeout_secs: u64,
 ) -> Result<Vec<GeocodingSearchResult>, String> {
     let trimmed = query.trim();
     if trimmed.is_empty() {
@@ -1304,7 +1713,7 @@ pub async fn search_location_places_async(
     }
 
     let client = reqwest::Client::builder()
-        .timeout(Duration::from_secs(10))
+        .timeout(Duration::from_secs(timeout_secs))
         .build()
         .map_err(|e| format!("GEOCODE_ERROR: Failed to initialize HTTP client: {e}"))?;
 
@@ -1349,6 +1758,26 @@ pub async fn search_location_places_async(
     parse_nominatim_search_response(&body)
 }
 
+async fn calibrate_ai_location_with_nominatim(result: AiLocationResult) -> AiLocationResult {
+    for query in build_nominatim_calibration_queries(&result) {
+        if let Ok(candidates) =
+            search_nominatim_with_timeout(&query, None, NOMINATIM_CALIBRATION_TIMEOUT_SECS).await
+        {
+            if !candidates.is_empty() {
+                return apply_nominatim_calibration(result, &candidates);
+            }
+        }
+    }
+    result
+}
+
+pub async fn search_location_places_async(
+    query: &str,
+    accept_language: Option<&str>,
+) -> Result<Vec<GeocodingSearchResult>, String> {
+    search_nominatim_with_timeout(query, accept_language, 10).await
+}
+
 fn extract_provider_error_detail(body: &str, secret: &str) -> Option<String> {
     let trimmed = body.trim();
     if trimmed.is_empty() {
@@ -1358,6 +1787,7 @@ fn extract_provider_error_detail(body: &str, secret: &str) -> Option<String> {
     let raw_detail = if let Ok(v) = serde_json::from_str::<Value>(trimmed) {
         let msg = v
             .pointer("/error/message")
+            .or_else(|| v.pointer("/errors/0/message"))
             .or_else(|| v.pointer("/message"))
             .and_then(|m| m.as_str())
             .map(str::trim)
@@ -1366,6 +1796,7 @@ fn extract_provider_error_detail(body: &str, secret: &str) -> Option<String> {
 
         let code = v
             .pointer("/error/code")
+            .or_else(|| v.pointer("/errors/0/code"))
             .or_else(|| v.pointer("/code"))
             .and_then(|c| {
                 c.as_str()
@@ -1604,6 +2035,7 @@ mod tests {
             secret: Some("vkey-demo".to_string()),
             vertex_project_id: None,
             vertex_location: None,
+            cloudflare_account_id: None,
         };
         let (url_k, hdr_k, val_k) =
             build_vertex_model_endpoint(&rt_key, "gemini-2.5-flash", "generateContent").unwrap();
@@ -1621,6 +2053,7 @@ mod tests {
             secret: Some("ya29.tok".to_string()),
             vertex_project_id: Some("my-proj".to_string()),
             vertex_location: Some("us-central1".to_string()),
+            cloudflare_account_id: None,
         };
         let (url_p, hdr_p, val_p) =
             build_vertex_model_endpoint(&rt_proj, "gemini-2.5-flash", "countTokens").unwrap();
@@ -1714,5 +2147,214 @@ mod tests {
         );
         assert!(build_carto_tile_url("unknown_style", 10, 0, 0, false).is_err());
         assert!(build_carto_tile_url("carto_voyager", 25, 0, 0, false).is_err());
+    }
+
+    #[test]
+    fn test_cloudflare_providers_validation_headers_and_errors() {
+        assert_eq!(
+            normalize_provider("cloudflare").unwrap(),
+            (
+                "cloudflare_workers_ai",
+                "cloudflare_workers_ai_api_key",
+                "@cf/meta/llama-4-scout-17b-16e-instruct",
+            )
+        );
+        assert_eq!(
+            normalize_provider("cloudflare_workers_ai").unwrap(),
+            (
+                "cloudflare_workers_ai",
+                "cloudflare_workers_ai_api_key",
+                "@cf/meta/llama-4-scout-17b-16e-instruct",
+            )
+        );
+        assert_eq!(
+            normalize_provider("cloudflare_ai_gateway").unwrap(),
+            (
+                "cloudflare_ai_gateway",
+                "cloudflare_ai_gateway_token",
+                "workers-ai/@cf/meta/llama-4-scout-17b-16e-instruct",
+            )
+        );
+        assert_eq!(
+            resolve_keyring_account("cloudflare_workers_ai").unwrap(),
+            "cloudflare_workers_ai_api_key"
+        );
+        assert_eq!(
+            resolve_keyring_account("cloudflare_ai_gateway").unwrap(),
+            "cloudflare_ai_gateway_token"
+        );
+
+        assert_eq!(
+            normalize_cloudflare_account_id(Some("  abc123_def-456  ")).unwrap(),
+            "abc123_def-456"
+        );
+        assert!(normalize_cloudflare_account_id(Some("")).is_err());
+        assert!(normalize_cloudflare_account_id(Some("bad/id")).is_err());
+        assert!(normalize_cloudflare_account_id(Some("bad id")).is_err());
+
+        assert_eq!(
+            normalize_cloudflare_gateway_id(Some("my-gateway_1")).unwrap(),
+            "my-gateway_1"
+        );
+        assert!(normalize_cloudflare_gateway_id(None).is_err());
+        assert!(normalize_cloudflare_gateway_id(Some("gw/sub")).is_err());
+
+        assert_eq!(
+            build_openai_compat_auth_header("cloudflare_workers_ai", Some("cf-tok-123")),
+            Some(("authorization", "Bearer cf-tok-123".to_string()))
+        );
+        // AI Gateway MUST use `cf-aig-authorization` and omit `Authorization`.
+        assert_eq!(
+            build_openai_compat_auth_header("cloudflare_ai_gateway", Some("aig-tok-456")),
+            Some(("cf-aig-authorization", "Bearer aig-tok-456".to_string()))
+        );
+        assert_eq!(
+            build_openai_compat_auth_header("cloudflare_ai_gateway", None),
+            None
+        );
+        assert_eq!(
+            build_openai_compat_auth_header("cloudflare_ai_gateway", Some("   ")),
+            None
+        );
+
+        let secret = "cf-secret-token";
+        let cf_err_body =
+            r#"{"success":false,"errors":[{"code":10000,"message":"Authentication error for cf-secret-token"}]}"#;
+        let mapped = map_http_status_error(401, cf_err_body, secret);
+        assert!(mapped.starts_with("AI_KEY_INVALID:"));
+        assert!(mapped.contains("Authentication error"));
+        assert!(mapped.contains("[10000]"));
+        assert!(mapped.contains("[REDACTED]"));
+        assert!(!mapped.contains(secret));
+    }
+
+    #[test]
+    fn test_parse_cloudflare_vision_models_filters_non_vision_and_deprecated() {
+        let body = r#"{
+            "success": true,
+            "result": [
+                {
+                    "name": "@cf/meta/llama-4-scout-17b-16e-instruct",
+                    "description": "Natively multimodal model with image and text understanding."
+                },
+                {
+                    "name": "@cf/google/gemma-3-12b-it",
+                    "description": "Lightweight multilingual model."
+                },
+                {
+                    "name": "@cf/meta/llama-3.2-11b-vision-instruct",
+                    "description": "Vision instruction model."
+                },
+                {
+                    "name": "@cf/meta/llama-3.2-11b-vision-instruct",
+                    "description": "Duplicate entry should be ignored."
+                },
+                {
+                    "name": "@cf/acme/next-omni-chat",
+                    "description": "Fast assistant with multimodal input support."
+                },
+                {
+                    "name": "@cf/meta/llama-3.1-8b-instruct",
+                    "description": "Text-only chat generation model."
+                },
+                {
+                    "name": "@cf/microsoft/resnet-50",
+                    "description": "Image classification vision model."
+                },
+                {
+                    "name": "@cf/llava-hf/llava-1.5-7b-hf",
+                    "description": "Older vision model.",
+                    "properties": [
+                        { "property_id": "deprecated", "value": "true" }
+                    ]
+                }
+            ]
+        }"#;
+
+        let models = parse_cloudflare_vision_models(body).unwrap();
+        let ids: Vec<&str> = models.iter().map(|m| m.id.as_str()).collect();
+        assert_eq!(
+            ids,
+            vec![
+                "@cf/acme/next-omni-chat",
+                "@cf/google/gemma-3-12b-it",
+                "@cf/meta/llama-3.2-11b-vision-instruct",
+                "@cf/meta/llama-4-scout-17b-16e-instruct",
+            ]
+        );
+    }
+
+    #[test]
+    fn test_nominatim_calibration_snaps_mid_range_drift_and_guards_bounds() {
+        let base = AiLocationResult {
+            location_name: "Aberdeen Typhoon Shelter".to_string(),
+            region: "Hong Kong, China".to_string(),
+            latitude: 22.277,
+            longitude: 114.149,
+            heading_deg: Some(270.0),
+            confidence: "medium".to_string(),
+            reason: "Busy harbor with boats.".to_string(),
+            geocoded_calibrated: None,
+            ai_raw_latitude: None,
+            ai_raw_longitude: None,
+            calibration_distance_km: None,
+        };
+
+        assert_eq!(
+            build_nominatim_calibration_queries(&base),
+            vec![
+                "Aberdeen Typhoon Shelter, Hong Kong, China".to_string(),
+                "Aberdeen Typhoon Shelter, Hong Kong".to_string(),
+            ]
+        );
+
+        // Case 1: ~3.6 km drift -> snaps to Nominatim candidate and preserves AI raw coords
+        let calibrated = apply_nominatim_calibration(
+            base.clone(),
+            &[GeocodingSearchResult {
+                display_name: "Aberdeen Typhoon Shelter, Southern District, Hong Kong".to_string(),
+                short_name: "Aberdeen Typhoon Shelter".to_string(),
+                region: "Southern District, Hong Kong".to_string(),
+                latitude: 22.2448,
+                longitude: 114.1553,
+            }],
+        );
+        assert_eq!(calibrated.geocoded_calibrated, Some(true));
+        assert!((calibrated.latitude - 22.2448).abs() < 1e-6);
+        assert!((calibrated.longitude - 114.1553).abs() < 1e-6);
+        assert_eq!(calibrated.ai_raw_latitude, Some(22.277));
+        assert_eq!(calibrated.ai_raw_longitude, Some(114.149));
+        let dist = calibrated.calibration_distance_km.unwrap();
+        assert!((dist - 3.6).abs() <= 0.2, "unexpected distance: {dist}");
+
+        // Case 2: Close match (< 300 m) -> leaves AI coords unchanged
+        let close = apply_nominatim_calibration(
+            base.clone(),
+            &[GeocodingSearchResult {
+                display_name: "Same Spot".to_string(),
+                short_name: "Same Spot".to_string(),
+                region: "Hong Kong".to_string(),
+                latitude: 22.2775,
+                longitude: 114.1495,
+            }],
+        );
+        assert_eq!(close.geocoded_calibrated, None);
+        assert_eq!(close.latitude, 22.277);
+        assert_eq!(close.longitude, 114.149);
+
+        // Case 3: Distant homonym (> 50 km) -> rejected
+        let distant = apply_nominatim_calibration(
+            base,
+            &[GeocodingSearchResult {
+                display_name: "Aberdeen, Scotland".to_string(),
+                short_name: "Aberdeen".to_string(),
+                region: "United Kingdom".to_string(),
+                latitude: 57.1497,
+                longitude: -2.0943,
+            }],
+        );
+        assert_eq!(distant.geocoded_calibrated, None);
+        assert_eq!(distant.latitude, 22.277);
+        assert_eq!(distant.longitude, 114.149);
     }
 }

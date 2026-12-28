@@ -1028,6 +1028,8 @@ pub async fn test_api_key(
     base_url: Option<String>,
     vertex_project_id: Option<String>,
     vertex_location: Option<String>,
+    cloudflare_account_id: Option<String>,
+    cloudflare_gateway_id: Option<String>,
 ) -> Result<crate::ai_location::ApiKeyTestResult, String> {
     crate::ai_location::test_api_key_connection(
         &provider,
@@ -1035,6 +1037,8 @@ pub async fn test_api_key(
         base_url.as_deref(),
         vertex_project_id.as_deref(),
         vertex_location.as_deref(),
+        cloudflare_account_id.as_deref(),
+        cloudflare_gateway_id.as_deref(),
     )
     .await
 }
@@ -1059,6 +1063,8 @@ pub async fn lookup_location_by_ai(
     base_url: Option<String>,
     vertex_project_id: Option<String>,
     vertex_location: Option<String>,
+    cloudflare_account_id: Option<String>,
+    cloudflare_gateway_id: Option<String>,
     ocr_hints: Option<Vec<String>>,
 ) -> Result<crate::ai_location::AiLocationResult, String> {
     crate::ai_location::lookup_location_by_ai_async(
@@ -1068,9 +1074,18 @@ pub async fn lookup_location_by_ai(
         base_url.as_deref(),
         vertex_project_id.as_deref(),
         vertex_location.as_deref(),
+        cloudflare_account_id.as_deref(),
+        cloudflare_gateway_id.as_deref(),
         ocr_hints,
     )
     .await
+}
+
+#[tauri::command]
+pub async fn list_cloudflare_vision_models(
+    cloudflare_account_id: String,
+) -> Result<Vec<crate::ai_location::CloudflareModelOption>, String> {
+    crate::ai_location::list_cloudflare_vision_models_async(&cloudflare_account_id).await
 }
 
 #[tauri::command]

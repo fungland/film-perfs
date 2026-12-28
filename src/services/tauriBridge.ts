@@ -1310,11 +1310,17 @@ export async function testApiKeyCommand(
   model?: string,
   baseUrl?: string,
   vertexProjectId?: string,
-  vertexLocation?: string
+  vertexLocation?: string,
+  cloudflareAccountId?: string,
+  cloudflareGatewayId?: string
 ): Promise<import("../types/exif").ApiKeyTestResult> {
   if (!isTauri()) {
     const val = browserEphemeralAiKeys.get(provider);
-    if (!val && provider !== "custom") {
+    if (
+      !val &&
+      provider !== "custom" &&
+      provider !== "cloudflare_ai_gateway"
+    ) {
       return {
         ok: false,
         statusCode: 0,
@@ -1339,6 +1345,24 @@ export async function testApiKeyCommand(
           "AI_INVALID_CONFIG: Vertex AI Project ID and Location are required.",
       };
     }
+    if (provider === "cloudflare_workers_ai" && !cloudflareAccountId?.trim()) {
+      return {
+        ok: false,
+        statusCode: 0,
+        message: "AI_INVALID_CONFIG: Cloudflare Account ID is required.",
+      };
+    }
+    if (
+      provider === "cloudflare_ai_gateway" &&
+      (!cloudflareAccountId?.trim() || !cloudflareGatewayId?.trim())
+    ) {
+      return {
+        ok: false,
+        statusCode: 0,
+        message:
+          "AI_INVALID_CONFIG: Cloudflare Account ID and Gateway ID are required.",
+      };
+    }
     await new Promise((r) => setTimeout(r, 250));
     return {
       ok: true,
@@ -1352,6 +1376,8 @@ export async function testApiKeyCommand(
     baseUrl: baseUrl?.trim() || null,
     vertexProjectId: vertexProjectId?.trim() || null,
     vertexLocation: vertexLocation?.trim() || null,
+    cloudflareAccountId: cloudflareAccountId?.trim() || null,
+    cloudflareGatewayId: cloudflareGatewayId?.trim() || null,
   });
 }
 
@@ -1395,7 +1421,9 @@ export async function lookupLocationByAiCommand(
   ocrHints?: string[],
   baseUrl?: string,
   vertexProjectId?: string,
-  vertexLocation?: string
+  vertexLocation?: string,
+  cloudflareAccountId?: string,
+  cloudflareGatewayId?: string
 ): Promise<import("../types/exif").AiLocationResult> {
   if (!isTauri()) {
     await new Promise((r) => setTimeout(r, 500));
@@ -1419,7 +1447,45 @@ export async function lookupLocationByAiCommand(
       baseUrl: baseUrl?.trim() || null,
       vertexProjectId: vertexProjectId?.trim() || null,
       vertexLocation: vertexLocation?.trim() || null,
+      cloudflareAccountId: cloudflareAccountId?.trim() || null,
+      cloudflareGatewayId: cloudflareGatewayId?.trim() || null,
       ocrHints: ocrHints && ocrHints.length > 0 ? ocrHints : null,
+    }
+  );
+}
+
+export async function listCloudflareVisionModelsCommand(
+  cloudflareAccountId: string
+): Promise<import("../types/exif").CloudflareModelOption[]> {
+  const trimmed = cloudflareAccountId.trim();
+  if (!trimmed) {
+    throw new Error("AI_INVALID_CONFIG: Cloudflare Account ID is required.");
+  }
+  if (!isTauri()) {
+    await new Promise((r) => setTimeout(r, 250));
+    return [
+      {
+        id: "@cf/meta/llama-4-scout-17b-16e-instruct",
+        description: "Multimodal Llama 4 Scout vision-language model.",
+      },
+      {
+        id: "@cf/google/gemma-3-12b-it",
+        description: "Multilingual Gemma 3 multimodal instruction model.",
+      },
+      {
+        id: "@cf/mistralai/mistral-small-3.1-24b-instruct",
+        description: "Mistral Small 3.1 vision-capable chat model.",
+      },
+      {
+        id: "@cf/meta/llama-3.2-11b-vision-instruct",
+        description: "Lightweight Llama 3.2 vision instruction model.",
+      },
+    ];
+  }
+  return invoke<import("../types/exif").CloudflareModelOption[]>(
+    "list_cloudflare_vision_models",
+    {
+      cloudflareAccountId: trimmed,
     }
   );
 }

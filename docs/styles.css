@@ -252,9 +252,9 @@ select {
 
 .cta-btn-primary {
   order: 1;
-  background-color: var(--accent-ink);
+  background-color: var(--text-primary);
   color: #ffffff;
-  border: 1px solid var(--accent-ink);
+  border: 1px solid var(--text-primary);
   box-shadow: 0 8px 20px rgba(17, 17, 19, 0.14);
 }
 
@@ -274,7 +274,7 @@ select {
 
 .cta-btn-secondary:hover {
   background-color: var(--surface-subtle);
-  border-color: var(--accent-ink);
+  border-color: var(--text-primary);
   box-shadow: 0 8px 18px rgba(17, 17, 19, 0.08);
 }
 
@@ -1153,69 +1153,7 @@ select {
   text-decoration-color: var(--accent-amber);
 }
 
-.guide-download-box .cta-group {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-}
-
-.cta-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  min-height: 46px;
-  min-width: 224px;
-  padding: 0 22px;
-  border-radius: 9999px;
-  font-size: 0.96875rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  text-decoration: none;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out), color 160ms var(--ease-out), transform 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
-}
-
-.cta-btn:hover {
-  transform: translateY(-1px);
-}
-
-.cta-btn:active {
-  transform: translateY(0);
-}
-
-.cta-btn-primary {
-  order: 1;
-  background-color: var(--accent-ink);
-  color: #ffffff;
-  border: 1px solid var(--accent-ink);
-  box-shadow: 0 8px 20px rgba(17, 17, 19, 0.14);
-}
-
-.cta-btn-primary:hover {
-  background-color: #27272a;
-  border-color: #27272a;
-  box-shadow: 0 12px 28px rgba(17, 17, 19, 0.18);
-}
-
-.cta-btn-secondary {
-  order: 2;
-  background-color: #ffffff;
-  color: var(--text-primary);
-  border: 1px solid var(--hairline-strong);
-  box-shadow: 0 4px 12px rgba(17, 17, 19, 0.05);
-}
-
-.cta-btn-secondary:hover {
-  background-color: var(--surface-subtle);
-  border-color: var(--accent-ink);
-  box-shadow: 0 8px 18px rgba(17, 17, 19, 0.08);
-}
-
-.cta-primary {
+.guide-download-box .cta-primary {
   margin-top: 20px;
 }
 

@@ -294,6 +294,122 @@ pub fn compose_film_description(config: &RollExifConfig) -> Option<String> {
     }
 }
 
+pub fn extract_scanner_label_from_metadata(metadata: &Metadata) -> Option<String> {
+    let mut make: Option<String> = None;
+    let mut model: Option<String> = None;
+    let mut software: Option<String> = None;
+
+    for tag in metadata {
+        match tag {
+            ExifTag::Make(v) => {
+                if make.is_none() {
+                    make = clean_exif_string(v);
+                }
+            }
+            ExifTag::Model(v) => {
+                if model.is_none() {
+                    model = clean_exif_string(v);
+                }
+            }
+            ExifTag::Software(v) => {
+                if software.is_none() {
+                    software = clean_exif_string(v);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    // Re-export guard: skip files previously written by Perfs so film camera data is never archived as a scanner.
+    if software
+        .as_deref()
+        .map(|s| s.eq_ignore_ascii_case("perfs"))
+        .unwrap_or(false)
+    {
+        return None;
+    }
+
+    let device = match (make, model) {
+        (Some(mk), Some(md)) => {
+            if md.to_ascii_lowercase().starts_with(&mk.to_ascii_lowercase()) {
+                Some(md)
+            } else {
+                Some(format!("{mk} {md}"))
+            }
+        }
+        (Some(mk), None) => Some(mk),
+        (None, Some(md)) => Some(md),
+        (None, None) => None,
+    };
+
+    match (device, software) {
+        (Some(dev), Some(sw)) => {
+            if dev.to_ascii_lowercase().contains(&sw.to_ascii_lowercase()) {
+                Some(dev)
+            } else {
+                Some(format!("{dev} ({sw})"))
+            }
+        }
+        (Some(dev), None) => Some(dev),
+        (None, Some(sw)) => Some(sw),
+        (None, None) => None,
+    }
+}
+
+pub fn extract_scanner_label_from_path(path: &Path) -> Option<String> {
+    load_metadata_resilient(path)
+        .as_ref()
+        .and_then(extract_scanner_label_from_metadata)
+}
+
+pub fn compose_final_description(
+    config: &RollExifConfig,
+    scanner_exif_mode: &str,
+    original_scanner_label: Option<&str>,
+) -> Option<String> {
+    let mode = scanner_exif_mode.trim();
+    let base_desc = compose_film_description(config);
+
+    if mode.eq_ignore_ascii_case("keep") {
+        let cam_label = [
+            if config.make.enabled {
+                config.make.value.trim()
+            } else {
+                ""
+            },
+            if config.model.enabled {
+                config.model.value.trim()
+            } else {
+                ""
+            },
+        ]
+        .into_iter()
+        .filter(|s| !s.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ");
+
+        match (!cam_label.is_empty(), base_desc) {
+            (true, Some(d)) => Some(format!("Camera: {cam_label} · {d}")),
+            (true, None) => Some(format!("Camera: {cam_label}")),
+            (false, d) => d,
+        }
+    } else if mode.eq_ignore_ascii_case("preserve_in_description") {
+        let scanner_part = original_scanner_label
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(|s| format!("Scanner: {s}"));
+
+        match (base_desc, scanner_part) {
+            (Some(d), Some(s)) => Some(format!("{d} · {s}")),
+            (Some(d), None) => Some(d),
+            (None, Some(s)) => Some(s),
+            (None, None) => None,
+        }
+    } else {
+        base_desc
+    }
+}
+
 fn clean_exif_string(s: &str) -> Option<String> {
     let trimmed = s.trim_matches(char::from(0)).trim().to_string();
     if trimmed.is_empty() {
@@ -778,7 +894,13 @@ pub fn export_roll_frame_with_gps_and_orientation(
         .map_err(|e| format!("Failed to copy frame to output folder: {e}"))?;
 
     let mut metadata = load_metadata_resilient(&dest_path).unwrap_or_else(Metadata::new);
-    let keep_scanner_tags = prefs.scanner_exif_mode.trim().eq_ignore_ascii_case("keep");
+    let scanner_mode = prefs.scanner_exif_mode.trim();
+    let keep_scanner_tags = scanner_mode.eq_ignore_ascii_case("keep");
+    let original_scanner_label = if scanner_mode.eq_ignore_ascii_case("preserve_in_description") {
+        extract_scanner_label_from_metadata(&metadata)
+    } else {
+        None
+    };
 
     if !keep_scanner_tags {
         // Always stamp Software tag in standard ASCII/English when replacing scanner tags
@@ -818,33 +940,11 @@ pub fn export_roll_frame_with_gps_and_orientation(
         metadata.set_tag(ExifTag::ModifyDate(dt_str));
     }
 
-    let base_desc = compose_film_description(config);
-    let final_desc = if keep_scanner_tags {
-        let cam_label = [
-            if config.make.enabled {
-                config.make.value.trim()
-            } else {
-                ""
-            },
-            if config.model.enabled {
-                config.model.value.trim()
-            } else {
-                ""
-            },
-        ]
-        .into_iter()
-        .filter(|s| !s.is_empty())
-        .collect::<Vec<_>>()
-        .join(" ");
-
-        match (!cam_label.is_empty(), base_desc) {
-            (true, Some(d)) => Some(format!("Camera: {cam_label} · {d}")),
-            (true, None) => Some(format!("Camera: {cam_label}")),
-            (false, d) => d,
-        }
-    } else {
-        base_desc
-    };
+    let final_desc = compose_final_description(
+        config,
+        &prefs.scanner_exif_mode,
+        original_scanner_label.as_deref(),
+    );
 
     if let Some(desc) = final_desc {
         metadata.set_tag(ExifTag::UserComment(encode_user_comment(&desc)));
@@ -1367,5 +1467,188 @@ mod tests {
             original_mtime
         );
         assert_eq!(read_exif_metadata(&src).orientation, Some(6));
+    }
+
+    #[test]
+    fn test_extract_scanner_label_deduplication_and_guards() {
+        // 1) Standard Make + Model + Software
+        let mut m1 = Metadata::new();
+        m1.set_tag(ExifTag::Make("NORITSU KOKI".to_string()));
+        m1.set_tag(ExifTag::Model("QSS-32_33".to_string()));
+        m1.set_tag(ExifTag::Software("EZ Controller".to_string()));
+        assert_eq!(
+            extract_scanner_label_from_metadata(&m1).as_deref(),
+            Some("NORITSU KOKI QSS-32_33 (EZ Controller)")
+        );
+
+        // 2) Model already starts with Make (case-insensitive)
+        let mut m2 = Metadata::new();
+        m2.set_tag(ExifTag::Make("NORITSU KOKI".to_string()));
+        m2.set_tag(ExifTag::Model("Noritsu Koki EZ Controller".to_string()));
+        assert_eq!(
+            extract_scanner_label_from_metadata(&m2).as_deref(),
+            Some("Noritsu Koki EZ Controller")
+        );
+
+        // 3) Software already contained inside Model
+        let mut m3 = Metadata::new();
+        m3.set_tag(ExifTag::Make("NORITSU KOKI".to_string()));
+        m3.set_tag(ExifTag::Model("EZ Controller".to_string()));
+        m3.set_tag(ExifTag::Software("EZ Controller".to_string()));
+        assert_eq!(
+            extract_scanner_label_from_metadata(&m3).as_deref(),
+            Some("NORITSU KOKI EZ Controller")
+        );
+
+        // 4) Software only (no stray parentheses)
+        let mut m4 = Metadata::new();
+        m4.set_tag(ExifTag::Software("VueScan 9".to_string()));
+        assert_eq!(
+            extract_scanner_label_from_metadata(&m4).as_deref(),
+            Some("VueScan 9")
+        );
+
+        // 5) Re-export guard: Software == "Perfs" (case-insensitive)
+        let mut m5 = Metadata::new();
+        m5.set_tag(ExifTag::Make("Leica".to_string()));
+        m5.set_tag(ExifTag::Model("M6".to_string()));
+        m5.set_tag(ExifTag::Software("perfs".to_string()));
+        assert_eq!(extract_scanner_label_from_metadata(&m5), None);
+
+        // 6) Empty metadata
+        let m6 = Metadata::new();
+        assert_eq!(extract_scanner_label_from_metadata(&m6), None);
+    }
+
+    #[test]
+    fn test_preserve_scanner_in_description_mode() {
+        let src_dir = tempdir().unwrap();
+        let out_dir = tempdir().unwrap();
+
+        let scan_with_tags = src_dir.path().join("0001_noritsu.jpg");
+        let scan_without_tags = src_dir.path().join("0002_plain.jpg");
+        create_sample_jpeg(&scan_with_tags);
+        create_sample_jpeg(&scan_without_tags);
+
+        let mut m = Metadata::new();
+        m.set_tag(ExifTag::Make("NORITSU KOKI".to_string()));
+        m.set_tag(ExifTag::Model("QSS-32_33".to_string()));
+        m.set_tag(ExifTag::Software("EZ Controller".to_string()));
+        m.write_to_file(&scan_with_tags).unwrap();
+
+        let prefs = ExportPreferences {
+            create_roll_subfolders: false,
+            increment_step_seconds: 60,
+            scanner_exif_mode: "preserve_in_description".to_string(),
+            generate_xmp_sidecar: false,
+            export_target_id: None,
+        };
+
+        // Case 1: With film & note -> IFD0 replaced, Software="Perfs", Scanner appended
+        let mut cfg_full = RollExifConfig::default();
+        cfg_full.make = FieldToggle {
+            enabled: true,
+            value: "Nikon".to_string(),
+        };
+        cfg_full.model = FieldToggle {
+            enabled: true,
+            value: "F3".to_string(),
+        };
+        cfg_full.film_stock = FieldToggle {
+            enabled: true,
+            value: "Kodak Portra 400".to_string(),
+        };
+        cfg_full.user_comment = FieldToggle {
+            enabled: true,
+            value: "Color Six Lab".to_string(),
+        };
+
+        let out1 = export_roll_frame_with_options(
+            &scan_with_tags,
+            &out_dir.path().join("case1"),
+            None,
+            0,
+            &cfg_full,
+            &prefs,
+        )
+        .unwrap();
+        let e1 = read_exif_metadata(&out1);
+        assert_eq!(e1.make.as_deref(), Some("Nikon"));
+        assert_eq!(e1.model.as_deref(), Some("F3"));
+        let expected_full =
+            "Film: Kodak Portra 400 — Color Six Lab · Scanner: NORITSU KOKI QSS-32_33 (EZ Controller)";
+        assert_eq!(e1.image_description.as_deref(), Some(expected_full));
+        assert_eq!(e1.user_comment.as_deref(), Some(expected_full));
+        let meta1 = load_metadata_resilient(&out1).unwrap();
+        let sw1 = meta1.into_iter().find_map(|t| match t {
+            ExifTag::Software(v) => clean_exif_string(v),
+            _ => None,
+        });
+        assert_eq!(sw1.as_deref(), Some("Perfs"));
+
+        // Case 2: Without film/note -> only Scanner label written
+        let mut cfg_cam_only = RollExifConfig::default();
+        cfg_cam_only.make = FieldToggle {
+            enabled: true,
+            value: "Leica".to_string(),
+        };
+        cfg_cam_only.model = FieldToggle {
+            enabled: true,
+            value: "M6".to_string(),
+        };
+        let out2 = export_roll_frame_with_options(
+            &scan_with_tags,
+            &out_dir.path().join("case2"),
+            None,
+            0,
+            &cfg_cam_only,
+            &prefs,
+        )
+        .unwrap();
+        let e2 = read_exif_metadata(&out2);
+        assert_eq!(
+            e2.image_description.as_deref(),
+            Some("Scanner: NORITSU KOKI QSS-32_33 (EZ Controller)")
+        );
+        assert_eq!(
+            e2.user_comment.as_deref(),
+            Some("Scanner: NORITSU KOKI QSS-32_33 (EZ Controller)")
+        );
+
+        // Case 3: Without scanner tags -> film/note only
+        let out3 = export_roll_frame_with_options(
+            &scan_without_tags,
+            &out_dir.path().join("case3"),
+            None,
+            0,
+            &cfg_full,
+            &prefs,
+        )
+        .unwrap();
+        let e3 = read_exif_metadata(&out3);
+        assert_eq!(
+            e3.image_description.as_deref(),
+            Some("Film: Kodak Portra 400 — Color Six Lab")
+        );
+
+        // Case 4: Re-exporting an already exported Perfs file does NOT append film camera as Scanner
+        let out4 = export_roll_frame_with_options(
+            &out1,
+            &out_dir.path().join("case4"),
+            None,
+            0,
+            &cfg_full,
+            &prefs,
+        )
+        .unwrap();
+        let e4 = read_exif_metadata(&out4);
+        assert_eq!(
+            e4.image_description.as_deref(),
+            Some("Film: Kodak Portra 400 — Color Six Lab")
+        );
+        assert_eq!(
+            e4.user_comment.as_deref(),
+            Some("Film: Kodak Portra 400 — Color Six Lab")
+        );
     }
 }

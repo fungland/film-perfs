@@ -1,5 +1,5 @@
 use crate::exif_ops::{
-    compose_film_description, float_to_ur64, parse_exposure_time_to_ur64, parse_flexible_datetime,
+    compose_final_description, float_to_ur64, parse_exposure_time_to_ur64, parse_flexible_datetime,
 };
 use crate::models::{ExportPreferences, FrameGpsOverride, RollExifConfig};
 use serde::{Deserialize, Serialize};
@@ -795,6 +795,7 @@ pub fn build_export_metadata_for_frame(
     resolved_datetime: Option<String>,
     frame_gps: Option<&FrameGpsOverride>,
     orientation: Option<u16>,
+    original_scanner_label: Option<&str>,
 ) -> ExportMetadata {
     let keep_scanner_tags = prefs.scanner_exif_mode.trim().eq_ignore_ascii_case("keep");
 
@@ -810,33 +811,8 @@ pub fn build_export_metadata_for_frame(
             None
         };
 
-    let base_desc = compose_film_description(config);
-    let description = if keep_scanner_tags {
-        let cam_label = [
-            if config.make.enabled {
-                config.make.value.trim()
-            } else {
-                ""
-            },
-            if config.model.enabled {
-                config.model.value.trim()
-            } else {
-                ""
-            },
-        ]
-        .into_iter()
-        .filter(|s| !s.is_empty())
-        .collect::<Vec<_>>()
-        .join(" ");
-
-        match (!cam_label.is_empty(), base_desc) {
-            (true, Some(d)) => Some(format!("Camera: {cam_label} · {d}")),
-            (true, None) => Some(format!("Camera: {cam_label}")),
-            (false, d) => d,
-        }
-    } else {
-        base_desc
-    };
+    let description =
+        compose_final_description(config, &prefs.scanner_exif_mode, original_scanner_label);
 
     ExportMetadata {
         make,
@@ -1328,6 +1304,7 @@ HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\darktable
             Some("2026:12:25 10:00:00".to_string()),
             Some(&gps),
             Some(6),
+            None,
         );
         let xmp_path = write_xmp_sidecar_for_path(&exported, &meta).unwrap();
 
@@ -1408,5 +1385,44 @@ HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\darktable
         assert_eq!(written, tmp.path().join("000005330001.jpg.xmp"));
         assert!(tmp.path().join("000005330001.jpg.xmp").exists());
         assert!(!tmp.path().join("000005330001.xmp").exists());
+    }
+
+    #[test]
+    fn test_xmp_sidecar_includes_archived_scanner_in_preserve_in_description_mode() {
+        let mut cfg = RollExifConfig::default();
+        cfg.make = FieldToggle {
+            enabled: true,
+            value: "Nikon".to_string(),
+        };
+        cfg.model = FieldToggle {
+            enabled: true,
+            value: "F3".to_string(),
+        };
+        cfg.film_stock = FieldToggle {
+            enabled: true,
+            value: "Kodak Portra 400".to_string(),
+        };
+
+        let prefs = ExportPreferences {
+            scanner_exif_mode: "preserve_in_description".to_string(),
+            generate_xmp_sidecar: true,
+            ..Default::default()
+        };
+
+        let meta = build_export_metadata_for_frame(
+            &cfg,
+            &prefs,
+            Some("2026:12:29 10:00:00".to_string()),
+            None,
+            Some(1),
+            Some("NORITSU KOKI QSS-32_33 (EZ Controller)"),
+        );
+        let xml = build_xmp_xml(&meta);
+
+        assert!(xml.contains("<tiff:Make>Nikon</tiff:Make>"));
+        assert!(xml.contains("<tiff:Model>F3</tiff:Model>"));
+        assert!(xml.contains(
+            "<rdf:li xml:lang=\"x-default\">Film: Kodak Portra 400 · Scanner: NORITSU KOKI QSS-32_33 (EZ Controller)</rdf:li>"
+        ));
     }
 }

@@ -313,7 +313,10 @@ export interface CustomGearMutationResult {
 
 export type ThemeMode = "system" | "light" | "dark";
 export type TimeIncrementStepSeconds = 10 | 30 | 60 | 120 | 300;
-export type ScannerExifMode = "replace" | "keep";
+export type ScannerExifMode =
+  | "replace"
+  | "preserve_in_description"
+  | "keep";
 export type AiProviderId =
   | "gemini"
   | "openai"
@@ -922,7 +925,10 @@ export function loadAppPreferences(): AppPreferences {
         ? parsed.mapStyle
         : "osm";
     const scannerMode: ScannerExifMode =
-      parsed.scannerExifMode === "keep" ? "keep" : "replace";
+      parsed.scannerExifMode === "keep" ||
+      parsed.scannerExifMode === "preserve_in_description"
+        ? parsed.scannerExifMode
+        : "replace";
     const lastExportTargetId: ExportTargetId = VALID_EXPORT_TARGET_IDS.includes(
       parsed.lastExportTargetId as ExportTargetId
     )

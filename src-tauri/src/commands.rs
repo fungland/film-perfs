@@ -399,12 +399,22 @@ pub async fn export_rolls(
                         let final_orientation = job
                             .orientation_override
                             .unwrap_or_else(|| read_exif_orientation(&dest_path));
+                        let original_scanner_label = if prefs
+                            .scanner_exif_mode
+                            .trim()
+                            .eq_ignore_ascii_case("preserve_in_description")
+                        {
+                            crate::exif_ops::extract_scanner_label_from_path(&job.source_path)
+                        } else {
+                            None
+                        };
                         let xmp_meta = crate::export_targets::build_export_metadata_for_frame(
                             &job.config,
                             &prefs,
                             resolved_datetime,
                             job.gps_override.as_ref(),
                             Some(final_orientation),
+                            original_scanner_label.as_deref(),
                         );
                         if crate::export_targets::write_xmp_sidecar_for_target(
                             &dest_path,

@@ -290,6 +290,8 @@
       "scannerTitle": "Scanner EXIF Handling",
       "scannerReplaceLabel": "Replace scanner Make/Model with film camera",
       "scannerReplaceDesc": "Overwrite lab scanner tags (e.g. Noritsu, Frontier) with your analog camera body.",
+      "scannerPreserveInDescLabel": "Replace with film camera & archive scanner in description",
+      "scannerPreserveInDescDesc": "Write your film camera to Make/Model and append original scanner info (Make, Model, Software) to ImageDescription, UserComment & .xmp.",
       "scannerKeepLabel": "Keep original scanner tags",
       "scannerKeepDesc": "Preserve scanner Make/Model in IFD0 and record your film camera in ImageDescription.",
       "defaultNoteTitle": "Default Roll Note",

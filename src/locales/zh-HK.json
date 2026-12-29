@@ -290,6 +290,8 @@
       "scannerTitle": "沖曬掃描器 EXIF 處理",
       "scannerReplaceLabel": "以菲林相機取代掃描器品牌／型號",
       "scannerReplaceDesc": "將沖曬掃描器標籤（如 Noritsu、Frontier）覆寫為拍攝用嘅菲林機身。",
+      "scannerPreserveInDescLabel": "以菲林相機取代，並將掃描器資料保留喺相片描述",
+      "scannerPreserveInDescDesc": "將 Make/Model 換成菲林相機，同時把原檔掃描器資訊（品牌、型號、軟件）附加至 ImageDescription、UserComment 及 .xmp。",
       "scannerKeepLabel": "保留原始掃描器標籤",
       "scannerKeepDesc": "保留原始掃描器 Make/Model，並將菲林相機型號記錄於相片描述欄位。",
       "defaultNoteTitle": "預設菲林備註",

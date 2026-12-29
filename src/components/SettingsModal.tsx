@@ -435,6 +435,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       desc: t("settings.export.scannerReplaceDesc"),
     },
     {
+      mode: "preserve_in_description",
+      title: t("settings.export.scannerPreserveInDescLabel"),
+      desc: t("settings.export.scannerPreserveInDescDesc"),
+    },
+    {
       mode: "keep",
       title: t("settings.export.scannerKeepLabel"),
       desc: t("settings.export.scannerKeepDesc"),

@@ -290,6 +290,8 @@
       "scannerTitle": "スキャナーEXIFの扱い",
       "scannerReplaceLabel": "スキャナーのメーカー・機種名をフィルムカメラで上書き",
       "scannerReplaceDesc": "ラボ用スキャナー情報（Noritsu、Frontierなど）を撮影カメラに置き換えます。",
+      "scannerPreserveInDescLabel": "フィルムカメラに置換し、スキャナー情報を説明欄に保存",
+      "scannerPreserveInDescDesc": "Make/Model をフィルムカメラに置き換え、元のスキャナー情報（Make・Model・Software）を ImageDescription・UserComment・.xmp に追記します。",
       "scannerKeepLabel": "元のスキャナータグを保持",
       "scannerKeepDesc": "元のMake/Modelを維持し、撮影カメラ名は画像の説明タグに記録します。",
       "defaultNoteTitle": "デフォルトのロールメモ",

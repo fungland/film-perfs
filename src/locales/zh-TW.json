@@ -290,6 +290,8 @@
       "scannerTitle": "沖洗掃描器 EXIF 處理",
       "scannerReplaceLabel": "以底片相機取代掃描器廠牌／型號",
       "scannerReplaceDesc": "將沖洗掃描器標籤（如 Noritsu、Frontier）覆寫為拍攝用的底片機身。",
+      "scannerPreserveInDescLabel": "以底片相機取代，並將掃描器資料保留在照片描述",
+      "scannerPreserveInDescDesc": "將 Make/Model 換成底片相機，同時把原始掃描器資訊（廠牌、型號、軟體）附加至 ImageDescription、UserComment 及 .xmp。",
       "scannerKeepLabel": "保留原始掃描器標籤",
       "scannerKeepDesc": "保留原始掃描器 Make/Model，並將底片相機型號記錄於照片描述欄位。",
       "defaultNoteTitle": "預設底片備註",

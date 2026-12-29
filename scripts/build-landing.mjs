@@ -14,9 +14,14 @@ const RELEASES_LATEST_URL = `${RELEASES_URL}/latest`;
 const ISSUES_URL = `${REPO_URL}/issues`;
 const LICENSE_URL = `${REPO_URL}/blob/main/LICENSE`;
 
+// Release checklist: update `version` in package.json, src-tauri/tauri.conf.json,
+// src-tauri/Cargo.toml, README*.md, CHANGELOG.md, src/data/whatsNew.ts, and docs/app.js
+// FALLBACK_VERSION, then run `npm run build:landing` to regenerate all docs/ HTML & llms files.
 const tauriConf = JSON.parse(fs.readFileSync(TAURI_CONF_PATH, "utf8"));
-const rawVersion = String(tauriConf.version || "1.0.0-beta.13").trim();
+const rawVersion = String(tauriConf.version || "1.0.0-beta.15").trim();
 const displayVersion = rawVersion.startsWith("v") ? rawVersion : `v${rawVersion}`;
+const MAC_DOWNLOAD_URL = `${RELEASES_URL}/download/${displayVersion}/Perfs_${rawVersion}_universal.dmg`;
+const WIN_DOWNLOAD_URL = `${RELEASES_URL}/download/${displayVersion}/Perfs_${rawVersion}_x64-setup.exe`;
 const todayIso = new Date().toISOString().slice(0, 10);
 
 const LOCALE_META = {
@@ -87,8 +92,8 @@ const CONTENT = {
       title: "Your film camera belongs in every scan.",
       subtitle:
         "Batch-tag analog camera, lens, film stock, and chronological frame times on macOS and Windows without touching your original lab scans.",
-      ctaMac: "Download for macOS",
-      ctaWin: "Download for Windows",
+      ctaMac: "Download for macOS (.dmg)",
+      ctaWin: "Download for Windows (.exe)",
       altMac: "Also available for macOS (.dmg)",
       altWin: "Also available for Windows (.exe)",
       meta: `${displayVersion} · Free · macOS & Windows`,
@@ -131,26 +136,26 @@ const CONTENT = {
       step1Title: "Drop folders, ZIPs, or cloud links",
       step1Desc:
         "Import local roll folders, compressed ZIP downloads, or paste public Google Drive, Dropbox, and Nextcloud links with automatic roll splitting.",
-      step2Title: "Tag gear, date imprints, and times",
+      step2Title: "Tag gear, rotate frames, and read date OCR",
       step2Desc:
-        "Pick from 140+ analog cameras, manual lenses, and film stocks. Read quartz date imprints offline via OCR, override lenses mid-roll, and auto-stagger timestamps.",
+        "Pick from 140+ analog cameras, manual lenses, and film stocks. Rotate frames losslessly (Cmd/Ctrl + ] / [), preview negatives safely, read quartz date stamps offline via OCR, and auto-stagger timestamps.",
       step3Title: "Pin locations on a map or with optional AI",
       step3Desc:
-        "Search places with OpenStreetMap Nominatim, drag the pin and compass heading wedge, batch-apply with the range slider, or use BYOK AI visual clues.",
-      step4Title: "Export clean copies or Apple Photos",
+        "Search places with OpenStreetMap Nominatim, drag the pin and compass heading wedge, batch-apply with the range slider, or use BYOK AI (including Cloudflare Workers AI / AI Gateway) with automatic Nominatim calibration.",
+      step4Title: "Export clean copies, XMP, or Apple Photos",
       step4Desc:
-        "Write universal ASCII EXIF (including confirmed GPS and heading) into JPEG, TIFF, PNG, WebP, or DNG copies and reveal folders in Finder or File Explorer.",
+        "Write ASCII EXIF and lossless Orientation into JPEG, TIFF, PNG, WebP, or DNG copies—with direct handoff and .xmp sidecars for Lightroom Classic, Lightroom, Darktable, and Apple Photos (macOS).",
     },
     highlights: {
       row1Title: "Built strictly for film photography.",
       row1Desc:
-        "Digital bodies are filtered out of the built-in catalog. Choose 35mm SLRs, rangefinders, medium format bodies, or disposable cameras with automatic lens, aperture, shutter, and ISO fill. Right-click any thumbnail to copy and paste metadata cleanly across frames.",
+        "Digital bodies are filtered out of the built-in catalog. Choose 35mm SLRs, rangefinders, medium format bodies, or disposable cameras with automatic lens, aperture, shutter, and ISO fill. Opt in to preview-only negative inversion, rotate scans losslessly without touching originals, and copy/paste metadata cleanly across frames.",
       row2Title: "Offline date OCR and flexible location tools.",
       row2Desc:
-        "Detect orange-red quartz date stamps offline using native macOS Vision or Windows OCR. Tag shooting spots manually on OpenStreetMap (or optional CARTO with your own key), or opt in to BYOK AI location lookup with local face blurring.",
-      row3Title: "Non-destructive and offline by default.",
+        "Detect orange-red quartz date stamps offline using native macOS Vision or Windows OCR. Tag spots manually on OpenStreetMap (or optional CARTO with your own key), or opt in to BYOK AI (Gemini, Vertex, OpenAI, OpenRouter, Cloudflare Workers AI / AI Gateway, or local Ollama)—sending a 1280px stripped preview (local face blurring on macOS), toggleable OCR hints, and place-name calibration via Nominatim.",
+      row3Title: "Non-destructive, local photo processing.",
       row3Desc:
-        "Original lab scans are never overwritten and unwanted scanner GPS tags are stripped by default. Perfs requires zero accounts or telemetry; optional AI and map keys stay exclusively inside your OS Keychain or Credential Manager.",
+        "Original lab scans are never overwritten and unwanted scanner GPS tags are stripped by default. Photo processing runs 100% locally with zero accounts or telemetry; optional API keys are stored in your OS Keychain or Credential Manager and sent only to the provider you choose. Background catalog sync and signed auto-updates can be turned off anytime in Settings.",
     },
     install: {
       title: "First-launch setup in under a minute.",
@@ -220,8 +225,8 @@ const CONTENT = {
       title: "為每格菲林保留機鏡記錄。",
       subtitle:
         "喺 macOS 同 Windows 批次寫入菲林相機、手動鏡頭、菲林型號與過片時間，完全唔會改動沖曬舖原檔。",
-      ctaMac: "下載 macOS 版",
-      ctaWin: "下載 Windows 版",
+      ctaMac: "下載 macOS 版（.dmg）",
+      ctaWin: "下載 Windows 版（.exe）",
       altMac: "亦支援 macOS（.dmg）下載",
       altWin: "亦支援 Windows 10/11（.exe）下載",
       meta: `${displayVersion} · 免費 · macOS & Windows`,
@@ -264,26 +269,26 @@ const CONTENT = {
       step1Title: "拖放資料夾、ZIP 或雲端連結",
       step1Desc:
         "支援直接拖入本機資料夾與 .zip 壓縮檔，或者貼上 Google Drive、Dropbox、Nextcloud 公開連結，自動按筒分拆。",
-      step2Title: "填寫器材、偵測日期印與順時",
+      step2Title: "填寫器材、無損旋轉與日期印 OCR",
       step2Desc:
-        "內建 140+ 款菲林機、手動鏡及菲林型號。支援離線 OCR 讀取日期印、多選中段換鏡，並按檔名自動遞增過片時間。",
-      step3Title: "地圖定位或可選 AI 推測朝向",
+        "內建 140+ 款菲林機、手動鏡及菲林型號。支援無損 EXIF 旋轉（Cmd/Ctrl + ] / [）、選擇性負片反轉預覽、離線 OCR 讀日期印及自動遞增過片時間。",
+      step3Title: "地圖定位或可選 AI 推測校準",
       step3Desc:
-        "以 OpenStreetMap 搜尋地名、拖曳大頭針與朝向扇形，透過範圍滑桿批次套用，亦支援自備金鑰 AI 從畫面線索推測座標。",
-      step4Title: "非破壞性匯出並打開資料夾",
+        "以 OpenStreetMap 搜尋地名、拖曳大頭針與朝向扇形批次套用；亦支援 BYOK AI（含 Cloudflare Workers AI / AI Gateway）配合 Nominatim 自動地標座標校準。",
+      step4Title: "直接匯出至 Lightroom / Darktable",
       step4Desc:
-        "將標準 ASCII EXIF（含已確認嘅 GPS 與朝向）寫入全新副本，自動喺 Finder 或檔案總管顯示（macOS 另支援 Apple 相簿匯入）。",
+        "寫入標準 ASCII EXIF 與無損定向至全新副本，可選產生 .xmp 並交接至 Lightroom Classic、Lightroom、Darktable 或 Apple 相簿（macOS）。",
     },
     highlights: {
       row1Title: "純粹為菲林攝影而設。",
       row1Desc:
-        "內建器材庫嚴格排除數碼相機，涵蓋 135 單反、旁軸、120 中片幅以至即棄相機，自動填妥固定鏡頭、光圈快門同 ISO。縮圖右鍵即可複製並無損貼上指定欄位。",
+        "內建器材庫嚴格排除數碼相機，涵蓋 135 單反、旁軸、120 中片幅以至即棄相機，自動填妥固定鏡頭、光圈快門同 ISO。支援僅供預覽嘅負片反轉、無損旋轉及右鍵複製貼上指定欄位。",
       row2Title: "離線日期印 OCR 與彈性定位工具。",
       row2Desc:
-        "採用系統原生 macOS Vision / Windows OCR 離線辨識橘紅日期印。支援免費 OpenStreetMap 地圖（可選自備金鑰 CARTO），亦提供本機模糊人臉嘅自選 BYOK AI 推測。",
-      row3Title: "原檔絲毫無損，預設完全離線。",
+        "採用系統原生 macOS Vision / Windows OCR 離線辨識橘紅日期印。支援 OpenStreetMap（可選 CARTO）或 BYOK AI（Gemini、Vertex、OpenAI、OpenRouter、Cloudflare Workers AI / AI Gateway、本機 Ollama），送出 1280px 去 EXIF 預覽圖（macOS 本機模糊人臉）、可剔除 OCR 提示並自動以 Nominatim 校準地標座標。",
+      row3Title: "非破壞性，相片處理 100% 本機。",
       row3Desc:
-        "沖曬原檔維持不變，掃描器殘留嘅 GPS 預設自動清除。零帳號、零遙測追蹤，可選嘅 AI 與 CARTO 金鑰只會安全存放喺系統鑰匙圈或認證管理員。",
+        "沖曬原檔維持不變，掃描器殘留 GPS 預設自動清除。相片處理完全喺本機完成，免帳號、無追蹤統計；可選金鑰加密存於系統鑰匙圈／認證管理員，只會送往你選定嘅供應商。啟動器材同步及已簽署背景自動更新均可於設定隨時關閉。",
     },
     install: {
       title: "一分鐘完成首次安全安裝。",
@@ -353,8 +358,8 @@ const CONTENT = {
       title: "為每張底片保留機鏡紀錄。",
       subtitle:
         "在 macOS 與 Windows 批次寫入底片相機、手動鏡頭、底片型號與過片時間，完全不更動沖印店原始檔案。",
-      ctaMac: "下載 macOS 版",
-      ctaWin: "下載 Windows 版",
+      ctaMac: "下載 macOS 版（.dmg）",
+      ctaWin: "下載 Windows 版（.exe）",
       altMac: "亦提供 macOS（.dmg）下載",
       altWin: "亦提供 Windows 10/11（.exe）下載",
       meta: `${displayVersion} · 免費 · macOS & Windows`,
@@ -397,26 +402,26 @@ const CONTENT = {
       step1Title: "拖放資料夾、ZIP 或雲端連結",
       step1Desc:
         "支援直接拖入本機資料夾與 .zip 壓縮檔，或貼上 Google Drive、Dropbox、Nextcloud 公開連結，自動依底片捲分組。",
-      step2Title: "填寫器材、偵測日期印與順時",
+      step2Title: "填寫器材、無損旋轉與日期印 OCR",
       step2Desc:
-        "內建 140+ 款底片機、手動鏡與底片型號。支援離線 OCR 讀取日期印、多選捲中換鏡，並依檔名自動遞增過片時間。",
-      step3Title: "地圖定位或選用 AI 推測朝向",
+        "內建 140+ 款底片機、手動鏡與底片型號。支援無損 EXIF 旋轉（Cmd/Ctrl + ] / [）、選擇性負片反轉預覽、離線 OCR 讀日期印及自動遞增過片時間。",
+      step3Title: "地圖定位或選用 AI 推測校準",
       step3Desc:
-        "透過 OpenStreetMap 搜尋地名、拖曳標記與朝向扇形，並以範圍滑桿批次套用，亦支援自備金鑰 AI 從畫面線索推測座標。",
-      step4Title: "非破壞性匯出並開啟輸出資料夾",
+        "透過 OpenStreetMap 搜尋地名、拖曳標記與朝向扇形批次套用；亦支援 BYOK AI（含 Cloudflare Workers AI / AI Gateway）搭配 Nominatim 自動地標座標校準。",
+      step4Title: "直接匯出至 Lightroom / Darktable",
       step4Desc:
-        "將標準 ASCII EXIF（含已確認的 GPS 與朝向）寫入全新副本，自動在 Finder 或檔案總管顯示（macOS 另支援 Apple 相簿匯入）。",
+        "寫入標準 ASCII EXIF 與無損方向至全新副本，可選產生 .xmp 並交接至 Lightroom Classic、Lightroom、Darktable 或 Apple 相簿（macOS）。",
     },
     highlights: {
       row1Title: "專為底片攝影打造。",
       row1Desc:
-        "內建器材庫嚴格排除數位相機，收錄 135 單眼、旁軸、120 中片幅與一次性相機，自動填入固定鏡頭、光圈快門與 ISO。縮圖右鍵即可複製並無損貼上指定欄位。",
+        "內建器材庫嚴格排除數位相機，收錄 135 單眼、旁軸、120 中片幅與一次性相機，自動填入固定鏡頭、光圈快門與 ISO。支援僅供預覽的負片反轉、無損旋轉與右鍵複製貼上指定欄位。",
       row2Title: "離線日期印 OCR 與彈性定位工具。",
       row2Desc:
-        "採用系統原生 macOS Vision / Windows OCR 離線辨識橘紅日期印。支援免費 OpenStreetMap 地圖（可選自備金鑰 CARTO），亦提供本機模糊人臉的選用 BYOK AI 推測。",
-      row3Title: "原檔絲毫無損，預設完全離線。",
+        "採用系統原生 macOS Vision / Windows OCR 離線辨識橘紅日期印。支援 OpenStreetMap（選用 CARTO）或 BYOK AI（Gemini、Vertex、OpenAI、OpenRouter、Cloudflare Workers AI / AI Gateway、本機 Ollama），送出 1280px 去 EXIF 預覽圖（macOS 本機模糊人臉）、可取消勾選 OCR 提示並自動以 Nominatim 校準地標座標。",
+      row3Title: "非破壞性，照片處理 100% 本機。",
       row3Desc:
-        "沖印店原檔維持不變，掃描器殘留的 GPS 預設自動清除。免帳號、零遙測追蹤，選用的 AI 與 CARTO 金鑰僅安全儲存於系統鑰匙圈或認證管理員。",
+        "沖印店原檔維持不變，掃描器殘留 GPS 預設自動清除。照片處理完全在本機完成，免帳號、無追蹤統計；選用金鑰加密存於系統鑰匙圈／認證管理員，僅送往您指定的供應商。啟動器材同步與已簽章背景自動更新皆可於設定隨時關閉。",
     },
     install: {
       title: "一分鐘完成初次安全安裝。",
@@ -488,8 +493,8 @@ const CONTENT = {
       title: "フィルムに愛機の記録を。",
       subtitle:
         "フィルムカメラ本体・オールドレンズ・銘柄・コマ順の撮影日時を、元のスキャン画像を変更せずに一括で記録できる macOS / Windows アプリ。",
-      ctaMac: "macOS 版をダウンロード",
-      ctaWin: "Windows 版をダウンロード",
+      ctaMac: "macOS 版をダウンロード (.dmg)",
+      ctaWin: "Windows 版をダウンロード (.exe)",
       altMac: "macOS 版（.dmg）もダウンロード可能",
       altWin: "Windows 10/11 版（.exe）もダウンロード可能",
       meta: `${displayVersion} · 無料 · macOS & Windows 対応`,
@@ -532,26 +537,26 @@ const CONTENT = {
       step1Title: "フォルダ・ZIP・URL を読み込み",
       step1Desc:
         "ローカルのフォルダや .zip ファイルのドロップに加え、Google Drive・Dropbox・Nextcloud の公開リンクもロールごとに自動分類します。",
-      step2Title: "機材・日付写し込み OCR・連番日時",
+      step2Title: "機材・無劣化回転・日付 OCR",
       step2Desc:
-        "140 種類以上のフィルムカメラ・マニュアルレンズ・銘柄を収録。日付写し込みのオフライン読み取り、途中レンズ変更、時刻の自動連番に対応します。",
-      step3Title: "地図ピン調整または任意の AI 場所推測",
+        "140 種類以上のフィルムカメラ・マニュアルレンズ・銘柄を収録。無劣化の EXIF 回転（Cmd/Ctrl + ] / [）、ネガ反転プレビュー、日付 OCR、時刻の自動連番に対応します。",
+      step3Title: "地図調整または任意の AI 場所推測",
       step3Desc:
-        "OpenStreetMap 検索でピンと方角アイコンを調整して範囲スライダーで一括適用。ご自身の API キーで AI から座標と方角を推測することも可能です。",
-      step4Title: "非破壊書き出し＆出力先を開く",
+        "OpenStreetMap 検索と範囲スライダーで一括適用。BYOK AI（Cloudflare Workers AI / AI Gateway 対応）と Nominatim による自動座標補正も利用できます。",
+      step4Title: "Lightroom / Darktable へ直接連携",
       step4Desc:
-        "確定した GPS や方角を含む標準 ASCII EXIF を新しいコピーへ書き出し、Finder やエクスプローラーで表示します（macOS は Apple 写真アルバム作成に対応）。",
+        "標準 ASCII EXIF と無劣化の向きタグをコピーへ書き出し、任意の .xmp 付きで Lightroom Classic・Lightroom・Darktable・Apple 写真（macOS）へ引き渡せます。",
     },
     highlights: {
       row1Title: "フィルム写真だけのために設計。",
       row1Desc:
-        "内蔵カタログからデジタルカメラを除外。35mm 一眼レフ、レンジファインダー、中判カメラ、レンズ付きフィルムまで対応し、固定レンズや基準 ISO も自動入力。右クリックで項目のコピー＆貼り付けも可能です。",
+        "内蔵カタログからデジタルカメラを除外。35mm 一眼レフ、レンジファインダー、中判、レンズ付きフィルムまで自動入力。表示専用のネガ反転プレビュー、無劣化回転、右クリックでのコピー＆貼り付けに対応します。",
       row2Title: "オフライン日付 OCR と柔軟な位置情報ツール。",
       row2Desc:
-        "macOS Vision / Windows 標準 OCR でオレンジ色の写し込み日付をオフライン検出。無料の OpenStreetMap（任意の CARTO キー対応）に加え、ローカル顔ぼかしを備えた BYOK AI 場所推測も選べます。",
-      row3Title: "元データはそのまま、標準でオフライン完結。",
+        "macOS Vision / Windows OCR で写し込み日付をオフライン検出。OpenStreetMap（任意の CARTO 対応）や BYOK AI（Gemini・Vertex・OpenAI・OpenRouter・Cloudflare Workers AI / AI Gateway・ローカル Ollama）に対応し、1280px 除去済み画像（macOS 顔ぼかし）、任意の OCR ヒント、Nominatim 自動補正を備えています。",
+      row3Title: "非破壊・画像処理は 100% ローカル。",
       row3Desc:
-        "オリジナル画像は一切書き換えません。不要なスキャナー GPS タグは標準で削除し、アカウントやデータ収集はゼロ。任意の AI / CARTO キーは OS のキーチェーン・資格情報マネージャーにのみ保存されます。",
+        "元ファイルは一切上書きせず、不要なスキャナー GPS タグは標準で削除します。画像処理は完全ローカルでアカウント・テレメトリ不要。任意の API キーは OS の資格情報ストアに保存し選択したプロバイダへのみ送信されます。カタログ同期と署名付き自動更新は設定からいつでもオフにできます。",
     },
     install: {
       title: "1 分で終わる初回セットアップ。",
@@ -697,7 +702,12 @@ function renderHtml(localeCode) {
   const defaultPreset = copy.compare.presets[0];
 
   return `<!DOCTYPE html>
-<html lang="${meta.code}">
+<html
+  lang="${meta.code}"
+  data-release-version="${escapeHtml(displayVersion)}"
+  data-mac-download-url="${escapeHtml(MAC_DOWNLOAD_URL)}"
+  data-win-download-url="${escapeHtml(WIN_DOWNLOAD_URL)}"
+>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -818,35 +828,52 @@ ${selectOptions}
             ${escapeHtml(copy.hero.subtitle)}
           </p>
           <div class="hero-action">
-            <a
-              class="cta-primary"
-              data-download-primary
-              href="${RELEASES_LATEST_URL}"
-            >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
+            <div class="cta-group">
+              <a
+                class="cta-btn cta-btn-primary"
+                data-download-mac
+                href="${escapeHtml(MAC_DOWNLOAD_URL)}"
               >
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                <polyline points="7 10 12 15 17 10" />
-                <line x1="12" y1="15" x2="12" y2="3" />
-              </svg>
-              <span data-download-primary-label>${escapeHtml(copy.hero.ctaMac)}</span>
-            </a>
-            <a
-              class="cta-secondary-link"
-              data-download-secondary
-              href="${RELEASES_LATEST_URL}"
-            >
-              ${escapeHtml(copy.hero.altWin)}
-            </a>
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                <span data-i18n="hero.ctaMac">${escapeHtml(copy.hero.ctaMac)}</span>
+              </a>
+              <a
+                class="cta-btn cta-btn-secondary"
+                data-download-win
+                href="${escapeHtml(WIN_DOWNLOAD_URL)}"
+              >
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                <span data-i18n="hero.ctaWin">${escapeHtml(copy.hero.ctaWin)}</span>
+              </a>
+            </div>
             <p class="hero-meta" data-release-meta>
               ${escapeHtml(copy.hero.meta)}
             </p>
@@ -1148,113 +1175,98 @@ ${presetOptions}
 
       <section class="section surface-subtle" id="install">
         <div class="container install-wrap">
-          <div class="install-header-row">
-            <div class="install-intro">
-              <h2 class="section-title" data-i18n="install.title">
-                ${escapeHtml(copy.install.title)}
-              </h2>
-              <p class="section-lead" data-i18n="install.subtitle">
-                ${escapeHtml(copy.install.subtitle)}
-              </p>
-            </div>
-
-            <div
-              class="segmented-control"
-              role="tablist"
-              aria-label="${escapeHtml(copy.seo.installOsTabAriaLabel)}"
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected="true"
-                class="segmented-btn is-active"
-                data-install-os="macos"
-                data-i18n="install.tabMac"
-              >
-                ${escapeHtml(copy.install.tabMac)}
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected="false"
-                class="segmented-btn"
-                data-install-os="windows"
-                data-i18n="install.tabWin"
-              >
-                ${escapeHtml(copy.install.tabWin)}
-              </button>
-            </div>
-          </div>
-
-          <div class="install-panel" id="install-panel-macos">
-            <ol class="install-steps reveal-block">
-              <li>
-                <strong data-i18n="install.macStep1Title">${escapeHtml(copy.install.macStep1Title)}</strong>
-                <span data-i18n="install.macStep1Desc">
-                  ${escapeHtml(copy.install.macStep1Desc)}
-                </span>
-              </li>
-              <li>
-                <strong data-i18n="install.macStep2Title">${escapeHtml(copy.install.macStep2Title)}</strong>
-                <span data-i18n="install.macStep2Desc">
-                  ${escapeHtml(copy.install.macStep2Desc)}
-                </span>
-              </li>
-              <li>
-                <strong data-i18n="install.macStep3Title">${escapeHtml(copy.install.macStep3Title)}</strong>
-                <span data-i18n="install.macStep3Desc">
-                  ${escapeHtml(copy.install.macStep3Desc)}
-                </span>
-              </li>
-            </ol>
-
-            <details class="install-help">
-              <summary data-i18n="install.troubleshootSummary">
-                ${escapeHtml(copy.install.troubleshootSummary)}
-              </summary>
-              <div class="install-help-body">
-                <p data-i18n="install.troubleshootDesc">
-                  ${escapeHtml(copy.install.troubleshootDesc)}
-                </p>
-                <div class="command-bar">
-                  <code id="xattr-cmd">xattr -cr /Applications/Perfs.app</code>
-                  <button
-                    type="button"
-                    id="copy-xattr-btn"
-                    class="copy-btn"
-                    data-i18n="install.copyBtn"
-                  >
-                    ${escapeHtml(copy.install.copyBtn)}
-                  </button>
-                </div>
-              </div>
-            </details>
-          </div>
-
-          <div class="install-panel" id="install-panel-windows" hidden>
-            <ol class="install-steps">
-              <li>
-                <strong data-i18n="install.winStep1Title">${escapeHtml(copy.install.winStep1Title)}</strong>
-                <span data-i18n="install.winStep1Desc">
-                  ${escapeHtml(copy.install.winStep1Desc)}
-                </span>
-              </li>
-              <li>
-                <strong data-i18n="install.winStep2Title">${escapeHtml(copy.install.winStep2Title)}</strong>
-                <span data-i18n="install.winStep2Desc">
-                  ${escapeHtml(copy.install.winStep2Desc)}
-                </span>
-              </li>
-              <li>
-                <strong data-i18n="install.winStep3Title">${escapeHtml(copy.install.winStep3Title)}</strong>
-                <span data-i18n="install.winStep3Desc">
-                  ${escapeHtml(copy.install.winStep3Desc)}
-                </span>
-              </li>
-            </ol>
-            <p class="install-note" data-i18n="install.winPlatformNote">
-              ${escapeHtml(copy.install.winPlatformNote)}
+          <div class="install-intro">
+            <h2 class="section-title" data-i18n="install.title">
+              ${escapeHtml(copy.install.title)}
+            </h2>
+            <p class="section-lead" data-i18n="install.subtitle">
+              ${escapeHtml(copy.install.subtitle)}
             </p>
+          </div>
+
+          <div class="install-grid reveal-block">
+            <article class="install-card" id="install-panel-macos">
+              <div class="install-card-head">
+                <h3 class="install-card-title" data-i18n="install.tabMac">
+                  ${escapeHtml(copy.install.tabMac)}
+                </h3>
+                <span class="install-card-badge">Universal .dmg</span>
+              </div>
+              <ol class="install-steps">
+                <li>
+                  <strong data-i18n="install.macStep1Title">${escapeHtml(copy.install.macStep1Title)}</strong>
+                  <span data-i18n="install.macStep1Desc">
+                    ${escapeHtml(copy.install.macStep1Desc)}
+                  </span>
+                </li>
+                <li>
+                  <strong data-i18n="install.macStep2Title">${escapeHtml(copy.install.macStep2Title)}</strong>
+                  <span data-i18n="install.macStep2Desc">
+                    ${escapeHtml(copy.install.macStep2Desc)}
+                  </span>
+                </li>
+                <li>
+                  <strong data-i18n="install.macStep3Title">${escapeHtml(copy.install.macStep3Title)}</strong>
+                  <span data-i18n="install.macStep3Desc">
+                    ${escapeHtml(copy.install.macStep3Desc)}
+                  </span>
+                </li>
+              </ol>
+
+              <details class="install-help">
+                <summary data-i18n="install.troubleshootSummary">
+                  ${escapeHtml(copy.install.troubleshootSummary)}
+                </summary>
+                <div class="install-help-body">
+                  <p data-i18n="install.troubleshootDesc">
+                    ${escapeHtml(copy.install.troubleshootDesc)}
+                  </p>
+                  <div class="command-bar">
+                    <code id="xattr-cmd">xattr -cr /Applications/Perfs.app</code>
+                    <button
+                      type="button"
+                      id="copy-xattr-btn"
+                      class="copy-btn"
+                      data-i18n="install.copyBtn"
+                    >
+                      ${escapeHtml(copy.install.copyBtn)}
+                    </button>
+                  </div>
+                </div>
+              </details>
+            </article>
+
+            <article class="install-card" id="install-panel-windows">
+              <div class="install-card-head">
+                <h3 class="install-card-title" data-i18n="install.tabWin">
+                  ${escapeHtml(copy.install.tabWin)}
+                </h3>
+                <span class="install-card-badge">64-bit .exe</span>
+              </div>
+              <ol class="install-steps">
+                <li>
+                  <strong data-i18n="install.winStep1Title">${escapeHtml(copy.install.winStep1Title)}</strong>
+                  <span data-i18n="install.winStep1Desc">
+                    ${escapeHtml(copy.install.winStep1Desc)}
+                  </span>
+                </li>
+                <li>
+                  <strong data-i18n="install.winStep2Title">${escapeHtml(copy.install.winStep2Title)}</strong>
+                  <span data-i18n="install.winStep2Desc">
+                    ${escapeHtml(copy.install.winStep2Desc)}
+                  </span>
+                </li>
+                <li>
+                  <strong data-i18n="install.winStep3Title">${escapeHtml(copy.install.winStep3Title)}</strong>
+                  <span data-i18n="install.winStep3Desc">
+                    ${escapeHtml(copy.install.winStep3Desc)}
+                  </span>
+                </li>
+              </ol>
+              <p class="install-note" data-i18n="install.winPlatformNote">
+                ${escapeHtml(copy.install.winPlatformNote)}
+              </p>
+            </article>
           </div>
         </div>
       </section>
@@ -1264,35 +1276,52 @@ ${presetOptions}
           <h2 class="section-title" data-i18n="closing.title">
             ${escapeHtml(copy.closing.title)}
           </h2>
-          <a
-            class="cta-primary"
-            data-download-primary
-            href="${RELEASES_LATEST_URL}"
-          >
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
+          <div class="cta-group">
+            <a
+              class="cta-btn cta-btn-primary"
+              data-download-mac
+              href="${escapeHtml(MAC_DOWNLOAD_URL)}"
             >
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-              <polyline points="7 10 12 15 17 10" />
-              <line x1="12" y1="15" x2="12" y2="3" />
-            </svg>
-            <span data-download-primary-label>${escapeHtml(copy.hero.ctaMac)}</span>
-          </a>
-          <a
-            class="cta-secondary-link"
-            data-download-secondary
-            href="${RELEASES_LATEST_URL}"
-          >
-            ${escapeHtml(copy.hero.altWin)}
-          </a>
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              <span data-i18n="hero.ctaMac">${escapeHtml(copy.hero.ctaMac)}</span>
+            </a>
+            <a
+              class="cta-btn cta-btn-secondary"
+              data-download-win
+              href="${escapeHtml(WIN_DOWNLOAD_URL)}"
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              <span data-i18n="hero.ctaWin">${escapeHtml(copy.hero.ctaWin)}</span>
+            </a>
+          </div>
           <p class="hero-meta" data-release-meta>
             ${escapeHtml(copy.hero.meta)}
           </p>
@@ -1594,7 +1623,7 @@ const GUIDES = [
         ],
         privacyTitle: "預設離線，私隱優先",
         privacyBody:
-          "所有相片均於你的電腦本機處理。不會上傳任何檔案，毋須註冊帳號，亦零遙測追蹤；你的沖曬原檔絕不會被覆寫。",
+          "所有相片均於你的電腦本機處理。不會上傳任何檔案，毋須註冊帳號，亦不會收集任何使用數據；你的沖曬原檔絕不會被覆寫。",
         downloadTitle: "下載",
         downloadPrefix:
           "Perfs 採用 MIT 開源授權，免費提供 macOS 與 Windows 版本：",
@@ -1661,7 +1690,7 @@ const GUIDES = [
         ],
         privacyTitle: "預設離線，隱私優先",
         privacyBody:
-          "所有照片都在你的電腦本機處理。不會上傳任何檔案，無需註冊帳號，也零遙測追蹤；你的沖印店原始檔案絕不會被覆寫。",
+          "所有照片都在你的電腦本機處理。不會上傳任何檔案，無需註冊帳號，也不蒐集任何使用數據；你的沖印店原始檔案絕不會被覆寫。",
         downloadTitle: "下載",
         downloadPrefix:
           "Perfs 採用 MIT 開源授權，免費提供 macOS 與 Windows 版本：",
@@ -2441,7 +2470,8 @@ Perfs lets film photographers batch-assign real film cameras, manual lenses, fil
 - **Platforms:** macOS Universal (Apple Silicon & Intel) & Windows 10/11 (64-bit)
 - **Price:** Free
 - **License:** MIT Open-Source License
-- **Privacy:** 100% local and offline by default via Rust (\`little_exif\`), zero accounts, zero telemetry. Optional BYOK AI location lookup and map tile requests run only when explicitly triggered and store keys strictly in the OS Keychain / Credential Manager.
+- **Direct Downloads:** [macOS Universal (.dmg)](${MAC_DOWNLOAD_URL}) · [Windows 64-bit (.exe)](${WIN_DOWNLOAD_URL})
+- **Privacy:** Photo processing runs 100% locally via Rust (\`little_exif\`), with zero accounts and zero telemetry. Background gear catalog sync and signed auto-updates are enabled by default and can both be disabled in Settings. Optional API keys are stored in the OS Keychain / Credential Manager and sent only to the chosen provider.
 
 ## Landing Pages
 
@@ -2454,9 +2484,9 @@ Perfs lets film photographers batch-assign real film cameras, manual lenses, fil
 
 - **Roll-Based Import & Cloud Links:** Drag and drop local scan folders or \`.zip\` archives, open via Finder / File Explorer ("Open With", Dock drop, or dragging onto \`Perfs.exe\`), or paste public share links from Google Drive, Dropbox, Nextcloud, or direct \`.zip\` URLs (no API key or sign-in required) with automatic subfolder-to-roll splitting.
 - **Strictly Analog Gear & Film Catalog:** Offline-ready bundled catalog with 140 film cameras (35mm, Half-Frame, 120 medium format, and Disposable cameras), 66 manual/analog lenses, and 54 film stocks with digital bodies filtered out. Selecting a disposable camera auto-fills its fixed lens, focal length, aperture, shutter speed, film stock, and ISO.
-- **Per-Frame Overrides, OCR & Metadata Clipboard:** Multi-select frames in the darkroom contact sheet (\`Shift + Click\` / \`Cmd + Click\` on macOS / \`Ctrl + Click\` on Windows) for mid-roll lens changes, detect quartz film date imprints offline via native macOS Vision / Windows OCR (\`YY/MM/DD\` & \`DD/MM/YY\`), auto-increment frame timestamps (\`+10s\`, \`+30s\`, \`+1m\`, \`+2m\`, \`+5m\`) in natural filename order, detect/fix colliding timestamps with one-click Auto-Stagger, and right-click thumbnails to copy/paste individual fields, summary text, or JSON without overwriting unrelated tags.
-- **Interactive Map, Location Tagging & Optional AI Lookup (BYOK):** Manually search places via OpenStreetMap Nominatim (or paste \`lat, lng\` offline), drag pins and compass heading wedges on an interactive Leaflet map (OpenStreetMap with subtle warm tint by default; optional CARTO Voyager / Positron using an OS-keyring API key with automatic fallback), and batch-apply across contiguous frames with the filmstrip Range Slider. Optionally estimate location and compass heading from visual clues using your own API key (Google Gemini AI Studio, Google Vertex AI, OpenAI, OpenRouter, or custom/local Ollama & LM Studio endpoints) on a temporary 1280px metadata-stripped preview with local macOS Vision face blurring before upload.
-- **Non-Destructive Export & Platform Integration:** Writes standard ASCII EXIF tags (including confirmed GPS and heading) into new copies (\`JPEG\`, \`TIFF\`, \`PNG\`, \`WebP\`, \`DNG\`), preserves or replaces scanner \`Make\` / \`Model\` tags, strips unwanted scanner GPS tags by default, reveals folders in Finder or File Explorer, and optionally creates dedicated Apple Photos albums on macOS using customizable templates (\`{roll}\`, \`{date}\`, \`{film}\`, \`{camera}\`, \`{lab}\`).
+- **Per-Frame Overrides, Orientation, Negative Preview, OCR & Clipboard:** Multi-select frames in the darkroom contact sheet (\`Shift + Click\` / \`Cmd + Click\` on macOS / \`Ctrl + Click\` on Windows) for mid-roll lens changes; rotate frames losslessly (\`Cmd/Ctrl + ]\` / \`[\`, hover buttons, right-click menu, or Inspector) with double-rotation-free previews and mirrored EXIF (\`2/4/5/7\`) protection; opt in to preview-only adaptive negative scan inversion (Color / B&W toggle & one-click Restore Original); detect quartz film date imprints offline via native macOS Vision / Windows OCR (\`YY/MM/DD\` & \`DD/MM/YY\`); auto-increment frame timestamps (\`+10s\` to \`+5m\`) with duplicate-timestamp Auto-Stagger; and right-click thumbnails to copy/paste metadata or JSON cleanly.
+- **Interactive Map, Location Tagging & Optional AI Lookup (BYOK):** Manually search places via OpenStreetMap Nominatim (or paste \`lat, lng\` offline), drag pins and compass heading wedges on an interactive Leaflet map (OpenStreetMap default; optional CARTO Voyager / Positron with OS-keyring key), and batch-apply with the filmstrip Range Slider. Optionally estimate location and heading using your own API key (**Google Gemini AI Studio**, **Google Vertex AI**, **OpenAI**, **OpenRouter**, **Cloudflare Workers AI**, **Cloudflare AI Gateway** \`/compat\` Stored Keys, or custom/local Ollama & LM Studio) with a searchable vision-model combobox, sending a temporary 1280px metadata-stripped preview (local face blurring runs on macOS Vision; Windows shows a warning) and toggleable OCR hints. After a successful lookup, only the returned place name is automatically sent to OpenStreetMap Nominatim for landmark coordinate calibration (0.3–50 km guard, one-click revert to raw AI estimate).
+- **Non-Destructive Export, Direct Export Targets & Platform Integration:** Writes standard ASCII EXIF tags (including lossless \`Orientation\`, confirmed GPS, and heading) into new copies (\`JPEG\`, \`TIFF\`, \`PNG\`, \`WebP\`, \`DNG\`), hands rolls straight off to **Adobe Lightroom Classic**, **Adobe Lightroom**, or **Darktable** with optional editor-specific \`.xmp\` sidecars (\`<filename>.<ext>.xmp\` for Darktable, \`<stem>.xmp\` for Lightroom Classic) syncing \`<tiff:Orientation>\`, preserves or replaces scanner \`Make\` / \`Model\` tags, strips unwanted scanner GPS tags by default, reveals folders in Finder or File Explorer, and optionally creates dedicated Apple Photos albums on macOS (\`{roll}\`, \`{date}\`, \`{film}\`, \`{camera}\`, \`{lab}\`).
 - **Multi-Language Interface:** Localized in English, 繁體中文（香港）, 繁體中文（台灣）, and 日本語 with dynamic OS file manager labels while always writing universal ASCII EXIF metadata.
 
 ## Written EXIF Tags
@@ -2467,6 +2497,7 @@ Perfs lets film photographers batch-assign real film cameras, manual lenses, fil
 - \`ImageDescription\` / \`UserComment\`: Clean ASCII film stock and roll/lab notes (e.g. \`Film: Kodak Portra 400 · Pushed +1\`)
 - \`DateTimeOriginal\` / \`CreateDate\` / \`ModifyDate\`: Sequential or custom per-frame timestamps
 - \`Software\`: Written as \`Perfs\` in Replace Scanner mode
+- \`Orientation\` (and \`.xmp\` \`<tiff:Orientation>\`): Updated losslessly on modified export copies only (no pixel re-encoding); mirrored values (\`2/4/5/7\`) preserved as-is
 - \`GPS*\` / \`GPSInfo\`: Writes confirmed \`GPSLatitude\`, \`GPSLongitude\`, and optional \`GPSImgDirection\` (\`GPSImgDirectionRef\`); strips unwanted scanner GPS tags by default on export
 
 ## macOS Installation

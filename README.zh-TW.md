@@ -11,7 +11,7 @@
 [![Latest Release](https://img.shields.io/github/v/release/fungland/film-perfs?include_prereleases&style=flat-square&label=Release&color=f59e0b)](https://github.com/fungland/film-perfs/releases)
 [![Platform: macOS Universal](https://img.shields.io/badge/macOS-Apple_Silicon_%26_Intel-18181b?style=flat-square)](https://github.com/fungland/film-perfs/releases)
 [![Platform: Windows 10/11 x64](https://img.shields.io/badge/Windows-10%2F11_64--bit-18181b?style=flat-square)](https://github.com/fungland/film-perfs/releases)
-[![Privacy: 100% Local](https://img.shields.io/badge/Privacy-100%25_Local_%C2%B7_Zero_Telemetry-10b981?style=flat-square)](#privacy)
+[![本機處理 · 無追蹤統計](https://img.shields.io/badge/Local_Processing_%C2%B7_Zero_Telemetry-10b981?style=flat-square)](#privacy)
 [![License: MIT](https://img.shields.io/badge/License-MIT-3f3f46?style=flat-square)](LICENSE)
 
 </div>
@@ -20,6 +20,14 @@
 > **狀態：公開測試中（Public Beta `v1.0.0-beta.15`）**  
 > Perfs 現已進入**公開測試**階段！支援 **macOS**（Universal `.dmg`，Apple Silicon 與 Intel）及 **Windows 10/11 64-bit**（`.exe`）安裝檔可於 [**Perfs 官方下載頁**](https://fungland.github.io/film-perfs/zh-tw/) 或 [GitHub Releases](https://github.com/fungland/film-perfs/releases) 下載，並內建背景自動更新。  
 > 若遇到任何問題、功能建議，或找不到特定的底片相機／鏡頭／底片型號，歡迎隨時透過應用程式內的「**回報問題**」或 [GitHub Issues](https://github.com/fungland/film-perfs/issues) 回報！
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/preview-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/preview-light.png" />
+    <img src="docs/assets/preview-dark.png" alt="Perfs 底片掃描 EXIF 批次編輯工作區介面" width="100%" />
+  </picture>
+</p>
 
 ---
 
@@ -48,8 +56,10 @@
 - **智慧自動帶入：** 選擇**一次性相機**時會自動填入固定鏡頭、焦距、光圈、快門、底片型號與 ISO；選擇**底片型號**時也會自動帶入盒裝 ISO。
 - **預設集與自訂器材：** 支援儲存常用機鏡底片**預設集**，輸入未收錄的老器材即可一鍵「**+ 儲存**」至本機資料庫，或批次匯入 `custom_gear.json`。自訂項目永遠不會被線上同步覆寫。
 
-### 3. 單張微調、日期印 OCR 與右鍵複製貼上
-- **捲中換鏡覆寫：** 在索引紙中使用 `Shift + 點擊` 或 `Cmd + 點擊` 選取多張照片，為特定幾張照片單獨覆寫鏡頭、焦距、光圈或快門。
+### 3. 單張微調、無損旋轉、負片預覽與日期印 OCR
+- **捲中換鏡覆寫：** 在索引紙中使用 `Shift + 點擊`、`Cmd + 點擊` 或 `Ctrl + 點擊` 選取多張照片，為特定幾張照片單獨覆寫鏡頭、焦距、光圈或快門。
+- **無損 EXIF 照片旋轉：** 透過縮圖懸浮按鈕、右鍵選單、頂列按鈕、右側面板或快捷鍵 `Cmd/Ctrl + ]`／`[` 單張或批次順逆時針旋轉 90°（不重編碼像素、不更動原始檔）；預覽會正確讀取既有 EXIF 方向避免重複旋轉，鏡像方向（`2/4/5/7`）原樣保護（單選停用、混選略過並提示），`.xmp` 亦同步寫入 `<tiff:Orientation>`。
+- **選擇性負片反轉預覽：** 當一捲底片超過一半疑似未反轉負片時，Perfs 會提示一鍵開啟僅供預覽的自適應去橘色片基／黑白反轉（支援彩色與黑白切換及隨時「**還原原圖**」），絕不會更動原始檔與匯出結果。
 - **離線底片日期印偵測（OCR）：** 透過系統原生 **macOS Vision** 或 **Windows OCR** 掃描整捲或所選照片右下角的橘紅日期印（如 `'26  8 28`、`'98 12 16`），支援 `YY/MM/DD` 與 `DD/MM/YY` 排列順序與多階段色譜分離——零額外體積，完全不上傳雲端。
 - **過片時間自動遞增：** 設定起始拍攝時間後，依自然檔名順序（`Frame_2` 會在 `Frame_10` 之前）為每張照片自動遞增過片間隔（`+10s`、`+30s`、`+1m`、`+2m`、`+5m`），亦可為選取照片自訂拍攝時間。
 - **重複時間偵測與錯開：** 自動偵測同捲內重複的時間戳記，並提供一鍵「**自動錯開 (+1m)**」，確保匯入 Apple 照片或 Lightroom 時時序正確。
@@ -58,12 +68,14 @@
 ### 4. 互動地圖定位與選用 AI 推測（BYOK）
 - **手動設定拍攝地點：** 透過 OpenStreetMap **Nominatim** 搜尋地名（或離線直接貼上 `緯度, 經度`），在互動式 **Leaflet** 地圖點選位置或拖曳標記與朝向扇形（`0–359°`）；預設使用免費 **OpenStreetMap** 搭配柔和暖色濾鏡，亦可在設定中選用 **CARTO Voyager / Positron**（自備 CARTO API Key 儲存於系統鑰匙圈，載入失敗時自動退回 OpenStreetMap）。
 - **相鄰照片範圍滑桿：** 確認座標後可使用視覺化底片範圍滑桿，一次批次套用至連續的相鄰照片。
-- **隱私優先 AI 地點與朝向推測（BYOK）：** 可選用自備金鑰（支援 **Google Gemini AI Studio**、**Google Vertex AI** API Key 與 Project/Region、**OpenAI**、**OpenRouter** 或**自訂／本機 Ollama & LM Studio**）依畫面線索推測地點、座標與拍攝朝向。上傳前必定先顯示已縮放至 `1280px`、移除中繼資料及於 macOS Vision 本機模糊人臉的暫存預覽圖供您確認，並可自行決定是否附上 OCR 文字提示。
+- **隱私優先 AI 地點與朝向推測（BYOK）：** 可選用自備金鑰（支援 **Google Gemini AI Studio**、**Google Vertex AI** API Key 與 Project/Region、**OpenAI**、**OpenRouter**、**Cloudflare Workers AI**、**Cloudflare AI Gateway** `/compat` Stored Keys 或**自訂／本機 Ollama & LM Studio**）依畫面線索推測地點、座標與拍攝朝向，並附可搜尋視覺模型下拉選單（精選預設＋手動讀取 Cloudflare 帳戶可用模型）。上傳前必定先顯示 `1280px` 移除中繼資料的暫存預覽圖供您確認（本機人臉模糊僅支援 **macOS Vision**，Windows 會顯示提醒），並可自行取消勾選 OCR 文字提示。
+- **Nominatim 自動地標座標校準：** AI 成功回傳地點後，Perfs 會自動僅將回傳的**地名文字**送往 OpenStreetMap **Nominatim** 校準座標（限 0.3–50 km 合理範圍以避免撞名偏移），並於地圖上方顯示偏移距離提示，可一鍵切回原始 AI 估算座標。
 
-### 5. 非破壞性匯出與掃描器 EXIF 處理
+### 5. 非破壞性匯出、直接交接目標與掃描器 EXIF 處理
 - **原始掃描檔完全不受影響：** Perfs 透過 Rust 多執行緒（`rayon`）將寫入 EXIF 的副本匯出至您選擇的輸出資料夾（可設定為每捲底片建立獨立子資料夾），絕不修改原始檔案。
+- **直接匯出目標與 XMP 側載檔：** 全新分段匯出選單（含匯出前確認視窗）可於匯出後直接開啟並交接至 **Adobe Lightroom Classic**、**Adobe Lightroom** 或 **Darktable**（支援自動偵測與自訂程式路徑），並可選於副本旁產生 `.xmp` 側載檔（Darktable 使用 `<filename>.<ext>.xmp`，Lightroom Classic 使用 `<stem>.xmp`）。
 - **彈性處理掃描器標籤：** 可選擇**以底片相機取代掃描器 `Make` / `Model`**，或**保留原始掃描器標籤**並將底片相機型號寫入照片描述欄位。
-- **自動建立 Apple Photos 相簿並匯入（macOS）：** 於 **設定 → 匯出** 啟用（或直接在工作區底部列切換）後，每當完成寫入 EXIF 中繼資料並匯出至本機資料夾，Perfs 會自動為每捲底片在 **Apple Photos** 建立專屬相簿並匯入完成的掃描照片。
+- **自動建立 Apple Photos 相簿並匯入（macOS）：** 已整合進分段匯出選單與 **設定 → 匯出目的地**，每當完成寫入 EXIF 中繼資料並匯出至本機資料夾，Perfs 會自動為每捲底片在 **Apple Photos** 建立專屬相簿並匯入完成的掃描照片。
 - **自訂相簿命名格式：** 支援透過 `{roll}`、`{date}`、`{film}`、`{camera}` 與 `{lab}` 等動態變數自訂相簿名稱（例如 `{date} - {roll}` 或 `{date} | {film}`），並可在 **設定 → 匯出** 即時預覽格式效果。
 - **macOS 自動化權限說明：** 首次使用時，macOS 會跳出提示詢問是否允許 **Perfs** 控制「**照片**」（**系統設定 → 隱私權與安全性 → 自動化 → Perfs → 照片**）。若權限遭到關閉或撤銷，底部按鈕右上角會顯示紅色圓點標記，點擊即可直接前往 **設定 → 匯出** 重新啟用。
 
@@ -84,6 +96,7 @@
 | **底片型號與底片備註** | `ImageDescription`、`UserComment` | 以標準 ASCII 清晰格式化記錄，例如 `Film: Kodak Portra 400 — Pushed +1`（適合記錄沖印店／增減感資訊）。 |
 | **拍攝時間／過片順序** | `DateTimeOriginal`、`CreateDate`、`ModifyDate` | 依自然檔名順序自動遞增，或套用單張自訂拍攝時間。 |
 | **軟體標籤** | `Software` | 「取代掃描器」模式下寫入 `Perfs`。 |
+| **照片方向** | `Orientation`（及 `.xmp` `<tiff:Orientation>`） | 僅對有修改方向的匯出副本無損寫入（不重編碼像素、原始檔不變）；鏡像方向（`2/4/5/7`）原樣保留。 |
 | **GPS／拍攝朝向標籤** | `GPSLatitude`、`GPSLongitude`、`GPSImgDirection`、`GPSImgDirectionRef`（或自動清除） | 若透過地圖或 AI 確認定位則寫入座標與朝向；未標記定位的照片預設自動清除掃描器殘留的 GPS 標籤。 |
 
 ---
@@ -91,27 +104,27 @@
 <a id="privacy"></a>
 ## 🔒 隱私與本機優先架構
 
-您的底片掃描照片**預設 100% 留在本機並完全離線**。
+您的底片掃描照片處理流程 **100% 在本機完成**，免帳號、也不蒐集使用數據。
 
-- **本機優先照片處理：** 影像解碼、Retina 縮圖產生、日期印 OCR 及 EXIF 讀寫皆經由本機 Rust（`little_exif`、系統原生 Vision/OCR）執行。除非您主動使用選用 AI 推測並點擊「傳送給 AI」，否則不會有任何照片離開您的電腦。
+- **本機優先照片處理：** 影像解碼、Retina 縮圖產生、負片反轉預覽、日期印 OCR 及 EXIF 讀寫皆經由本機 Rust（`little_exif`、系統原生 Vision/OCR）執行。除非您主動使用選用 AI 推測並點擊「傳送給 AI」，否則不會有任何照片離開您的電腦。
 - **非破壞性匯出：** 永不覆寫原始掃描檔，一律另行輸出更新 EXIF 後的新副本。
-- **零遙測、零分析追蹤、免帳號：** 無任何追蹤 SDK、無使用數據蒐集、無自動上傳當機報告，也不需要登入帳號。
-- **系統鑰匙圈金鑰保護：** 所有選用的 AI 供應商 API Key、Vertex 存取權杖與 CARTO API Key 皆僅透過 `keyring` 安全儲存於 **macOS 鑰匙圈**／**Windows 認證管理員**——絕不會寫入 `localStorage`、明文設定檔或日誌。
+- **無追蹤統計、不蒐集使用數據、免帳號：** 無任何追蹤 SDK、無使用數據蒐集、無自動上傳當機報告，也不需要登入帳號。
+- **系統鑰匙圈金鑰保護：** 所有選用的 AI 供應商 API Key、Vertex 存取權杖、Cloudflare Token 與 CARTO API Key 皆透過 `keyring` 加密儲存於 **macOS 鑰匙圈**／**Windows 認證管理員**——絕不會寫入 `localStorage`、明文設定檔或日誌，且僅於發起請求時傳送至您所選的供應商。
 - **預設清除 GPS 座標：** 若掃描檔意外帶有定位座標，匯出時預設會自動移除（除非您已手動／透過 AI 指定座標，或關閉該捲清除選項）。
 - **隱私安全的問題回報：** 應用程式內的「回報問題」視窗不會自動送出任何內容。在您複製 Markdown 或於瀏覽器開啟 GitHub 之前，系統會自動將所有本機路徑（如 `/Users/...`、`/Volumes/...`、`~/...`）遮蔽為 `<redacted-path>`。
 - **純本機儲存：** 偏好設定、預設集、快取器材庫及 `custom_gear.json` 皆僅儲存於本機應用程式資料夾（例如 `~/Library/Application Support/com.fungland.film-perfs/`）。
 
-### 透明且可關閉的網路連線清單
+### 透明網路連線清單
 
-Perfs 開箱即可 **100% 離線運作**。以下所有網路連線皆為可選或由使用者手動觸發，完全不含遙測資料，也不經過任何 Perfs 中轉伺服器：
+照片處理本身完全離線，也不蒐集任何使用數據。**器材庫同步**與**自動更新**預設開啟，並可隨時在設定中關閉；其餘連線皆僅由使用者手動觸發，不經過任何 Perfs 中轉伺服器：
 
 | 功能項目 | 連線目標 | 傳送／檢查內容 | 如何關閉／控制 |
 | :--- | :--- | :--- | :--- |
-| **線上器材庫同步（可選）** | `query.wikidata.org` 與 `raw.githubusercontent.com/lensfun/lensfun` | 唯讀公開查詢，用於更新底片相機與鏡頭清單（不含任何使用者或照片資料）。 | **設定 → 器材庫** → 關閉啟動時自動同步 |
-| **自動檢查更新（可選）** | `github.com/fungland/film-perfs/releases/latest/download/latest.json` | 檢查最新版本資訊；下載更新檔時會透過 `minisign` 加密簽章驗證完整性。 | **設定 → 關於** → 關閉背景自動更新 |
+| **線上器材庫同步（預設開啟）** | `query.wikidata.org` 與 `raw.githubusercontent.com/lensfun/lensfun` | 啟動時唯讀公開查詢，用於更新底片相機與鏡頭清單（不含任何使用者或照片資料）。 | **設定 → 器材庫** → 關閉啟動時自動同步 |
+| **自動更新（預設開啟）** | `github.com/fungland/film-perfs/releases/latest/download/latest.json` | 啟動後檢查最新版本資訊，並於背景自動下載與安裝經 `minisign` 加密簽章驗證的更新（重啟後套用）。 | **設定 → 關於** → 關閉背景自動更新 |
 | **雲端公開連結匯入（手動觸發）** | 使用者貼上的公開連結（`drive.google.com`、`dropbox.com`、Nextcloud `/s/` 或直連 `.zip`） | 僅在您貼上公開連結時唯讀下載該資料夾或 `.zip` 掃描壓縮檔（免 API Key、免登入帳號）。 | 絕不自動執行；僅於您主動貼上連結匯入時觸發 |
 | **互動地圖圖磚與地名搜尋（手動開啟時）** | `tile.openstreetmap.org`、`nominatim.openstreetmap.org` 與選用 `basemaps.cartocdn.com` | 僅在開啟地圖視窗或搜尋地名時請求。CARTO 圖磚經由 Rust 直接讀取鑰匙圈金鑰代理，不會暴露於 WebView。 | 不開啟地圖即不會連線；離線時仍可直接輸入經緯度並自動退回 OpenStreetMap |
-| **AI 地點推測（選用 BYOK）** | 您指定的供應商（`generativelanguage.googleapis.com`、`aiplatform.googleapis.com`、`api.openai.com`、`openrouter.ai` 或自訂／本機網址） | 僅在您確認預覽並點擊「傳送給 AI」後，才會傳送暫存 `1280px` 去 EXIF、本機模糊人臉的 JPEG 預覽圖與選用 OCR 提示。 | 預設關閉；可不設定金鑰或改用本機 Ollama / LM Studio |
+| **AI 地點推測（選用 BYOK）** | 您指定的供應商（`generativelanguage.googleapis.com`、`aiplatform.googleapis.com`、`api.openai.com`、`openrouter.ai`、`api.cloudflare.com`、`gateway.ai.cloudflare.com` 或自訂／本機網址）＋ `nominatim.openstreetmap.org` | 點擊「傳送給 AI」後僅送出暫存 `1280px` 去 EXIF 預覽圖（本機模糊人臉僅支援 **macOS Vision**，Windows 會顯示提醒）與可取消勾選的本機 OCR 提示；成功後會自動僅將回傳**地名文字**送往 Nominatim 作座標校準（不傳圖片／金鑰／座標）。 | 預設關閉；可不設定金鑰或改用本機 Ollama / LM Studio |
 
 ---
 

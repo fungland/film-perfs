@@ -4,7 +4,9 @@
     "https://api.github.com/repos/fungland/film-perfs/releases/latest";
   const GITHUB_RELEASES_LIST_API =
     "https://api.github.com/repos/fungland/film-perfs/releases?per_page=1";
-  const FALLBACK_VERSION = "v1.0.0-beta.13";
+  // Release checklist: keep FALLBACK_VERSION synced with src-tauri/tauri.conf.json
+  // and package.json (build-landing.mjs writes data-release-version onto <html>).
+  const FALLBACK_VERSION = "v1.0.0-beta.15";
   const FALLBACK_DOWNLOAD_URL =
     "https://github.com/fungland/film-perfs/releases/latest";
 
@@ -23,8 +25,8 @@
         title: "Your film camera belongs in every scan.",
         subtitle:
           "Batch-tag analog camera, lens, film stock, and chronological frame times on macOS and Windows without touching your original lab scans.",
-        ctaMac: "Download for macOS",
-        ctaWin: "Download for Windows",
+        ctaMac: "Download for macOS (.dmg)",
+        ctaWin: "Download for Windows (.exe)",
         altMac: "Also available for macOS (.dmg)",
         altWin: "Also available for Windows (.exe)",
         metaTemplate: "{version} · Free · macOS & Windows",
@@ -89,26 +91,26 @@
         step1Title: "Drop folders, ZIPs, or cloud links",
         step1Desc:
           "Import local roll folders, compressed ZIP downloads, or paste public Google Drive, Dropbox, and Nextcloud links with automatic roll splitting.",
-        step2Title: "Tag gear, date imprints, and times",
+        step2Title: "Tag gear, rotate frames, and read date OCR",
         step2Desc:
-          "Pick from 140+ analog cameras, manual lenses, and film stocks. Read quartz date imprints offline via OCR, override lenses mid-roll, and auto-stagger timestamps.",
+          "Pick from 140+ analog cameras, manual lenses, and film stocks. Rotate frames losslessly (Cmd/Ctrl + ] / [), preview negatives safely, read quartz date stamps offline via OCR, and auto-stagger timestamps.",
         step3Title: "Pin locations on a map or with optional AI",
         step3Desc:
-          "Search places with OpenStreetMap Nominatim, drag the pin and compass heading wedge, batch-apply with the range slider, or use BYOK AI visual clues.",
-        step4Title: "Export clean copies or Apple Photos",
+          "Search places with OpenStreetMap Nominatim, drag the pin and compass heading wedge, batch-apply with the range slider, or use BYOK AI (including Cloudflare Workers AI / AI Gateway) with automatic Nominatim calibration.",
+        step4Title: "Export clean copies, XMP, or Apple Photos",
         step4Desc:
-          "Write universal ASCII EXIF (including confirmed GPS and heading) into JPEG, TIFF, PNG, WebP, or DNG copies and reveal folders in Finder or File Explorer.",
+          "Write ASCII EXIF and lossless Orientation into JPEG, TIFF, PNG, WebP, or DNG copies—with direct handoff and .xmp sidecars for Lightroom Classic, Lightroom, Darktable, and Apple Photos (macOS).",
       },
       highlights: {
         row1Title: "Built strictly for film photography.",
         row1Desc:
-          "Digital bodies are filtered out of the built-in catalog. Choose 35mm SLRs, rangefinders, medium format bodies, or disposable cameras with automatic lens, aperture, shutter, and ISO fill. Right-click any thumbnail to copy and paste metadata cleanly across frames.",
+          "Digital bodies are filtered out of the built-in catalog. Choose 35mm SLRs, rangefinders, medium format bodies, or disposable cameras with automatic lens, aperture, shutter, and ISO fill. Opt in to preview-only negative inversion, rotate scans losslessly without touching originals, and copy/paste metadata cleanly across frames.",
         row2Title: "Offline date OCR and flexible location tools.",
         row2Desc:
-          "Detect orange-red quartz date stamps offline using native macOS Vision or Windows OCR. Tag shooting spots manually on OpenStreetMap (or optional CARTO with your own key), or opt in to BYOK AI location lookup with local face blurring.",
-        row3Title: "Non-destructive and offline by default.",
+          "Detect orange-red quartz date stamps offline using native macOS Vision or Windows OCR. Tag spots manually on OpenStreetMap (or optional CARTO with your own key), or opt in to BYOK AI (Gemini, Vertex, OpenAI, OpenRouter, Cloudflare Workers AI / AI Gateway, or local Ollama)—sending a 1280px stripped preview (local face blurring on macOS), toggleable OCR hints, and place-name calibration via Nominatim.",
+        row3Title: "Non-destructive, local photo processing.",
         row3Desc:
-          "Original lab scans are never overwritten and unwanted scanner GPS tags are stripped by default. Perfs requires zero accounts or telemetry; optional AI and map keys stay exclusively inside your OS Keychain or Credential Manager.",
+          "Original lab scans are never overwritten and unwanted scanner GPS tags are stripped by default. Photo processing runs 100% locally with zero accounts or telemetry; optional API keys are stored in your OS Keychain or Credential Manager and sent only to the provider you choose. Background catalog sync and signed auto-updates can be turned off anytime in Settings.",
       },
       install: {
         title: "First-launch setup in under a minute.",
@@ -166,8 +168,8 @@
         title: "為每格菲林保留機鏡記錄。",
         subtitle:
           "喺 macOS 同 Windows 批次寫入菲林相機、手動鏡頭、菲林型號與過片時間，完全唔會改動沖曬舖原檔。",
-        ctaMac: "下載 macOS 版",
-        ctaWin: "下載 Windows 版",
+        ctaMac: "下載 macOS 版（.dmg）",
+        ctaWin: "下載 Windows 版（.exe）",
         altMac: "亦支援 macOS（.dmg）下載",
         altWin: "亦支援 Windows 10/11（.exe）下載",
         metaTemplate: "{version} · 免費 · macOS & Windows",
@@ -232,26 +234,26 @@
         step1Title: "拖放資料夾、ZIP 或雲端連結",
         step1Desc:
           "支援直接拖入本機資料夾與 .zip 壓縮檔，或者貼上 Google Drive、Dropbox、Nextcloud 公開連結，自動按筒分拆。",
-        step2Title: "填寫器材、偵測日期印與順時",
+        step2Title: "填寫器材、無損旋轉與日期印 OCR",
         step2Desc:
-          "內建 140+ 款菲林機、手動鏡及菲林型號。支援離線 OCR 讀取日期印、多選中段換鏡，並按檔名自動遞增過片時間。",
-        step3Title: "地圖定位或可選 AI 推測朝向",
+          "內建 140+ 款菲林機、手動鏡及菲林型號。支援無損 EXIF 旋轉（Cmd/Ctrl + ] / [）、選擇性負片反轉預覽、離線 OCR 讀日期印及自動遞增過片時間。",
+        step3Title: "地圖定位或可選 AI 推測校準",
         step3Desc:
-          "以 OpenStreetMap 搜尋地名、拖曳大頭針與朝向扇形，透過範圍滑桿批次套用，亦支援自備金鑰 AI 從畫面線索推測座標。",
-        step4Title: "非破壞性匯出並打開資料夾",
+          "以 OpenStreetMap 搜尋地名、拖曳大頭針與朝向扇形批次套用；亦支援 BYOK AI（含 Cloudflare Workers AI / AI Gateway）配合 Nominatim 自動地標座標校準。",
+        step4Title: "直接匯出至 Lightroom / Darktable",
         step4Desc:
-          "將標準 ASCII EXIF（含已確認嘅 GPS 與朝向）寫入全新副本，自動喺 Finder 或檔案總管顯示（macOS 另支援 Apple 相簿匯入）。",
+          "寫入標準 ASCII EXIF 與無損定向至全新副本，可選產生 .xmp 並交接至 Lightroom Classic、Lightroom、Darktable 或 Apple 相簿（macOS）。",
       },
       highlights: {
         row1Title: "純粹為菲林攝影而設。",
         row1Desc:
-          "內建器材庫嚴格排除數碼相機，涵蓋 135 單反、旁軸、120 中片幅以至即棄相機，自動填妥固定鏡頭、光圈快門同 ISO。縮圖右鍵即可複製並無損貼上指定欄位。",
+          "內建器材庫嚴格排除數碼相機，涵蓋 135 單反、旁軸、120 中片幅以至即棄相機，自動填妥固定鏡頭、光圈快門同 ISO。支援僅供預覽嘅負片反轉、無損旋轉及右鍵複製貼上指定欄位。",
         row2Title: "離線日期印 OCR 與彈性定位工具。",
         row2Desc:
-          "採用系統原生 macOS Vision / Windows OCR 離線辨識橘紅日期印。支援免費 OpenStreetMap 地圖（可選自備金鑰 CARTO），亦提供本機模糊人臉嘅自選 BYOK AI 推測。",
-        row3Title: "原檔絲毫無損，預設完全離線。",
+          "採用系統原生 macOS Vision / Windows OCR 離線辨識橘紅日期印。支援 OpenStreetMap（可選 CARTO）或 BYOK AI（Gemini、Vertex、OpenAI、OpenRouter、Cloudflare Workers AI / AI Gateway、本機 Ollama），送出 1280px 去 EXIF 預覽圖（macOS 本機模糊人臉）、可剔除 OCR 提示並自動以 Nominatim 校準地標座標。",
+        row3Title: "非破壞性，相片處理 100% 本機。",
         row3Desc:
-          "沖曬原檔維持不變，掃描器殘留嘅 GPS 預設自動清除。零帳號、零遙測追蹤，可選嘅 AI 與 CARTO 金鑰只會安全存放喺系統鑰匙圈或認證管理員。",
+          "沖曬原檔維持不變，掃描器殘留 GPS 預設自動清除。相片處理完全喺本機完成，免帳號、無追蹤統計；可選金鑰加密存於系統鑰匙圈／認證管理員，只會送往你選定嘅供應商。啟動器材同步及已簽署背景自動更新均可於設定隨時關閉。",
       },
       install: {
         title: "一分鐘完成首次安全安裝。",
@@ -309,8 +311,8 @@
         title: "為每張底片保留機鏡紀錄。",
         subtitle:
           "在 macOS 與 Windows 批次寫入底片相機、手動鏡頭、底片型號與過片時間，完全不更動沖印店原始檔案。",
-        ctaMac: "下載 macOS 版",
-        ctaWin: "下載 Windows 版",
+        ctaMac: "下載 macOS 版（.dmg）",
+        ctaWin: "下載 Windows 版（.exe）",
         altMac: "亦提供 macOS（.dmg）下載",
         altWin: "亦提供 Windows 10/11（.exe）下載",
         metaTemplate: "{version} · 免費 · macOS & Windows",
@@ -375,26 +377,26 @@
         step1Title: "拖放資料夾、ZIP 或雲端連結",
         step1Desc:
           "支援直接拖入本機資料夾與 .zip 壓縮檔，或貼上 Google Drive、Dropbox、Nextcloud 公開連結，自動依底片捲分組。",
-        step2Title: "填寫器材、偵測日期印與順時",
+        step2Title: "填寫器材、無損旋轉與日期印 OCR",
         step2Desc:
-          "內建 140+ 款底片機、手動鏡與底片型號。支援離線 OCR 讀取日期印、多選捲中換鏡，並依檔名自動遞增過片時間。",
-        step3Title: "地圖定位或選用 AI 推測朝向",
+          "內建 140+ 款底片機、手動鏡與底片型號。支援無損 EXIF 旋轉（Cmd/Ctrl + ] / [）、選擇性負片反轉預覽、離線 OCR 讀日期印及自動遞增過片時間。",
+        step3Title: "地圖定位或選用 AI 推測校準",
         step3Desc:
-          "透過 OpenStreetMap 搜尋地名、拖曳標記與朝向扇形，並以範圍滑桿批次套用，亦支援自備金鑰 AI 從畫面線索推測座標。",
-        step4Title: "非破壞性匯出並開啟輸出資料夾",
+          "透過 OpenStreetMap 搜尋地名、拖曳標記與朝向扇形批次套用；亦支援 BYOK AI（含 Cloudflare Workers AI / AI Gateway）搭配 Nominatim 自動地標座標校準。",
+        step4Title: "直接匯出至 Lightroom / Darktable",
         step4Desc:
-          "將標準 ASCII EXIF（含已確認的 GPS 與朝向）寫入全新副本，自動在 Finder 或檔案總管顯示（macOS 另支援 Apple 相簿匯入）。",
+          "寫入標準 ASCII EXIF 與無損方向至全新副本，可選產生 .xmp 並交接至 Lightroom Classic、Lightroom、Darktable 或 Apple 相簿（macOS）。",
       },
       highlights: {
         row1Title: "專為底片攝影打造。",
         row1Desc:
-          "內建器材庫嚴格排除數位相機，收錄 135 單眼、旁軸、120 中片幅與一次性相機，自動填入固定鏡頭、光圈快門與 ISO。縮圖右鍵即可複製並無損貼上指定欄位。",
+          "內建器材庫嚴格排除數位相機，收錄 135 單眼、旁軸、120 中片幅與一次性相機，自動填入固定鏡頭、光圈快門與 ISO。支援僅供預覽的負片反轉、無損旋轉與右鍵複製貼上指定欄位。",
         row2Title: "離線日期印 OCR 與彈性定位工具。",
         row2Desc:
-          "採用系統原生 macOS Vision / Windows OCR 離線辨識橘紅日期印。支援免費 OpenStreetMap 地圖（可選自備金鑰 CARTO），亦提供本機模糊人臉的選用 BYOK AI 推測。",
-        row3Title: "原檔絲毫無損，預設完全離線。",
+          "採用系統原生 macOS Vision / Windows OCR 離線辨識橘紅日期印。支援 OpenStreetMap（選用 CARTO）或 BYOK AI（Gemini、Vertex、OpenAI、OpenRouter、Cloudflare Workers AI / AI Gateway、本機 Ollama），送出 1280px 去 EXIF 預覽圖（macOS 本機模糊人臉）、可取消勾選 OCR 提示並自動以 Nominatim 校準地標座標。",
+        row3Title: "非破壞性，照片處理 100% 本機。",
         row3Desc:
-          "沖印店原檔維持不變，掃描器殘留的 GPS 預設自動清除。免帳號、零遙測追蹤，選用的 AI 與 CARTO 金鑰僅安全儲存於系統鑰匙圈或認證管理員。",
+          "沖印店原檔維持不變，掃描器殘留 GPS 預設自動清除。照片處理完全在本機完成，免帳號、無追蹤統計；選用金鑰加密存於系統鑰匙圈／認證管理員，僅送往您指定的供應商。啟動器材同步與已簽章背景自動更新皆可於設定隨時關閉。",
       },
       install: {
         title: "一分鐘完成初次安全安裝。",
@@ -452,8 +454,8 @@
         title: "フィルムに愛機の記録を。",
         subtitle:
           "フィルムカメラ本体・オールドレンズ・銘柄・コマ順の撮影日時を、元のスキャン画像を変更せずに一括で記録できる macOS / Windows アプリ。",
-        ctaMac: "macOS 版をダウンロード",
-        ctaWin: "Windows 版をダウンロード",
+        ctaMac: "macOS 版をダウンロード (.dmg)",
+        ctaWin: "Windows 版をダウンロード (.exe)",
         altMac: "macOS 版（.dmg）もダウンロード可能",
         altWin: "Windows 10/11 版（.exe）もダウンロード可能",
         metaTemplate: "{version} · 無料 · macOS & Windows 対応",
@@ -518,26 +520,26 @@
         step1Title: "フォルダ・ZIP・URL を読み込み",
         step1Desc:
           "ローカルのフォルダや .zip ファイルのドロップに加え、Google Drive・Dropbox・Nextcloud の公開リンクもロールごとに自動分類します。",
-        step2Title: "機材・日付写し込み OCR・連番日時",
+        step2Title: "機材・無劣化回転・日付 OCR",
         step2Desc:
-          "140 種類以上のフィルムカメラ・マニュアルレンズ・銘柄を収録。日付写し込みのオフライン読み取り、途中レンズ変更、時刻の自動連番に対応します。",
-        step3Title: "地図ピン調整または任意の AI 場所推測",
+          "140 種類以上のフィルムカメラ・マニュアルレンズ・銘柄を収録。無劣化の EXIF 回転（Cmd/Ctrl + ] / [）、ネガ反転プレビュー、日付 OCR、時刻の自動連番に対応します。",
+        step3Title: "地図調整または任意の AI 場所推測",
         step3Desc:
-          "OpenStreetMap 検索でピンと方角アイコンを調整して範囲スライダーで一括適用。ご自身の API キーで AI から座標と方角を推測することも可能です。",
-        step4Title: "非破壊書き出し＆出力先を開く",
+          "OpenStreetMap 検索と範囲スライダーで一括適用。BYOK AI（Cloudflare Workers AI / AI Gateway 対応）と Nominatim による自動座標補正も利用できます。",
+        step4Title: "Lightroom / Darktable へ直接連携",
         step4Desc:
-          "確定した GPS や方角を含む標準 ASCII EXIF を新しいコピーへ書き出し、Finder やエクスプローラーで表示します（macOS は Apple 写真アルバム作成に対応）。",
+          "標準 ASCII EXIF と無劣化の向きタグをコピーへ書き出し、任意の .xmp 付きで Lightroom Classic・Lightroom・Darktable・Apple 写真（macOS）へ引き渡せます。",
       },
       highlights: {
         row1Title: "フィルム写真だけのために設計。",
         row1Desc:
-          "内蔵カタログからデジタルカメラを除外。35mm 一眼レフ、レンジファインダー、中判カメラ、レンズ付きフィルムまで対応し、固定レンズや基準 ISO も自動入力。右クリックで項目のコピー＆貼り付けも可能です。",
+          "内蔵カタログからデジタルカメラを除外。35mm 一眼レフ、レンジファインダー、中判、レンズ付きフィルムまで自動入力。表示専用のネガ反転プレビュー、無劣化回転、右クリックでのコピー＆貼り付けに対応します。",
         row2Title: "オフライン日付 OCR と柔軟な位置情報ツール。",
         row2Desc:
-          "macOS Vision / Windows 標準 OCR でオレンジ色の写し込み日付をオフライン検出。無料の OpenStreetMap（任意の CARTO キー対応）に加え、ローカル顔ぼかしを備えた BYOK AI 場所推測も選べます。",
-        row3Title: "元データはそのまま、標準でオフライン完結。",
+          "macOS Vision / Windows OCR で写し込み日付をオフライン検出。OpenStreetMap（任意の CARTO 対応）や BYOK AI（Gemini・Vertex・OpenAI・OpenRouter・Cloudflare Workers AI / AI Gateway・ローカル Ollama）に対応し、1280px 除去済み画像（macOS 顔ぼかし）、任意の OCR ヒント、Nominatim 自動補正を備えています。",
+        row3Title: "非破壊・画像処理は 100% ローカル。",
         row3Desc:
-          "オリジナル画像は一切書き換えません。不要なスキャナー GPS タグは標準で削除し、アカウントやデータ収集はゼロ。任意の AI / CARTO キーは OS のキーチェーン・資格情報マネージャーにのみ保存されます。",
+          "元ファイルは一切上書きせず、不要なスキャナー GPS タグは標準で削除します。画像処理は完全ローカルでアカウント・テレメトリ不要。任意の API キーは OS の資格情報ストアに保存し選択したプロバイダへのみ送信されます。カタログ同期と署名付き自動更新は設定からいつでもオフにできます。",
       },
       install: {
         title: "1 分で終わる初回セットアップ。",
@@ -685,48 +687,74 @@
     return /win/i.test(hint) ? "windows" : "macos";
   }
 
+  const htmlEl = document.documentElement;
+  const staticVersion =
+    (htmlEl && htmlEl.getAttribute("data-release-version")) || "";
+  const staticMacUrl =
+    (htmlEl && htmlEl.getAttribute("data-mac-download-url")) || "";
+  const staticWinUrl =
+    (htmlEl && htmlEl.getAttribute("data-win-download-url")) || "";
+
   let activeLocale = TRANSLATIONS[pageLocale] ? pageLocale : "en";
-  let activeVersion = FALLBACK_VERSION;
+  let activeVersion = staticVersion || FALLBACK_VERSION;
   let visitorOs = detectVisitorOS();
-  let activeInstallOs = visitorOs;
-  let macDownloadUrl = FALLBACK_DOWNLOAD_URL;
-  let winDownloadUrl = FALLBACK_DOWNLOAD_URL;
+  let macDownloadUrl = staticMacUrl || FALLBACK_DOWNLOAD_URL;
+  let winDownloadUrl = staticWinUrl || FALLBACK_DOWNLOAD_URL;
   let activeExifState = "after";
   let activePresetKey = "leica";
   let activePreviewTheme = "dark";
 
-  function updateDownloadButtons() {
-    const dict = TRANSLATIONS[activeLocale] || TRANSLATIONS.en;
-    const isWin = visitorOs === "windows";
-    const primaryUrl = isWin ? winDownloadUrl : macDownloadUrl;
-    const secondaryUrl = isWin ? macDownloadUrl : winDownloadUrl;
-    const primaryLabel = isWin ? dict.hero.ctaWin : dict.hero.ctaMac;
-    const secondaryLabel = isWin ? dict.hero.altMac : dict.hero.altWin;
+  function parseSemver(tag) {
+    const clean = String(tag || "").trim().replace(/^v/i, "");
+    const m = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?/.exec(clean);
+    if (!m) return null;
+    return {
+      major: Number(m[1]),
+      minor: Number(m[2]),
+      patch: Number(m[3]),
+      pre: m[4] || "",
+    };
+  }
 
-    document.querySelectorAll("[data-download-primary]").forEach((btn) => {
-      btn.setAttribute("href", primaryUrl);
+  function isNewerOrEqualVersion(candidate, baseline) {
+    const a = parseSemver(candidate);
+    const b = parseSemver(baseline);
+    if (!a || !b) return false;
+    if (a.major !== b.major) return a.major > b.major;
+    if (a.minor !== b.minor) return a.minor > b.minor;
+    if (a.patch !== b.patch) return a.patch > b.patch;
+    if (a.pre === b.pre) return true;
+    if (!a.pre) return true;
+    if (!b.pre) return false;
+    const ap = a.pre.split(".");
+    const bp = b.pre.split(".");
+    for (let i = 0; i < Math.max(ap.length, bp.length); i++) {
+      if (ap[i] === undefined) return false;
+      if (bp[i] === undefined) return true;
+      const an = /^\d+$/.test(ap[i]) ? Number(ap[i]) : null;
+      const bn = /^\d+$/.test(bp[i]) ? Number(bp[i]) : null;
+      if (an !== null && bn !== null && an !== bn) return an > bn;
+      if (ap[i] !== bp[i]) return ap[i] > bp[i];
+    }
+    return true;
+  }
+
+  function updateDownloadButtons() {
+    const isWin = visitorOs === "windows";
+    document.querySelectorAll("[data-download-mac]").forEach((btn) => {
+      btn.setAttribute("href", macDownloadUrl);
+      btn.classList.toggle("cta-btn-primary", !isWin);
+      btn.classList.toggle("cta-btn-secondary", isWin);
     });
-    document.querySelectorAll("[data-download-primary-label]").forEach((el) => {
-      el.textContent = primaryLabel;
-    });
-    document.querySelectorAll("[data-download-secondary]").forEach((link) => {
-      link.setAttribute("href", secondaryUrl);
-      link.textContent = secondaryLabel;
+    document.querySelectorAll("[data-download-win]").forEach((btn) => {
+      btn.setAttribute("href", winDownloadUrl);
+      btn.classList.toggle("cta-btn-primary", isWin);
+      btn.classList.toggle("cta-btn-secondary", !isWin);
     });
   }
 
-  function setInstallOsTab(os) {
-    activeInstallOs = os === "windows" ? "windows" : "macos";
-    const isWin = activeInstallOs === "windows";
-    document.querySelectorAll("[data-install-os]").forEach((btn) => {
-      const active = btn.getAttribute("data-install-os") === activeInstallOs;
-      btn.classList.toggle("is-active", active);
-      btn.setAttribute("aria-selected", active ? "true" : "false");
-    });
-    const macPanel = document.getElementById("install-panel-macos");
-    const winPanel = document.getElementById("install-panel-windows");
-    if (macPanel) macPanel.hidden = isWin;
-    if (winPanel) winPanel.hidden = !isWin;
+  function setInstallOsTab() {
+    // Both macOS and Windows install cards are displayed side-by-side.
   }
 
   function updateReleaseMeta() {
@@ -884,7 +912,11 @@
       if (!data) return;
 
       if (typeof data.tag_name === "string" && data.tag_name.trim()) {
-        activeVersion = data.tag_name.trim();
+        const fetchedTag = data.tag_name.trim();
+        if (!isNewerOrEqualVersion(fetchedTag, activeVersion)) {
+          return;
+        }
+        activeVersion = fetchedTag;
         updateReleaseMeta();
       }
       pickLatestAssetUrls(data);
@@ -1032,7 +1064,7 @@
   document.addEventListener("DOMContentLoaded", () => {
     if (maybeRedirectRootLocale()) return;
     applyLocale(activeLocale);
-    setInstallOsTab(activeInstallOs);
+    setInstallOsTab();
     initHeaderScroll();
     initScrollReveal();
     initControls();

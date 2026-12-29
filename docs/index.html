@@ -1,5 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html
+  lang="en"
+  data-release-version="v1.0.0-beta.15"
+  data-mac-download-url="https://github.com/fungland/film-perfs/releases/download/v1.0.0-beta.15/Perfs_1.0.0-beta.15_universal.dmg"
+  data-win-download-url="https://github.com/fungland/film-perfs/releases/download/v1.0.0-beta.15/Perfs_1.0.0-beta.15_x64-setup.exe"
+>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -158,35 +163,52 @@
             Batch-tag analog camera, lens, film stock, and chronological frame times on macOS and Windows without touching your original lab scans.
           </p>
           <div class="hero-action">
-            <a
-              class="cta-primary"
-              data-download-primary
-              href="https://github.com/fungland/film-perfs/releases/latest"
-            >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
+            <div class="cta-group">
+              <a
+                class="cta-btn cta-btn-primary"
+                data-download-mac
+                href="https://github.com/fungland/film-perfs/releases/download/v1.0.0-beta.15/Perfs_1.0.0-beta.15_universal.dmg"
               >
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                <polyline points="7 10 12 15 17 10" />
-                <line x1="12" y1="15" x2="12" y2="3" />
-              </svg>
-              <span data-download-primary-label>Download for macOS</span>
-            </a>
-            <a
-              class="cta-secondary-link"
-              data-download-secondary
-              href="https://github.com/fungland/film-perfs/releases/latest"
-            >
-              Also available for Windows (.exe)
-            </a>
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                <span data-i18n="hero.ctaMac">Download for macOS (.dmg)</span>
+              </a>
+              <a
+                class="cta-btn cta-btn-secondary"
+                data-download-win
+                href="https://github.com/fungland/film-perfs/releases/download/v1.0.0-beta.15/Perfs_1.0.0-beta.15_x64-setup.exe"
+              >
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                <span data-i18n="hero.ctaWin">Download for Windows (.exe)</span>
+              </a>
+            </div>
             <p class="hero-meta" data-release-meta>
               v1.0.0-beta.15 · Free · macOS &amp; Windows
             </p>
@@ -397,9 +419,9 @@
                   <circle cx="12" cy="12" r="3" />
                 </svg>
               </div>
-              <h3 data-i18n="workflow.step2Title">Tag gear, date imprints, and times</h3>
+              <h3 data-i18n="workflow.step2Title">Tag gear, rotate frames, and read date OCR</h3>
               <p data-i18n="workflow.step2Desc">
-                Pick from 140+ analog cameras, manual lenses, and film stocks. Read quartz date imprints offline via OCR, override lenses mid-roll, and auto-stagger timestamps.
+                Pick from 140+ analog cameras, manual lenses, and film stocks. Rotate frames losslessly (Cmd/Ctrl + ] / [), preview negatives safely, read quartz date stamps offline via OCR, and auto-stagger timestamps.
               </p>
             </article>
 
@@ -424,7 +446,7 @@
               </div>
               <h3 data-i18n="workflow.step3Title">Pin locations on a map or with optional AI</h3>
               <p data-i18n="workflow.step3Desc">
-                Search places with OpenStreetMap Nominatim, drag the pin and compass heading wedge, batch-apply with the range slider, or use BYOK AI visual clues.
+                Search places with OpenStreetMap Nominatim, drag the pin and compass heading wedge, batch-apply with the range slider, or use BYOK AI (including Cloudflare Workers AI / AI Gateway) with automatic Nominatim calibration.
               </p>
             </article>
 
@@ -448,9 +470,9 @@
                   <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
                 </svg>
               </div>
-              <h3 data-i18n="workflow.step4Title">Export clean copies or Apple Photos</h3>
+              <h3 data-i18n="workflow.step4Title">Export clean copies, XMP, or Apple Photos</h3>
               <p data-i18n="workflow.step4Desc">
-                Write universal ASCII EXIF (including confirmed GPS and heading) into JPEG, TIFF, PNG, WebP, or DNG copies and reveal folders in Finder or File Explorer.
+                Write ASCII EXIF and lossless Orientation into JPEG, TIFF, PNG, WebP, or DNG copies—with direct handoff and .xmp sidecars for Lightroom Classic, Lightroom, Darktable, and Apple Photos (macOS).
               </p>
             </article>
           </div>
@@ -464,7 +486,7 @@
               Built strictly for film photography.
             </h2>
             <p class="editorial-copy" data-i18n="highlights.row1Desc">
-              Digital bodies are filtered out of the built-in catalog. Choose 35mm SLRs, rangefinders, medium format bodies, or disposable cameras with automatic lens, aperture, shutter, and ISO fill. Right-click any thumbnail to copy and paste metadata cleanly across frames.
+              Digital bodies are filtered out of the built-in catalog. Choose 35mm SLRs, rangefinders, medium format bodies, or disposable cameras with automatic lens, aperture, shutter, and ISO fill. Opt in to preview-only negative inversion, rotate scans losslessly without touching originals, and copy/paste metadata cleanly across frames.
             </p>
           </div>
 
@@ -473,16 +495,16 @@
               Offline date OCR and flexible location tools.
             </h2>
             <p class="editorial-copy" data-i18n="highlights.row2Desc">
-              Detect orange-red quartz date stamps offline using native macOS Vision or Windows OCR. Tag shooting spots manually on OpenStreetMap (or optional CARTO with your own key), or opt in to BYOK AI location lookup with local face blurring.
+              Detect orange-red quartz date stamps offline using native macOS Vision or Windows OCR. Tag spots manually on OpenStreetMap (or optional CARTO with your own key), or opt in to BYOK AI (Gemini, Vertex, OpenAI, OpenRouter, Cloudflare Workers AI / AI Gateway, or local Ollama)—sending a 1280px stripped preview (local face blurring on macOS), toggleable OCR hints, and place-name calibration via Nominatim.
             </p>
           </div>
 
           <div class="editorial-row reveal-block">
             <h2 class="editorial-heading" data-i18n="highlights.row3Title">
-              Non-destructive and offline by default.
+              Non-destructive, local photo processing.
             </h2>
             <p class="editorial-copy" data-i18n="highlights.row3Desc">
-              Original lab scans are never overwritten and unwanted scanner GPS tags are stripped by default. Perfs requires zero accounts or telemetry; optional AI and map keys stay exclusively inside your OS Keychain or Credential Manager.
+              Original lab scans are never overwritten and unwanted scanner GPS tags are stripped by default. Photo processing runs 100% locally with zero accounts or telemetry; optional API keys are stored in your OS Keychain or Credential Manager and sent only to the provider you choose. Background catalog sync and signed auto-updates can be turned off anytime in Settings.
             </p>
           </div>
         </div>
@@ -490,113 +512,98 @@
 
       <section class="section surface-subtle" id="install">
         <div class="container install-wrap">
-          <div class="install-header-row">
-            <div class="install-intro">
-              <h2 class="section-title" data-i18n="install.title">
-                First-launch setup in under a minute.
-              </h2>
-              <p class="section-lead" data-i18n="install.subtitle">
-                Perfs is an independent open-source Public Beta without paid notarization or EV signing certificates yet. Both macOS and Windows ask once on your first launch.
-              </p>
-            </div>
-
-            <div
-              class="segmented-control"
-              role="tablist"
-              aria-label="Operating system setup instructions"
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected="true"
-                class="segmented-btn is-active"
-                data-install-os="macos"
-                data-i18n="install.tabMac"
-              >
-                macOS
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected="false"
-                class="segmented-btn"
-                data-install-os="windows"
-                data-i18n="install.tabWin"
-              >
-                Windows 10/11
-              </button>
-            </div>
-          </div>
-
-          <div class="install-panel" id="install-panel-macos">
-            <ol class="install-steps reveal-block">
-              <li>
-                <strong data-i18n="install.macStep1Title">Move Perfs to Applications</strong>
-                <span data-i18n="install.macStep1Desc">
-                  Open the downloaded Universal .dmg file and drag Perfs into your Applications folder.
-                </span>
-              </li>
-              <li>
-                <strong data-i18n="install.macStep2Title">Allow first open in Privacy &amp; Security</strong>
-                <span data-i18n="install.macStep2Desc">
-                  On the Gatekeeper prompt click Done (do not click Move to Bin), then open System Settings, Privacy &amp; Security, and click Open Anyway.
-                </span>
-              </li>
-              <li>
-                <strong data-i18n="install.macStep3Title">Keep up to date automatically</strong>
-                <span data-i18n="install.macStep3Desc">
-                  After installation, Perfs checks signed GitHub Releases in the background so future beta updates take a single click.
-                </span>
-              </li>
-            </ol>
-
-            <details class="install-help">
-              <summary data-i18n="install.troubleshootSummary">
-                Still blocked or seeing a &quot;damaged&quot; warning?
-              </summary>
-              <div class="install-help-body">
-                <p data-i18n="install.troubleshootDesc">
-                  Open Terminal and run this command once to clear the macOS quarantine attribute:
-                </p>
-                <div class="command-bar">
-                  <code id="xattr-cmd">xattr -cr /Applications/Perfs.app</code>
-                  <button
-                    type="button"
-                    id="copy-xattr-btn"
-                    class="copy-btn"
-                    data-i18n="install.copyBtn"
-                  >
-                    Copy
-                  </button>
-                </div>
-              </div>
-            </details>
-          </div>
-
-          <div class="install-panel" id="install-panel-windows" hidden>
-            <ol class="install-steps">
-              <li>
-                <strong data-i18n="install.winStep1Title">Run the Windows 64-bit installer</strong>
-                <span data-i18n="install.winStep1Desc">
-                  Launch the downloaded .exe installer. WebView2 Runtime is built into Windows 11 and installed automatically on Windows 10 if needed.
-                </span>
-              </li>
-              <li>
-                <strong data-i18n="install.winStep2Title">Approve SmartScreen on first run</strong>
-                <span data-i18n="install.winStep2Desc">
-                  If Windows Defender SmartScreen displays &quot;Windows protected your PC&quot;, click More info and then click Run anyway.
-                </span>
-              </li>
-              <li>
-                <strong data-i18n="install.winStep3Title">Drop folders or scans anytime</strong>
-                <span data-i18n="install.winStep3Desc">
-                  Drag scan folders onto the app window or Perfs.exe, and let Perfs check signed GitHub Releases for future updates.
-                </span>
-              </li>
-            </ol>
-            <p class="install-note" data-i18n="install.winPlatformNote">
-              Note: Exported roll folders open in File Explorer. Apple Photos album auto-import is macOS-only.
+          <div class="install-intro">
+            <h2 class="section-title" data-i18n="install.title">
+              First-launch setup in under a minute.
+            </h2>
+            <p class="section-lead" data-i18n="install.subtitle">
+              Perfs is an independent open-source Public Beta without paid notarization or EV signing certificates yet. Both macOS and Windows ask once on your first launch.
             </p>
+          </div>
+
+          <div class="install-grid reveal-block">
+            <article class="install-card" id="install-panel-macos">
+              <div class="install-card-head">
+                <h3 class="install-card-title" data-i18n="install.tabMac">
+                  macOS
+                </h3>
+                <span class="install-card-badge">Universal .dmg</span>
+              </div>
+              <ol class="install-steps">
+                <li>
+                  <strong data-i18n="install.macStep1Title">Move Perfs to Applications</strong>
+                  <span data-i18n="install.macStep1Desc">
+                    Open the downloaded Universal .dmg file and drag Perfs into your Applications folder.
+                  </span>
+                </li>
+                <li>
+                  <strong data-i18n="install.macStep2Title">Allow first open in Privacy &amp; Security</strong>
+                  <span data-i18n="install.macStep2Desc">
+                    On the Gatekeeper prompt click Done (do not click Move to Bin), then open System Settings, Privacy &amp; Security, and click Open Anyway.
+                  </span>
+                </li>
+                <li>
+                  <strong data-i18n="install.macStep3Title">Keep up to date automatically</strong>
+                  <span data-i18n="install.macStep3Desc">
+                    After installation, Perfs checks signed GitHub Releases in the background so future beta updates take a single click.
+                  </span>
+                </li>
+              </ol>
+
+              <details class="install-help">
+                <summary data-i18n="install.troubleshootSummary">
+                  Still blocked or seeing a &quot;damaged&quot; warning?
+                </summary>
+                <div class="install-help-body">
+                  <p data-i18n="install.troubleshootDesc">
+                    Open Terminal and run this command once to clear the macOS quarantine attribute:
+                  </p>
+                  <div class="command-bar">
+                    <code id="xattr-cmd">xattr -cr /Applications/Perfs.app</code>
+                    <button
+                      type="button"
+                      id="copy-xattr-btn"
+                      class="copy-btn"
+                      data-i18n="install.copyBtn"
+                    >
+                      Copy
+                    </button>
+                  </div>
+                </div>
+              </details>
+            </article>
+
+            <article class="install-card" id="install-panel-windows">
+              <div class="install-card-head">
+                <h3 class="install-card-title" data-i18n="install.tabWin">
+                  Windows 10/11
+                </h3>
+                <span class="install-card-badge">64-bit .exe</span>
+              </div>
+              <ol class="install-steps">
+                <li>
+                  <strong data-i18n="install.winStep1Title">Run the Windows 64-bit installer</strong>
+                  <span data-i18n="install.winStep1Desc">
+                    Launch the downloaded .exe installer. WebView2 Runtime is built into Windows 11 and installed automatically on Windows 10 if needed.
+                  </span>
+                </li>
+                <li>
+                  <strong data-i18n="install.winStep2Title">Approve SmartScreen on first run</strong>
+                  <span data-i18n="install.winStep2Desc">
+                    If Windows Defender SmartScreen displays &quot;Windows protected your PC&quot;, click More info and then click Run anyway.
+                  </span>
+                </li>
+                <li>
+                  <strong data-i18n="install.winStep3Title">Drop folders or scans anytime</strong>
+                  <span data-i18n="install.winStep3Desc">
+                    Drag scan folders onto the app window or Perfs.exe, and let Perfs check signed GitHub Releases for future updates.
+                  </span>
+                </li>
+              </ol>
+              <p class="install-note" data-i18n="install.winPlatformNote">
+                Note: Exported roll folders open in File Explorer. Apple Photos album auto-import is macOS-only.
+              </p>
+            </article>
           </div>
         </div>
       </section>
@@ -606,35 +613,52 @@
           <h2 class="section-title" data-i18n="closing.title">
             Keep every roll's story intact.
           </h2>
-          <a
-            class="cta-primary"
-            data-download-primary
-            href="https://github.com/fungland/film-perfs/releases/latest"
-          >
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
+          <div class="cta-group">
+            <a
+              class="cta-btn cta-btn-primary"
+              data-download-mac
+              href="https://github.com/fungland/film-perfs/releases/download/v1.0.0-beta.15/Perfs_1.0.0-beta.15_universal.dmg"
             >
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-              <polyline points="7 10 12 15 17 10" />
-              <line x1="12" y1="15" x2="12" y2="3" />
-            </svg>
-            <span data-download-primary-label>Download for macOS</span>
-          </a>
-          <a
-            class="cta-secondary-link"
-            data-download-secondary
-            href="https://github.com/fungland/film-perfs/releases/latest"
-          >
-            Also available for Windows (.exe)
-          </a>
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              <span data-i18n="hero.ctaMac">Download for macOS (.dmg)</span>
+            </a>
+            <a
+              class="cta-btn cta-btn-secondary"
+              data-download-win
+              href="https://github.com/fungland/film-perfs/releases/download/v1.0.0-beta.15/Perfs_1.0.0-beta.15_x64-setup.exe"
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              <span data-i18n="hero.ctaWin">Download for Windows (.exe)</span>
+            </a>
+          </div>
           <p class="hero-meta" data-release-meta>
             v1.0.0-beta.15 · Free · macOS &amp; Windows
           </p>
